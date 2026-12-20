@@ -111,6 +111,7 @@ function choose(world) {
 }
 
 async function start() {
+  if (params.get('realm') === 'sand') return (await import('../sand/game.js')).start()
   if (!skip) {
     const sky = find('sky')
     twilight(sky)
