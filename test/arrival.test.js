@@ -68,3 +68,24 @@ test('the numeric prototype checkpoint migrates to a durable story id', () => {
   assert.equal(journal(storage, 'female').data.step, 'approach')
   assert.equal(JSON.parse(storage.getItem('aw:arrival:female')).version, 2)
 })
+test('Neji inherits the former party slot and its original expiry across reloads', () => {
+  const storage = memory(),
+    key = 'aw:arrival:male'
+  storage.setItem(
+    key,
+    JSON.stringify({
+      version: 2,
+      step: 'explore',
+      bonds: { sasuke: 2 },
+      active: 'sasuke',
+      until: 123456,
+    }),
+  )
+  for (let i = 0; i < 2; i++) {
+    const { data } = journal(storage, 'male')
+    assert.equal(data.active, 'neji')
+    assert.equal(data.bonds.neji, 2)
+    assert.equal(data.until, 123456)
+    assert.equal(JSON.parse(storage.getItem(key)).bonds.sasuke, undefined)
+  }
+})

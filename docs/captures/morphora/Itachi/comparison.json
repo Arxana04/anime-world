@@ -1,0 +1,103 @@
+{
+  "chrome": "159.0.8154.110",
+  "parts": {
+    "AlexBody": [
+      7509,
+      44307,
+      62
+    ],
+    "Itachi_hair": [
+      21144,
+      117960,
+      62
+    ],
+    "Itachi_shirt": [
+      12248,
+      63012,
+      62
+    ],
+    "Itachi_trousers": [
+      1511,
+      8640,
+      62
+    ],
+    "Itachi_shoes": [
+      1802,
+      8784,
+      62
+    ],
+    "Itachi_protector": [
+      5872,
+      29022,
+      62
+    ],
+    "Itachi_shinWraps": [
+      2460,
+      9600,
+      62
+    ],
+    "Itachi_outerwear": [
+      32174,
+      190770,
+      62
+    ],
+    "Itachi_necklace": [
+      1887,
+      9576,
+      62
+    ],
+    "Itachi_ring": [
+      412,
+      2016,
+      62
+    ],
+    "Itachi_nails": [
+      375,
+      375,
+      62
+    ]
+  },
+  "results": {
+    "front": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 142212
+    },
+    "portrait": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 246859
+    },
+    "profile": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 85229
+    },
+    "rear": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 142244
+    },
+    "idle": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 138206
+    },
+    "walk": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 121242
+    },
+    "sprint": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 105540
+    },
+    "jump": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 137383
+    }
+  },
+  "errors": []
+}

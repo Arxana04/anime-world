@@ -1,0 +1,128 @@
+{
+  "chrome": "159.0.8154.110",
+  "parts": {
+    "AlexBody": [
+      7509,
+      44307,
+      62
+    ],
+    "Kakashi_hair": [
+      4767,
+      23808,
+      62
+    ],
+    "Kakashi_shirt": [
+      2974,
+      17280,
+      62
+    ],
+    "Kakashi_trousers": [
+      1511,
+      8640,
+      62
+    ],
+    "Kakashi_shoes": [
+      1802,
+      8784,
+      62
+    ],
+    "Kakashi_shinWraps": [
+      2706,
+      10560,
+      62
+    ],
+    "Kakashi_protector": [
+      5581,
+      27396,
+      62
+    ],
+    "Kakashi_mask": [
+      2349,
+      13440,
+      62
+    ],
+    "Kakashi_leftGlove": [
+      1326,
+      3036,
+      62
+    ],
+    "Kakashi_rightGlove": [
+      1326,
+      3036,
+      62
+    ],
+    "Kakashi_beltPouch": [
+      2089,
+      3162,
+      62
+    ],
+    "Kakashi_wraps": [
+      164,
+      480,
+      62
+    ],
+    "Kakashi_pouch": [
+      2089,
+      3162,
+      62
+    ],
+    "Kakashi_vest": [
+      36097,
+      62010,
+      62
+    ],
+    "Kakashi_patches": [
+      3010,
+      15492,
+      62
+    ],
+    "Kakashi_scar": [
+      32,
+      84,
+      62
+    ]
+  },
+  "results": {
+    "front": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 111986
+    },
+    "portrait": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 262926
+    },
+    "profile": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 70534
+    },
+    "rear": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 112078
+    },
+    "idle": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 109475
+    },
+    "walk": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 99443
+    },
+    "sprint": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 92009
+    },
+    "jump": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 103807
+    }
+  },
+  "errors": []
+}

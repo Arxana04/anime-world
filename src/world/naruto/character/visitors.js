@@ -26,7 +26,7 @@ export const meetings = [
     line: 'Someone washed up by the middle bridge. He knew my name, but he’d never heard of the Leaf.',
   },
   {
-    id: 'sasuke',
+    id: 'neji',
     x: 92.81,
     z: 11.9,
     yaw: -0.4,

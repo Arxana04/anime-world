@@ -1,0 +1,68 @@
+{
+  "chrome": "159.0.8154.110",
+  "parts": {
+    "AlexBody_Hair": [
+      2892,
+      15528,
+      0
+    ],
+    "AlexBody": [
+      7509,
+      44307,
+      62
+    ],
+    "CrewTee": [
+      880,
+      5016,
+      62
+    ],
+    "AlexShortsV2": [
+      619,
+      3456,
+      62
+    ]
+  },
+  "results": {
+    "front": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 76587
+    },
+    "portrait": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 166426
+    },
+    "profile": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 46055
+    },
+    "rear": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 76587
+    },
+    "idle": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 76245
+    },
+    "walk": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 69609
+    },
+    "sprint": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 63747
+    },
+    "jump": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 70509
+    }
+  },
+  "errors": []
+}

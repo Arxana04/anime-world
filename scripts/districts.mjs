@@ -59,7 +59,7 @@ try {
   await page.getByText('Market street', { exact: true }).waitFor()
   await press('b')
   await press('h')
-  const costumes = ['Naruto', 'Sasuke', 'Kakashi', 'Sakura', 'Itachi']
+  const costumes = ['Naruto', 'Neji', 'Kakashi', 'Sakura', 'Itachi']
   for (const [i, name] of costumes.entries()) {
     if (i) await press('v')
     assert.equal(await page.locator('#model-slot').inputValue(), String(i))

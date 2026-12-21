@@ -1,0 +1,103 @@
+{
+  "chrome": "159.0.8154.110",
+  "parts": {
+    "AlexBody": [
+      7509,
+      44307,
+      62
+    ],
+    "Naruto_hair": [
+      7696,
+      38280,
+      62
+    ],
+    "Naruto_shirt": [
+      19576,
+      115686,
+      62
+    ],
+    "Naruto_trousers": [
+      1511,
+      8640,
+      62
+    ],
+    "Naruto_shoes": [
+      1280,
+      6096,
+      62
+    ],
+    "Naruto_protector": [
+      5531,
+      27108,
+      62
+    ],
+    "Naruto_patches": [
+      9142,
+      52962,
+      62
+    ],
+    "Naruto_wraps": [
+      164,
+      480,
+      62
+    ],
+    "Naruto_pouch": [
+      2089,
+      3162,
+      62
+    ],
+    "Naruto_bracers": [
+      328,
+      1440,
+      62
+    ],
+    "Naruto_shinWraps": [
+      984,
+      4320,
+      62
+    ]
+  },
+  "results": {
+    "front": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 96597
+    },
+    "portrait": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 150614
+    },
+    "profile": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 57078
+    },
+    "rear": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 96635
+    },
+    "idle": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 94864
+    },
+    "walk": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 86406
+    },
+    "sprint": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 77165
+    },
+    "jump": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 88559
+    }
+  },
+  "errors": []
+}

@@ -1,0 +1,108 @@
+{
+  "chrome": "159.0.8154.110",
+  "parts": {
+    "SakuraBody": [
+      4455,
+      26718,
+      62
+    ],
+    "Sakura_face": [
+      9865,
+      50484,
+      62
+    ],
+    "Sakura_hair": [
+      6960,
+      41400,
+      62
+    ],
+    "Sakura_shirt": [
+      1509,
+      8004,
+      62
+    ],
+    "Sakura_trousers": [
+      744,
+      3192,
+      62
+    ],
+    "Sakura_shoes": [
+      1828,
+      8640,
+      62
+    ],
+    "Sakura_protector": [
+      3387,
+      17472,
+      62
+    ],
+    "Sakura_shorts": [
+      528,
+      2304,
+      62
+    ],
+    "Sakura_sleeve": [
+      588,
+      1152,
+      62
+    ],
+    "Sakura_gloves": [
+      1638,
+      6528,
+      62
+    ],
+    "Sakura_wraps": [
+      576,
+      2304,
+      62
+    ],
+    "Sakura_pouch": [
+      609,
+      2952,
+      62
+    ]
+  },
+  "results": {
+    "front": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 81510
+    },
+    "portrait": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 205524
+    },
+    "profile": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 48358
+    },
+    "rear": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 81507
+    },
+    "idle": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 77891
+    },
+    "walk": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 71099
+    },
+    "sprint": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 67693
+    },
+    "jump": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 73470
+    }
+  },
+  "errors": []
+}

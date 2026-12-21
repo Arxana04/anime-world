@@ -59,14 +59,14 @@ export const skills = {
   naruto: 'Wind sprint',
   sakura: 'Chakra leap',
   kakashi: 'Lightning stride',
-  sasuke: 'Sky step',
+  neji: 'Sky step',
   itachi: 'Shadow stride',
   annie: 'Titan stride',
 }
 const valid = (id) => Object.hasOwn(skills, id)
 export const errands = {
   field: ['sakura', 'Training Ground 3', 'Collect the field kit'],
-  clan: ['sasuke', 'Uchiha district', 'Retrieve the patrol scroll'],
+  clan: ['neji', 'Uchiha district', 'Retrieve the patrol scroll'],
   swing: ['kakashi', 'Academy swing', 'Check the evacuation route'],
   cemetery: ['itachi', 'Konoha Cemetery', 'Trace the crow seal'],
 }
@@ -133,6 +133,12 @@ export function journal(storage, slot) {
   try {
     const raw = JSON.parse(storage.getItem(key))
     if (raw && [0, 1, 2].includes(raw.version)) {
+      // Neji inherits the second party slot without renewing its timer.
+      const replaced = raw.bonds?.sasuke !== undefined || raw.active === 'sasuke'
+      if (raw.bonds?.sasuke !== undefined) {
+        raw.bonds.neji ??= raw.bonds.sasuke
+      }
+      if (raw.active === 'sasuke') raw.active = 'neji'
       const old = raw.version < 2
       const id = old ? migrate(raw.version === 0 ? oldKeys[raw.index] : raw.step) : raw.step
       if (beats.some((b) => b.id === id)) {
@@ -154,7 +160,7 @@ export function journal(storage, slot) {
             data.until = raw.until
           }
         }
-        if (old) save()
+        if (old || replaced) save()
       }
     }
   } catch {

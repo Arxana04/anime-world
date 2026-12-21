@@ -1,3 +1,5 @@
+import { restoreStudio, studioModel, driveStudio } from './studio/model.js'
+import alex from './studio/Alex.json' with { type: 'json' }
 import * as T from 'three'
 import { onRealmExit } from './realm-life.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -7,11 +9,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js'
 // Vite resolves each URL against its module, including subdirectory builds.
 // Load just the active traveler. An outfit is only exposed as a complete set.
 export const files = {
-  male: [
-    new URL('./male_base_v2.glb', import.meta.url),
-    new URL('./alex-hoodie.glb', import.meta.url),
-    new URL('./alex-pants.glb', import.meta.url),
-  ],
+  male: [new URL('./studio/Alex.glb', import.meta.url)],
   female: [
     new URL('./female_base_v2.glb', import.meta.url),
     new URL('./anya-hoodie.glb', import.meta.url),
@@ -32,6 +30,10 @@ export function prepareModel(id, { read = (url) => loader.loadAsync(url.href) } 
           for (const { scene } of groups) {
             if (!scene.getObjectByName('Hips') || !scene.getObjectByProperty('isSkinnedMesh', true))
               throw new Error('Incomplete Morphora rig ' + id)
+          }
+          if (id === 'male') {
+            catalog.set(id, restoreStudio(groups[0].scene, alex))
+            return
           }
           const body = groups[0].scene
           underClothing(body.getObjectByProperty('isSkinnedMesh', true), id)
@@ -119,6 +121,37 @@ function shoes(layer) {
 export function bindModel(id, { root, hips, chest, head, limbs }, standingHeight) {
   const groups = catalog.get(id)
   if (!groups) throw new Error('Model was not prepared: ' + id)
+  if (id === 'male') {
+    const native = studioModel(groups)
+    const rig = {
+      actor: root,
+      hip: hips,
+      body: chest,
+      head,
+      limbs: limbs.map((l) => ({ ...l, elbow: l.fore, shin: l.knee })),
+    }
+    const player = driveStudio(rig, native, standingHeight)
+    player.mount.name = 'Morphora V2 · male'
+    if (typeof document !== 'undefined') document.body.dataset.travelerModel = 'male-v2'
+    let disposed = false
+    function dispose() {
+      if (disposed) return
+      disposed = true
+      player.dispose()
+    }
+    onRealmExit(dispose)
+    return {
+      model: player.mount,
+      step(dt) {
+        player.step(dt)
+        player.facial.update(dt)
+      },
+      wet(amount) {
+        player.moisture.value.y = amount
+      },
+      dispose,
+    }
+  }
   const model = new T.Group()
   model.name = 'Morphora V2 · ' + id
   const sources = { Hips: hips, Chest: chest, Head: head }
@@ -196,4 +229,7 @@ export function bindModel(id, { root, hips, chest, head, limbs }, standingHeight
       for (const [m] of materials) m.dispose()
     },
   }
+}
+export function alexPreset() {
+  return catalog.get('male')
 }

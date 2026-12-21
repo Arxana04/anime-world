@@ -1,3 +1,4 @@
+import { bindCharacter } from './morphora/cast.js'
 import { costume } from './costume.js'
 import { hairstyle } from './hairstyle.js'
 import { actRole } from './acting.js'
@@ -33,18 +34,19 @@ export function performer(name) {
   const rig = skeleton(hero),
     { actor, head } = rig
   actor.name = name
-  const s = studio(),
+  const native = witness ? bindCharacter(rig, name) : null
+  let face = native?.face,
+    follow
+  if (!native) {
+    const s = studio()
     face = portrait(s, head, hero)
-  let follow
-  if (hero.role) {
-    costume(s, rig, hero)
-    follow = hairstyle(s, rig, hero, shine)
-  } else {
-    extraCostume(s, rig, hero, shine, trim, scout, demon)
+    if (hero.role) {
+      costume(s, rig, hero)
+      follow = hairstyle(s, rig, hero, shine)
+    } else extraCostume(s, rig, hero, shine, trim, scout, demon)
+    s.bake()
   }
-  s.bake()
-  // The studio batches share one fabric shader, including the Bookmark form.
-  const moisture = actor.getObjectByName('garment').material.userData.moisture
+  const moisture = native?.moisture ?? actor.getObjectByName('garment').material.userData.moisture
   const walk = strideDriver(rig)
   let clock = 0
   function animate(dt, speed = 0, jump = false, clip = -1, motion) {
@@ -53,10 +55,12 @@ export function performer(name) {
     moisture.value.set(actor.position.y + (water?.line ?? 0), water?.damp ?? 0, clock * 2.4)
     follow?.(dt, clock, speed)
     walk(dt, speed, jump, clip, motion)
+    native?.step(dt)
     if (!rig.directed) face(clock, false, speed)
   }
   return {
     actor,
+    expression: native?.state,
     role: hero.role,
     rig,
     face,
@@ -69,6 +73,7 @@ export function performer(name) {
     transform() {},
     dispose() {
       actor.removeFromParent()
+      if (native) return native.dispose()
       const owned = new Set()
       actor.traverse((o) => {
         if (o.isMesh) {

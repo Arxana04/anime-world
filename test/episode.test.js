@@ -22,7 +22,7 @@ test('the duel leads to two rewards, then a separate ring assignment and one-tim
       assert.deepEqual(load().data.bonds, { naruto: 2, annie: 2, sakura: 1, kakashi: 1 })
     log.advance(beat.id)
   }
-  for (const id of ['sakura', 'sasuke', 'kakashi', 'itachi']) {
+  for (const id of ['sakura', 'neji', 'kakashi', 'itachi']) {
     for (let i = 0; i < 6; i++) log.bond(id)
     assert.equal(log.activate(id, 0), false)
   }
@@ -88,10 +88,10 @@ test('the witness responds to the testimony cue and mouth settles during silence
     model.animate(1 / 60)
     perform(model, i / 60, cue)
   }
-  const lips = model.actor.getObjectByName('lips')
-  assert.ok(lips.scale.y > 0.35)
+  const lips = model.expression
+  assert.ok(lips.open > 0.35)
   assert.ok(model.rig.head.rotation.x > 0.1)
   for (let i = 0; i < 45; i++) perform(model, 1, { ...cue, speaker: 'MC' })
-  assert.ok(lips.scale.y < 0.14)
+  assert.ok(lips.open < 0.14)
   model.dispose()
 })

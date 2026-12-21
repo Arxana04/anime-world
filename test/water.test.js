@@ -4,7 +4,13 @@ import * as T from 'three'
 import { gateMotion } from '../src/world/naruto/maps/gates.js'
 import { free, groundLevel, sites, approach } from '../src/world/naruto/maps/city.js'
 import { stream } from '../src/world/naruto/maps/exam-ground.js'
-import { floatDepth, immersion, levelAt, travelSpeed, naka } from '../src/world/naruto/maps/waterline.js'
+import {
+  floatDepth,
+  immersion,
+  levelAt,
+  travelSpeed,
+  naka,
+} from '../src/world/naruto/maps/waterline.js'
 import { eye } from '../src/world/naruto/maps/route.js'
 import { locomotion } from '../src/world/naruto/character/locomotion.js'
 import { meetings } from '../src/world/naruto/character/visitors.js'
@@ -87,9 +93,10 @@ test('all five playable rigs keep their eyes above the waves during a stroke and
     const rig = shinobi(hero)
     const water = immersion()(0.1, 100, naka - floatDepth, 14, true)
     rig.actor.position.set(100, naka - floatDepth, 14)
-    const eyes = rig.actor.getObjectByName('eye')
+    const eyes = rig.actor.getObjectByName('LeftEye') ?? rig.actor.getObjectByName('eye')
     const hip = rig.actor.getObjectByName('hip')
-    const wet = rig.actor.getObjectByName('garment').material.userData.moisture
+    const garment = rig.actor.getObjectByName(hero.name + '_shirt')
+    const wet = garment.material.userData.moisture
     for (let i = 0; i < 110; i++) {
       rig.animate(0.025, 3.2, false, -1, { water })
       assert.ok(eyes.getWorldPosition(new T.Vector3()).y > naka + 0.045, hero.id)

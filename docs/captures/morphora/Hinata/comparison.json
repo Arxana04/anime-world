@@ -1,0 +1,103 @@
+{
+  "chrome": "159.0.8154.110",
+  "parts": {
+    "AnyaBody": [
+      7065,
+      41352,
+      62
+    ],
+    "Hinata_hair": [
+      13218,
+      75192,
+      62
+    ],
+    "Hinata_shirt": [
+      16251,
+      83520,
+      62
+    ],
+    "Hinata_hoodDown": [
+      2946,
+      15744,
+      62
+    ],
+    "Hinata_trousers": [
+      1927,
+      9600,
+      62
+    ],
+    "Hinata_shoes": [
+      4150,
+      19920,
+      62
+    ],
+    "Hinata_neckPlate": [
+      2508,
+      12138,
+      62
+    ],
+    "Hinata_innerMesh": [
+      1730,
+      8247,
+      62
+    ],
+    "Hinata_wraps": [
+      164,
+      480,
+      62
+    ],
+    "Hinata_pouch": [
+      560,
+      2520,
+      62
+    ],
+    "Hinata_shinWraps": [
+      1148,
+      3360,
+      62
+    ]
+  },
+  "results": {
+    "front": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 87546
+    },
+    "portrait": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 192294
+    },
+    "profile": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 55992
+    },
+    "rear": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 87551
+    },
+    "idle": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 81637
+    },
+    "walk": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 75514
+    },
+    "sprint": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 71675
+    },
+    "jump": {
+      "changed": 0,
+      "max": 0,
+      "foreground": 78614
+    }
+  },
+  "errors": []
+}

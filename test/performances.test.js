@@ -41,7 +41,8 @@ test('performance poses stay finite across frame rates and retain distinct react
       actor.actor.updateMatrixWorld()
       actor.actor.traverse((o) => assert.ok(o.matrixWorld.elements.every(Number.isFinite)))
       const lips = actor.actor.getObjectByName('lips')
-      assert.ok(lips.children[0].geometry.attributes.position.array.every(Number.isFinite))
+      if (actor.expression) assert.ok(Number.isFinite(actor.expression.open))
+      else assert.ok(lips.children[0].geometry.attributes.position.array.every(Number.isFinite))
       actor.dispose()
     }
     assert.ok(Math.max(...heads) - Math.min(...heads) < 0.025)
@@ -99,13 +100,13 @@ test('fixed views cache only scenery, invalidate on camera changes and restore v
 
 test('Byakugan follows the rescue cue and clears at testimony', () => {
   const model = performer('Hinata')
-  const detail = model.actor.getObjectByName('Byakugan')
-  assert.ok(detail.children[0].isMesh)
+  const detail = model.expression
+  assert.ok(model.actor.getObjectByName('AnyaBody').isSkinnedMesh)
   model.face(1, false, 0, { byakugan: true })
-  assert.equal(detail.visible, true)
+  assert.equal(detail.byakugan, true)
   model.animate(1 / 60)
   perform(model, 2, { beat: { id: 'witness' }, age: 1.5 })
-  assert.equal(detail.visible, false)
+  assert.equal(detail.byakugan, false)
   model.dispose()
 })
 
@@ -134,16 +135,41 @@ test('costumes share one material and release all joint meshes after movement', 
       for (const a of Object.values(o.geometry.attributes))
         assert.ok(a.array.every(Number.isFinite))
     })
-    assert.equal(materials.size, 1)
-    assert.ok(geometry.size <= 25)
-    const moving = model.actor.getObjectByName(name === 'Annie' ? 'fringe' : 'trailing hair')
-    const rest = moving.quaternion.clone()
-    for (let i = 0; i < 30; i++) model.animate(1 / 60, 4)
-    assert.ok(rest.angleTo(moving.quaternion) > 0.001)
+    if (name === 'Hinata') {
+      const positions =
+        model.actor.getObjectByName('Hinata_hair').geometry.attributes.position.array
+      const rest = positions.slice()
+      for (let i = 0; i < 30; i++) model.animate(1 / 60, 4)
+      assert.ok(positions.some((x, i) => x !== rest[i]))
+    } else {
+      assert.equal(materials.size, 1)
+      assert.ok(geometry.size <= 25)
+      const moving = model.actor.getObjectByName(name === 'Annie' ? 'fringe' : 'trailing hair')
+      const rest = moving.quaternion.clone()
+      for (let i = 0; i < 30; i++) model.animate(1 / 60, 4)
+      assert.ok(rest.angleTo(moving.quaternion) > 0.001)
+    }
     const released = new Set()
     for (const r of [...geometry, ...materials])
       r.addEventListener('dispose', () => released.add(r))
     model.dispose()
     assert.equal(released.size, geometry.size + materials.size)
   }
+})
+
+test('Hinata’s sleeve and hood follow local arm elevation and return to rest', () => {
+  const model = performer('Hinata')
+  const arm = model.actor.getObjectByName('LeftUpperArm')
+  const renderer = { getRenderTarget: () => ({ width: 640, height: 800 }) }
+  for (const name of ['AnyaBody', 'Hinata_shirt', 'Hinata_hoodDown']) {
+    const mesh = model.actor.getObjectByName(name)
+    const index = mesh.morphTargetDictionary.raiseLeft
+    arm.rotation.set(0, 0, Math.PI)
+    mesh.onBeforeRender(renderer)
+    assert.equal(mesh.morphTargetInfluences[index], 1)
+    arm.rotation.set(0, 0, 0)
+    mesh.onBeforeRender(renderer)
+    assert.equal(mesh.morphTargetInfluences[index], 0)
+  }
+  model.dispose()
 })

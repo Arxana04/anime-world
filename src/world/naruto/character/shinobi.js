@@ -1,8 +1,7 @@
+import { bindCharacter } from './morphora/cast.js'
 import { aura } from './aura.js'
 import * as T from 'three'
-import { studio, joint, sides } from './sculpt.js'
-import { portrait } from './portrait.js'
-import { outfit } from './outfit.js'
+import { joint, sides } from './sculpt.js'
 import { clips, strideDriver } from './stride.js'
 
 export const cast = [
@@ -17,14 +16,14 @@ export const cast = [
     forms: ['Sage Mode', 'Kurama Chakra Mode'],
   },
   {
-    id: 'sasuke',
-    name: 'Sasuke',
+    id: 'neji',
+    name: 'Neji',
     skin: 0xffd2b3,
-    hair: 0x24243b,
-    iris: 0x403a4b,
+    hair: 0x382939,
+    iris: 0xcdbadc,
     size: 0.988,
     color: 0xad7fff,
-    forms: ['Eternal Mangekyō Sharingan', 'Susanoo'],
+    forms: ['Byakugan', 'Eight Trigrams Rotation'],
   },
   {
     id: 'kakashi',
@@ -78,22 +77,15 @@ export function skeleton(hero) {
 
 export function shinobi(hero) {
   const rig = skeleton(hero)
-  const { actor, hip, body, head, limbs } = rig
-  const s = studio()
-  const face = portrait(s, head, hero)
-  const dress = outfit(s, rig, hero)
-  s.bake()
-  const damp = []
-  actor.traverse((o) => {
-    const wet = o.material?.userData.moisture
-    if (wet && !damp.includes(wet)) damp.push(wet)
-  })
-  const effects = aura(hero, rig)
+  const { actor, hip, body, limbs } = rig
+  const native = bindCharacter(rig, hero.name)
+  const { face, moisture } = native
+  const effects = aura(hero, rig, native.chakra)
   let mode = 0
   const poseRig = strideDriver({
     ...rig,
     update(pose) {
-      face(pose.time, mode > 0, pose.sprint * pose.stride)
+      face(pose.time, mode, pose.sprint * pose.stride)
       const idle = (1 - pose.moving) * (1 - pose.air) * (1 - pose.gesture)
       hip.rotation.y += idle * (hero.id === 'kakashi' ? 0.16 : -0.089)
       body.rotation.y += 0.062 * idle
@@ -101,7 +93,6 @@ export function shinobi(hero) {
         arm.rotation.x += idle * (0.053 * s + 0.031 * pose.breath)
         elbow.rotation.x -= idle * (0.064 + 0.076 * s)
       }
-      dress(pose, mode)
       effects(pose, mode)
     },
   })
@@ -109,15 +100,16 @@ export function shinobi(hero) {
   function animate(dt, speed, jump, clip = -1, motion) {
     const water = motion?.water
     clock += dt
-    for (const uniform of damp)
-      uniform.value.set(actor.position.y + (water?.line ?? 0), water?.damp ?? 0, clock * 2.4)
+    moisture.value.set(actor.position.y + (water?.line ?? 0), water?.damp ?? 0, clock * 2.4)
     poseRig(dt, speed, jump, clip, motion)
+    native.step(dt)
   }
   const transform = (i) => {
     mode = i
   }
   function dispose() {
     actor.removeFromParent()
+    native.dispose()
     const resources = new Set()
     actor.traverse((o) => {
       if (o.geometry) {

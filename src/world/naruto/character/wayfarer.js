@@ -28,6 +28,7 @@ export function wayfarer(slot) {
   const pose = strideDriver({ ...rig, legLength: fit.thigh + fit.shin, hipHeight: fit.hip })
   function animate(dt, speed, jump, clip, motion) {
     pose(dt, speed, jump, clip, motion)
+    mat.step?.(dt)
     mat.wet(motion?.water?.damp ?? 0)
   }
   animate(0, 0, false)

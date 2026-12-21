@@ -36,7 +36,11 @@ function fire(parent, material, seed, count, length, width) {
       const k = p.length / 3
       for (const sign of sides) {
         const q = a + dx + sign * w
-        p.push((r + 0.2 * v) * Math.sin(q), y + v * h, (r * 0.76 + 0.13 * v) * Math.cos(q) - 0.13 * v)
+        p.push(
+          (r + 0.2 * v) * Math.sin(q),
+          y + v * h,
+          (r * 0.76 + 0.13 * v) * Math.cos(q) - 0.13 * v,
+        )
       }
       if (j) index.push(k - 2, k - 1, k, k - 1, k + 1, k)
     }
@@ -240,7 +244,10 @@ function flock(parent) {
   wing.setAttribute(
     'position',
     new T.Float32BufferAttribute(
-      [0, 0, 0, 0.13, 0.02, 0.052, 0.263, 0, -0.064, 0.171, 0, -0.046, 0.128, 0, -0.102, 0, 0, -0.062],
+      [
+        0, 0, 0, 0.13, 0.02, 0.052, 0.263, 0, -0.064, 0.171, 0, -0.046, 0.128, 0, -0.102, 0, 0,
+        -0.062,
+      ],
       3,
     ),
   )
@@ -267,19 +274,32 @@ function flock(parent) {
   }
 }
 
-export function aura(hero, { hip, body, limbs, actor }) {
+export function aura(hero, { hip, body, limbs, actor }, palette) {
   const { id, color } = hero
   const fireMode = id === 'naruto',
     itachi = id === 'itachi',
     medic = id === 'sakura'
   const special = joint(hip, 0, 0, 0, 'aura')
-  const guard = itachi || id === 'sasuke' ? guardian(special, color, itachi) : null
+  const guard = itachi ? guardian(special, color, itachi) : null
+  const rotation = id === 'neji' ? joint(special, 0, 0, 0, 'Rotation') : null
+  if (rotation) {
+    const arc = new T.TorusGeometry(1.02, 0.016, 6, 56, Math.PI * 1.63)
+    const mist = glow(0xbbefff, 0.46)
+    for (let i = 0; i < 6; i++)
+      mesh(rotation, arc, mist).rotation.set(1.05 + i * 0.2, 0.15 * Math.sin(i), i)
+  }
   const birds = itachi ? joint(hip, 0, 0, 0, 'crows') : null
   const fly = birds ? flock(birds) : null
   const pulse = glow(color, 0.38)
   const plume = joint(special)
   const flicker = fire(plume, pulse, 177, 38, 1.14, 0.096)
-  const host = joint(limbs[0].elbow, 0, -0.353, 0.044, 'technique')
+  const host = joint(
+    limbs[0].hand ?? limbs[0].elbow,
+    0,
+    limbs[0].hand ? -0.065 : -0.353,
+    0.044,
+    'technique',
+  )
   const energy = glow(fireMode ? 0x38b9ff : color, medic ? 0.31 : 0.79)
   const orb = mesh(host, new T.IcosahedronGeometry(0.087, 2), energy)
   if (itachi) orb.visible = false
@@ -300,7 +320,7 @@ export function aura(hero, { hip, body, limbs, actor }) {
       ray.scale.set(0.012, 0.082 + 0.075 * Math.sin(i * 2) ** 2, 0.012)
     }
   }
-  const second = joint(limbs[1].elbow, 0, -0.348, 0.026)
+  const second = joint(limbs[1].hand ?? limbs[1].elbow, 0, limbs[1].hand ? -0.065 : -0.348, 0.026)
   if (medic) {
     mesh(second, orb.geometry, energy)
     const bud = new T.OctahedronGeometry()
@@ -316,11 +336,9 @@ export function aura(hero, { hip, body, limbs, actor }) {
   }
   const marks = joint(body)
   const crown = joint(actor.getObjectByName('head'))
-  let palette
   if (fireMode) {
     // The luminous cloak shares the travel mesh, including deformed hems.
     // Shift its palette in the shader so there are no spare CPU colour buffers.
-    palette = body.children.find((o) => o.isMesh).material.userData.chakra
     const dark = new T.MeshBasicMaterial({ color: 0x351c1e })
     const seal = new T.TorusGeometry(0.073, 0.009, 8, 46)
     const bead = new T.TorusGeometry(0.014, 0.005, 5, 22, 5.5)
@@ -400,6 +418,10 @@ export function aura(hero, { hip, body, limbs, actor }) {
     }
     marks.visible = halo
     special.visible = mode > 0
+    if (rotation) {
+      rotation.visible = mode === 2
+      rotation.rotation.y = time * 6
+    }
     if (guard) {
       guard.visible = mode === 2
       guard.position.y = 0.042 * Math.sin(time * 2.8)
@@ -437,7 +459,12 @@ export function aura(hero, { hip, body, limbs, actor }) {
         limb.elbow.rotation.x += (0.47 - fold) * gesture
       }
       if (fireMode) {
-        aim(right, 0.04 - 0.59 * gather - 0.71 * release, 1.41 - 0.86 * release, 0.62 - 0.43 * release)
+        aim(
+          right,
+          0.04 - 0.59 * gather - 0.71 * release,
+          1.41 - 0.86 * release,
+          0.62 - 0.43 * release,
+        )
         aim(left, -0.9 + 1.32 * release, 0.59, 0.29, -0.44 * (1 - release))
         body.rotation.y += gesture * (0.38 * release - 0.26)
       } else if (medic) {
@@ -453,7 +480,12 @@ export function aura(hero, { hip, body, limbs, actor }) {
         aim(left, -0.76 + 0.67 * release, 0.74, -0.1, -0.51)
         body.rotation.y += gesture * (0.29 - 0.46 * release)
       } else {
-        aim(right, 0.43 - 0.52 * gather - 0.54 * release, 1.02 - 0.44 * release, 0.83 - 0.31 * release)
+        aim(
+          right,
+          0.43 - 0.52 * gather - 0.54 * release,
+          1.02 - 0.44 * release,
+          0.83 - 0.31 * release,
+        )
         aim(left, -0.98 + 1.52 * release, 0.34, 0.45)
         body.rotation.y += gesture * (0.57 * release - 0.31)
       }
