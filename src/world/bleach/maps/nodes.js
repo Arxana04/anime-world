@@ -1,5 +1,7 @@
+import { detailSurface, localLighting } from '../../../render/detail.js'
 import * as T from 'three/webgpu'
 import * as N from 'three/tsl'
+import { garden } from './plan.js'
 import { grain } from '../../black-clover/maps/surface-nodes.js'
 import { unlitSurface } from '../../../render/materials.js'
 
@@ -49,15 +51,43 @@ export const soulSkins = {
 const skinKeys = Object.keys(soulSkins)
 const skinCount = skinKeys.length
 
+// Lamination follows elevation around the whole mesa. The broken edges
+// meander across adjacent facets and darken in undercuts at the foot.
+function weatheredRock(w, wide, micro) {
+  const strata = cloud(N.vec2(w.x.add(w.z).mul(0.05), w.y.mul(0.35).add(wide.mul(0.9))), 0.65)
+  const fissure = N.smoothstep(0.1, 0.65, cloud(N.vec2(w.x.mul(0.16), w.y.mul(0.09)), 0.8))
+  const layer = w.y.mul(0.42).add(wide.mul(0.8)).add(strata.mul(0.65)).fract()
+  const crack = N.smoothstep(0.014, 0.09, layer.min(layer.oneMinus())).oneMinus()
+    .mul(N.smoothstep(0.32, 0.66, wide))
+  const base = N.smoothstep(0, 4, w.y).mul(0.2).add(0.8)
+  const tint = strata.mul(0.5).add(0.62).mul(fissure.mul(0.35).add(0.72))
+    .mul(crack.mul(-0.34).add(1)).mul(base)
+  const height = strata.mul(0.12).add(micro.mul(0.03)).sub(crack.mul(0.065))
+  return { tint, height }
+}
+
+// The entire close cliff uses one skin. Avoid evaluating every architecture
+// channel (including cloth, roof tiles and tatami) on a screen full of rock.
+export function mesaRock() {
+  const m = new T.MeshStandardNodeMaterial()
+  const rock = weatheredRock(N.positionWorld, cloud(N.uv(), 2.2), cloud(N.uv(), 0.06))
+  m.colorNode = N.vec4(N.attribute('color', 'vec3').mul(rock.tint), 1)
+  m.normalNode = relief(rock.height, 1)
+  m.roughnessNode = N.float(0.94)
+  return localLighting(detailSurface(m))
+}
+
 /** Unified procedural architectural material for all Soul Society buildings. */
-export function soulMasonry(clock, night) {
+export function soulMasonry(clock, night, sunDir) {
   const m = new T.MeshStandardNodeMaterial({ side: T.FrontSide })
   const id = N.varying(N.attribute('skin', 'float'))
+  // A face has a single material ID. Share the masks between channels.
+  const masks = skinKeys.map((_, k) => N.step(N.abs(id.sub(k)), 0.5))
   const pick = (values, rest = 0) => {
     let sum = N.float(0)
     for (let k = 0; k < skinCount; k++) {
       const v = values[skinKeys[k]] ?? rest
-      if (v) sum = sum.add(N.step(N.abs(id.sub(k)), 0.5).mul(v))
+      if (v) sum = sum.add(masks[k].mul(v))
     }
     return sum
   }
@@ -65,7 +95,10 @@ export function soulMasonry(clock, night) {
   const paint = N.Fn(() => {
     const p = N.uv()
     const w = N.positionWorld
-    const width = N.max(N.length(N.dFdx(p)), N.length(N.dFdy(p))).toVar()
+    const dx = N.dFdx(p).toVar()
+    const dy = N.dFdy(p).toVar()
+    const width = N.max(N.length(dx), N.length(dy)).toVar()
+    const fibreAt = (scale) => N.texture(grain(), p.mul(scale)).grad(dx.mul(scale), dy.mul(scale)).r
     const fine = N.smoothstep(0.015, 0.08, width).oneMinus().toVar()
     const color = N.attribute('color', 'vec3').toVar()
     const height = N.float(0).toVar()
@@ -137,23 +170,25 @@ export function soulMasonry(clock, night) {
     color.addAssign(N.vec3(0.88, 0.94, 1.0).mul(sparkle).mul(fine))
 
     // --- Kawara & Gold Glazed Roof Tiles (authentic curved semicylindrical ridge rows) ---
-    const rib = N.sin(f.x.mul(Math.PI)).toVar()
-    const lap = f.y.oneMinus().toVar()
-    const underLip = N.smoothstep(0.0, 0.18, f.y).toVar()
-    height.addAssign(
-      isTile
-        .mul(rib.mul(0.045).add(lap.mul(0.018)).add(own.mul(0.005)))
-        .mul(near),
-    )
-    const tileShadow = underLip.mul(0.48).add(0.52)
-    const ribShade = rib.mul(0.42).add(0.66)
-    color.mulAssign(N.mix(1, tileShadow.mul(ribShade), isTile.mul(near)))
-    color.mulAssign(own.sub(0.5).mul(pick({ kawara: 0.24, goldTile: 0.2 })).mul(near).add(1))
-    // Subtle lichen/patina on aged grey kawara roofs
-    const moss = N.smoothstep(0.68, 0.9, mid.mul(0.55).add(broad.mul(0.45))).mul(
-      pick({ kawara: 0.22 }),
-    )
-    color.assign(N.mix(color, N.vec3(0.2, 0.25, 0.15), moss))
+    N.If(isTile.greaterThan(0.5), () => {
+      const rib = N.sin(f.x.mul(Math.PI)).toVar()
+      const lap = f.y.oneMinus().toVar()
+      const underLip = N.smoothstep(0.0, 0.18, f.y).toVar()
+      height.addAssign(
+        isTile
+          .mul(rib.mul(0.045).add(lap.mul(0.018)).add(own.mul(0.005)))
+          .mul(near),
+      )
+      const tileShadow = underLip.mul(0.48).add(0.52)
+      const ribShade = rib.mul(0.42).add(0.66)
+      color.mulAssign(N.mix(1, tileShadow.mul(ribShade), isTile.mul(near)))
+      color.mulAssign(own.sub(0.5).mul(pick({ kawara: 0.24, goldTile: 0.2 })).mul(near).add(1))
+      // Subtle lichen/patina on aged grey kawara roofs
+      const moss = N.smoothstep(0.68, 0.9, mid.mul(0.55).add(broad.mul(0.45))).mul(
+        pick({ kawara: 0.22 }),
+      )
+      color.assign(N.mix(color, N.vec3(0.2, 0.25, 0.15), moss))
+    })
 
     // --- Shikkui White Lime Plaster ---
     const isPlaster = pick({ shikkui: 1 })
@@ -172,66 +207,71 @@ export function soulMasonry(clock, night) {
     color.mulAssign(broad.sub(0.5).mul(pick({ shikkui: 0.07, sekkiseki: 0.08 })).add(1))
 
     // --- Timber & Yakisugi Charred Cedar ---
-    const fibre = cloud(N.vec2(p.x.mul(0.18), p.y.mul(3.4)), 0.035).toVar()
-    const boardFibre = cloud(N.vec2(p.x.mul(3.4), p.y.mul(0.14)), 0.04).toVar()
-    const isTimber = pick({ timber: 1, lacquer: 1 })
-    height.addAssign(fibre.mul(fine).mul(pick({ timber: 0.009 })))
-    color.mulAssign(N.mix(1, fibre.mul(0.42).add(0.76), pick({ timber: 1 })))
-    color.mulAssign(N.mix(1, boardFibre.mul(0.32).add(0.8), isBoard))
-    const battenGap = N.smoothstep(0.04, 0.14, N.min(f.x, f.x.oneMinus()))
-    height.addAssign(battenGap.mul(isBoard).mul(0.015).mul(near))
-    color.mulAssign(N.mix(1, battenGap.mul(0.52).add(0.48), isBoard.mul(near)))
-    color.mulAssign(own.sub(0.5).mul(isBoard.mul(0.16)).mul(near).add(1))
-    // Subtle lacquer gloss edge reflection
-    color.mulAssign(isTimber.mul(0).add(1))
+    N.If(isBoard.add(pick({ timber: 1 })).greaterThan(0.5), () => {
+      const fibre = fibreAt(N.vec2(0.18, 3.4).div(0.035 * 256)).toVar()
+      const boardFibre = fibreAt(N.vec2(3.4, 0.14).div(0.04 * 256)).toVar()
+      height.addAssign(fibre.mul(fine).mul(pick({ timber: 0.009 })))
+      color.mulAssign(N.mix(1, fibre.mul(0.42).add(0.76), pick({ timber: 1 })))
+      color.mulAssign(N.mix(1, boardFibre.mul(0.32).add(0.8), isBoard))
+      const battenGap = N.smoothstep(0.04, 0.14, N.min(f.x, f.x.oneMinus()))
+      height.addAssign(battenGap.mul(isBoard).mul(0.015).mul(near))
+      color.mulAssign(N.mix(1, battenGap.mul(0.52).add(0.48), isBoard.mul(near)))
+      color.mulAssign(own.sub(0.5).mul(isBoard.mul(0.16)).mul(near).add(1))
+    })
 
     // --- Shoji Wooden Lattice & Washi Paper ---
     const isShoji = pick({ shoji: 1 }).toVar()
-    const pane = N.vec2(0.34, 0.42)
-    const sq = p.div(pane)
-    const sf = N.fract(sq)
-    const sg = N.min(sf, sf.oneMinus()).mul(pane)
-    const lattice = N.smoothstep(0.014, 0.028, N.min(sg.x, sg.y)).toVar()
-    const frameWood = N.vec3(0.24, 0.16, 0.1)
-    const washi = N.mix(color.mul(0.95), color.mul(1.06), mid.mul(0.6).add(0.2))
-    color.assign(N.mix(color, N.mix(frameWood, washi, lattice), isShoji))
-    height.addAssign(lattice.oneMinus().mul(isShoji).mul(0.016).mul(near))
+    N.If(isShoji.greaterThan(0.5), () => {
+      const pane = N.vec2(0.34, 0.42)
+      const sq = p.div(pane)
+      const sf = N.fract(sq)
+      const sg = N.min(sf, sf.oneMinus()).mul(pane)
+      // Fade the fine paper lattice toward its average coverage in the
+      // distance, while retaining the relief and dark lines at arm's length.
+      const stroke = N.min(sg.x, sg.y)
+      const aa = width.mul(0.45).max(0.007)
+      const lattice = N.mix(
+        N.smoothstep(N.sub(0.021, aa), aa.add(0.021), stroke),
+        0.79,
+        N.smoothstep(0.035, 0.16, width),
+      ).toVar()
+      const frameWood = N.vec3(0.24, 0.16, 0.1)
+      const washi = N.mix(color.mul(0.95), color.mul(1.06), mid.mul(0.6).add(0.2))
+      color.assign(N.mix(color, N.mix(frameWood, washi, lattice), isShoji))
+      height.addAssign(lattice.oneMinus().mul(isShoji).mul(0.016).mul(near))
+    })
 
-    // --- Cliff Stratified Rock (for craggy Sōkyoku boulders & abutments) ---
+    const rock = weatheredRock(w, wide, micro)
     const isCliff = pick({ cliff: 1 })
-    const strata = cloud(N.vec2(w.x.add(w.z).mul(0.05), w.y.mul(0.35).add(wide.mul(0.9))), 0.65)
-    const fissure = N.smoothstep(0.1, 0.65, cloud(N.vec2(w.x.mul(0.16), w.y.mul(0.09)), 0.8))
-    color.assign(
-      N.mix(
-        color,
-        color.mul(strata.mul(0.5).add(0.62)).mul(fissure.mul(0.35).add(0.72)),
-        isCliff,
-      ),
-    )
-    height.addAssign(isCliff.mul(strata.mul(0.12).add(micro.mul(0.03))))
+    color.mulAssign(N.mix(1, rock.tint, isCliff))
+    height.addAssign(rock.height.mul(isCliff))
 
     // --- Tatami Woven Rush-Straw Mats with Dark Cloth Heri Borders ---
     const isTatami = pick({ tatami: 1 }).toVar()
-    const matSize = N.vec2(1.8, 0.9)
-    const mq = p.div(matSize).toVar()
-    const mrow = N.floor(mq.y)
-    mq.x.addAssign(N.fract(mrow.mul(0.5)).mul(0.5))
-    const mf = N.fract(mq)
-    const mOwn = hash(N.floor(mq))
-    const weave = cloud(N.vec2(p.x.mul(14.0), p.y.mul(2.2)), 0.04)
-    const borderX = N.smoothstep(0.02, 0.045, N.min(mf.x, mf.x.oneMinus()).mul(matSize.x))
-    const borderY = N.smoothstep(0.02, 0.045, N.min(mf.y, mf.y.oneMinus()).mul(matSize.y))
-    const insideMat = borderX.mul(borderY)
-    const straw = color.mul(weave.mul(0.18).add(0.9)).mul(mOwn.sub(0.5).mul(0.12).add(1))
-    const heri = N.vec3(0.14, 0.16, 0.13)
-    color.assign(N.mix(color, N.mix(heri, straw, insideMat), isTatami))
-    height.addAssign(isTatami.mul(insideMat.mul(0.008).add(weave.mul(0.003).mul(fine))))
+    N.If(isTatami.greaterThan(0.5), () => {
+      const matSize = N.vec2(1.8, 0.9)
+      const mq = p.div(matSize).toVar()
+      const mrow = N.floor(mq.y)
+      mq.x.addAssign(N.fract(mrow.mul(0.5)).mul(0.5))
+      const mf = N.fract(mq)
+      const mOwn = hash(N.floor(mq))
+      const weave = fibreAt(N.vec2(14.0, 2.2).div(0.04 * 256))
+      const borderX = N.smoothstep(0.02, 0.045, N.min(mf.x, mf.x.oneMinus()).mul(matSize.x))
+      const borderY = N.smoothstep(0.02, 0.045, N.min(mf.y, mf.y.oneMinus()).mul(matSize.y))
+      const insideMat = borderX.mul(borderY)
+      const straw = color.mul(weave.mul(0.18).add(0.9)).mul(mOwn.sub(0.5).mul(0.12).add(1))
+      const heri = N.vec3(0.14, 0.16, 0.13)
+      color.assign(N.mix(color, N.mix(heri, straw, insideMat), isTatami))
+      height.addAssign(isTatami.mul(insideMat.mul(0.008).add(weave.mul(0.003).mul(fine))))
+    })
 
     // --- Doma Tamped Earth Utility Floor ---
     const isDoma = pick({ doma: 1 }).toVar()
-    const pebbleD = N.smoothstep(0.72, 0.92, cloud(p.add(3.7), 0.06)).mul(fine)
-    color.assign(N.mix(color, color.mul(mid.mul(0.24).add(0.86)).mul(pebbleD.mul(0.2).add(0.94)), isDoma))
-    height.addAssign(isDoma.mul(micro.mul(0.01).add(pebbleD.mul(0.014))))
+    N.If(isDoma.greaterThan(0.5), () => {
+      const pebbleD = N.smoothstep(0.72, 0.92, N.texture(grain(), p.add(3.7).div(0.06 * 256)).grad(dx.div(0.06 * 256), dy.div(0.06 * 256)).r).mul(fine)
+      color.assign(N.mix(color, color.mul(mid.mul(0.24).add(0.86)).mul(pebbleD.mul(0.2).add(0.94)), isDoma))
+      height.addAssign(isDoma.mul(micro.mul(0.01).add(pebbleD.mul(0.014))))
+    })
 
     return N.vec4(color, height)
   })
@@ -271,12 +311,16 @@ export function soulMasonry(clock, night) {
         .mul(pick({ shoji: 0.16 }))
         .mul(lit.mul(3.2).add(0.55)),
     )
-  return m
+  // A thin banner or paper screen transmits the warm sun on its reverse.
+  const back = N.dot(N.normalWorld, N.uniform(sunDir)).negate().add(0.32).div(1.32).clamp()
+  const thin = pick({ banner: 0.21, shoji: 0.13 })
+  m.emissiveNode = m.emissiveNode.add(drawn.rgb.mul(N.vec3(1, 0.83, 0.62)).mul(back).mul(thin))
+  return localLighting(detailSurface(m))
 }
 
 /** World-space procedural terrain shader: limestone plazas, avenues, cliffs, Rukongai dirt & grass. */
 export function soulLand() {
-  const m = new T.MeshStandardNodeMaterial({ roughness: 0.94 })
+  const m = localLighting(new T.MeshStandardNodeMaterial({ roughness: 0.94 }))
   // cover: x = Seireitei stone paving, y = avenue/ceremonial flagstone, z = Rukongai dirt lane, w = yard grass
   const cover = N.varying(N.attribute('cover', 'vec4'))
   const paint = N.Fn(() => {
@@ -389,11 +433,11 @@ export function soulSky(clock, sunDir) {
   const paint = N.Fn(() => {
     const dir = N.normalize(N.positionGeometry)
     const elev = N.clamp(dir.y, 0, 1)
-    const zenith = N.vec3(0.24, 0.5, 0.86)
-    const midSky = N.vec3(0.56, 0.76, 0.94)
-    const horizon = N.vec3(0.86, 0.91, 0.96)
+    const zenith = N.vec3(0.09, 0.36, 0.82)
+    const midSky = N.vec3(0.33, 0.64, 0.95)
+    const horizon = N.vec3(0.68, 0.83, 0.96)
     const base = N.mix(
-      N.mix(horizon, midSky, N.smoothstep(0.0, 0.34, elev)),
+      N.mix(horizon, midSky, N.smoothstep(0.0, 0.24, elev)),
       zenith,
       N.smoothstep(0.24, 0.88, elev),
     ).toVar()
@@ -447,8 +491,28 @@ export function shakonmaku(clock) {
   return m
 }
 
+// Gravel receives moving light on the floor of the pool. The dry rim keeps
+// its matte grain and the wave field fades before it reaches the bank.
+export function gardenBed(clock) {
+  const m = new T.MeshStandardNodeMaterial({ roughness: 0.96 })
+  const t = N.reference('value', 'float', clock)
+  const p = N.positionWorld.xz.sub(N.vec2(garden.x, garden.z))
+  const gravel = cloud(p, 0.045)
+  m.colorNode = N.color(0xbbb4a5).mul(gravel.mul(0.5).add(0.75))
+  m.normalNode = relief(gravel.mul(0.007), 1)
+  const q = p.div(N.vec2(1.15, 0.88))
+  const a = N.atan(q.y, q.x)
+  const radius = a.mul(2).add(0.5).sin().mul(2.4).add(a.mul(3).sub(0.8).cos().mul(1.4)).add(11.5)
+  const wet = N.smoothstep(0.25, 1.8, radius.sub(q.length()))
+  const ripple = cloud(p.add(N.vec2(t.mul(0.19), t.mul(-0.13))), 0.65)
+    .add(cloud(p.sub(N.vec2(t.mul(0.12), t.mul(0.11))), 0.46)).sub(1).abs()
+  const light = N.smoothstep(0.008, 0.075, ripple).oneMinus()
+  m.emissiveNode = N.vec3(0.26, 0.75, 0.62).mul(wet).mul(light)
+  return m
+}
+
 /** Animated reflective pond water for Kuchiki Manor's garden. */
-export function soulWater(clock) {
+export function soulWater(clock, reflection) {
   const m = new T.MeshStandardNodeMaterial({ transparent: true, roughness: 0.1, metalness: 0.16 })
   const time = N.reference('value', 'float', clock)
   const waveSlope = N.Fn(() => {
@@ -469,14 +533,26 @@ export function soulWater(clock) {
   })
   m.normalNode = waveSlope()
   const p = N.positionWorld.xz
-  const rim = N.dot(N.normalView, N.positionViewDirection).max(0).oneMinus().pow(3.5)
+  const rim = N.dot(m.normalNode, N.positionViewDirection).clamp().oneMinus().pow(3.5)
+  const transform = N.reference('value', 'mat4', reflection.transform)
+  const strength = N.reference('value', 'float', reflection.strength)
+  const projected = transform.mul(N.vec4(N.positionWorld, 1))
+  const slope = N.cameraWorldMatrix.mul(N.vec4(m.normalNode, 0)).xz
+  const uv = projected.xy.div(projected.w.max(0.001)).mul(N.vec2(0.5, -0.5)).add(0.5)
+    .add(slope.mul(0.085))
+  const margin = N.min(uv, uv.oneMinus())
+  const valid = N.smoothstep(0, 0.035, N.min(margin.x, margin.y)).mul(strength)
+  const mirror = N.texture(reflection.texture, uv.clamp()).rgb
   const deep = N.vec3(0.06, 0.24, 0.32)
   const shallow = N.vec3(0.14, 0.44, 0.46)
   const skyCol = N.vec3(0.68, 0.82, 0.94)
   const swirl = cloud(p.add(N.vec2(time.mul(0.08), time.mul(-0.06))), 0.04)
   const waterCol = N.mix(deep, shallow, swirl.mul(0.65).add(0.15))
-  m.colorNode = N.vec4(N.mix(waterCol, skyCol, rim.mul(0.68)), 1)
-  m.opacityNode = N.float(0.88)
+  const weight = rim.mul(0.59).add(0.22)
+  m.colorNode = waterCol.mul(weight.oneMinus())
+  m.emissiveNode = N.mix(skyCol, mirror, valid).mul(weight)
+  m.opacityNode = rim.mul(0.22).add(0.68)
+  m.depthWrite = false
   return m
 }
 

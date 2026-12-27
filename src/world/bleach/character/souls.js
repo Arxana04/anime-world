@@ -1,88 +1,141 @@
-import { settle } from '../../black-clover/character/townsfolk.js'
-import { shapeOf } from '../../black-clover/character/cast.js'
+import * as T from 'three/webgpu'
+import { lay } from '../../../shared/combat/bystanders.js'
 import { person } from '../../black-clover/character/figure.js'
-import { barracks, blocked, districts, footing } from '../maps/plan.js'
+import { greetings, locals } from './community.js'
+import { uniform, variantCount } from './wardrobe.js'
 
-// Everyone who lives in the Soul Society. Their bodies are generic people from
-// the shared cast; no named character from the series appears here.
-const { cos, sin, hypot, atan2, PI } = Math
-const speakers = []
-const spot = (who, x, z, yaw) => speakers.push({ id: 'soul' + speakers.length, who, x, z, yaw })
-// Guards on the inside of each of the four gates.
-for (const [x, z] of [
-  [0, -400],
-  [400, 0],
-  [0, 400],
-  [-400, 0],
-])
-  spot('guard', x, z, 0)
-// One soldier in each barracks, facing its gate.
-for (const b of barracks) spot('soldier', b.x - 14 * cos(b.a), b.z - 14 * sin(b.a), b.a + PI / 2)
-// Two scholars in Central 46 and a noblewoman on the dry stone path beside the Kuchiki pond.
-spot('scholar', -134, -152, PI / 2)
-spot('scholar', -110, -120, -PI / 2)
-spot('noblewoman', 139, 108, atan2(15, 6))
-// Rukongai: a household in the yard of every fourth district.
-const kinds = ['farmwife', 'elder', 'fisher', 'merchant']
-districts.forEach((d, i) => {
-  if (i % 4 === 0) spot(kinds[(i / 4) % kinds.length], d.x + 6, d.z + 6, d.a)
-})
+const { sin, cos, atan2, hypot } = Math
+const cap = 16
+function contacts() {
+  const geo = new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2)
+  const colors = []
+  for (let i = 0; i < geo.attributes.position.count; i++)
+    colors.push(0.03, 0.02, 0.06, i ? 0 : 0.58)
+  geo.setAttribute('color', new T.Float32BufferAttribute(colors, 4))
+  const shadow = new T.InstancedMesh(
+    geo,
+    new T.MeshBasicMaterial({ transparent: true, vertexColors: true, depthWrite: false }),
+    cap,
+  )
+  shadow.frustumCulled = false
+  shadow.count = 0
+  return shadow
+}
 
-/** The people of the city: they can be hit, fall and come back, like everyone else. */
 export function souls(scene, folk) {
-  const list = speakers
-    .filter((s) => !blocked(s.x, s.z, 0.5))
-    .map((s) => ({ ...s, y: footing(s.x, s.z) }))
+  const list = locals.map((s, i) => ({ ...s, phase: i * 2.4, angle: s.yaw }))
   const everyone = new Map(list.map((s) => [s.id, s]))
-  const bodies = new Map()
-  let budget = 0
-  function body(p, now) {
-    let held = bodies.get(p.id)
-    if (!held) {
-      if (budget < 1) return null
-      budget -= 1
-      const one = person(shapeOf(p.who), { height: 1 })
+  // Sew during loading so the first flight into a district never builds a costume.
+  const styles = new Map()
+  const counts = new Map()
+  for (const s of list) {
+    const index = counts.get(s.role) ?? 0
+    counts.set(s.role, index + 1)
+    const variant = index % variantCount(s.role)
+    s.height = (s.role === 'student' ? 0.93 : 1) + 0.035 * sin(index * 7.5 + s.z)
+    s.style = s.role + variant
+    if (!styles.has(s.style))
+      styles.set(s.style, {
+        near: uniform(s.role, true, variant),
+        far: uniform(s.role, false, variant),
+      })
+  }
+  const pool = []
+  const shadow = contacts(),
+    transform = new T.Matrix4()
+  scene.add(shadow)
+  let near = null
+  // Each role shares both levels of geometry. Keep one rig per visible person,
+  // and reassign idle rigs after a crossing instead of retaining whole districts.
+  function acquire(s) {
+    if (s.rig) return s.rig
+    const shape = styles.get(s.style)
+    let rig = pool.find((r) => !r.owner)
+    if (!rig) {
+      const one = person(shape)
+      rig = { one, meshes: one.actor.children.filter((m) => m.isSkinnedMesh) }
       scene.add(one.actor)
-      held = { one, used: now }
-      bodies.set(p.id, held)
+      pool.push(rig)
     }
-    held.used = now
-    return held.one
+    rig.owner = s
+    rig.meshes[0].geometry = shape.near
+    rig.meshes[1].geometry = shape.far
+    s.rig = rig
+    return rig
   }
   return {
     at: (id) => everyone.get(id),
     get near() {
-      return null
+      return near
     },
-    /** Draw the people near the traveler, and put down the ones out of sight. */
     update(t, dt, player) {
-      budget = 1
-      const near = list
-        .map((s) => [hypot(s.x - player.x, s.z - player.z), s])
-        .filter(([d]) => d < 120)
-        .sort((a, b) => a[0] - b[0])
-        .slice(0, 16)
-      for (const [, s] of near) {
-        const state = folk.meet(s.id, s.x, s.y, s.z)
-        if (!state) continue
-        const one = body(s, t)
-        if (!one) continue
-        one.show?.(1)
-        const hurt = state.fall > 0 || state.still
-        one.drive(dt, hurt ? 0 : 0.3, false)
-        // The group stays at the origin and the root bone carries the place:
-        // a moved group would be counted twice by the skinning and vanish.
-        settle(one.actor, { x: 0, y: 0, z: 0, yaw: 0 }, state)
-        one.bones.root.position.set(s.x, s.y, s.z)
-        one.bones.root.rotation.set(0, s.yaw, 0)
+      near = null
+      shadow.count = 0
+      const nearby = []
+      for (const s of list) {
+        s.distance = hypot(s.x - player.x, s.z - player.z, s.y - player.y)
+        if (s.distance < 125) nearby.push(s)
       }
-      for (const [, held] of bodies) held.one.actor.visible = t - held.used < 2
+      nearby.sort((a, b) => a.distance - b.distance)
+      if (nearby.length > cap) nearby.length = cap
+      for (const rig of pool) {
+        rig.one.show(0)
+        if (rig.owner && !nearby.includes(rig.owner)) {
+          rig.owner.rig = null
+          rig.owner = null
+        }
+      }
+      for (const s of nearby) {
+        const span = hypot(s.dx, s.dz)
+        const u = sin(s.phase)
+        const a = s.x + s.dx * u,
+          b = s.z + s.dz * u
+        const { x, z } = folk.pin(s.id, a, b) ?? { x: a, z: b }
+        const state = folk.meet(s.id, x, s.y, z)
+        if (!state) continue
+        const d = hypot(player.x - x, player.z - z, player.y - s.y)
+        const listening = d < 3.5 && folk.speaks(s.id)
+        if (listening && (!near || d < near.distance))
+          near = { id: s.id, message: greetings[s.role], distance: d }
+        const { one } = acquire(s)
+        one.show(d < 32 ? 1 : 2)
+        const { root, head, eyes } = one.bones
+        const moving = span > 0 && !listening && !state.still && !state.fall
+        const speed = moving ? cos(s.phase) * 1.45 : 0
+        if (moving) s.phase += (dt * 1.45) / span
+        const angle = listening
+          ? atan2(player.x - x, player.z - z)
+          : moving
+            ? atan2(s.dx * Math.sign(speed), s.dz * Math.sign(speed))
+            : s.yaw
+        const turn = angle - s.angle
+        s.angle += atan2(sin(turn), cos(turn)) * (1 - Math.exp(-dt * 7))
+        one.drive(dt, Math.abs(speed), false)
+        root.position.set(x, s.y, z)
+        root.scale.setScalar(s.height * (state.scale ?? 1))
+        lay(root, s.angle, state)
+        head.rotation.x += listening ? 0.09 + 0.045 * sin(t * 3) : 0
+        for (const eye of eyes) eye.scale.y = sin(t * 1.7 + s.x) > 0.998 ? 0.08 : 1
+        const width = state.fall ? 0.7 : 0.45
+        transform
+          .makeScale(width, 1, width * 0.77)
+          .setPosition(root.position.x, s.y + 0.025, root.position.z)
+        shadow.setMatrixAt(shadow.count++, transform)
+      }
+      shadow.instanceMatrix.needsUpdate = true
     },
     get count() {
-      return {
-        residents: list.length,
-        bodies: bodies.size,
-        shown: [...bodies.values()].filter((h) => h.one.actor.visible).length,
+      return { residents: list.length, bodies: pool.length, shown: shadow.count }
+    },
+    dispose() {
+      shadow.removeFromParent()
+      shadow.dispose()
+      shadow.geometry.dispose()
+      shadow.material.dispose()
+      for (const { one } of pool) one.dispose()
+      for (const shape of styles.values()) {
+        shape.near.dispose()
+        shape.far.dispose()
       }
     },
   }

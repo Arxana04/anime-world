@@ -209,3 +209,11 @@ test('lamps, screens and gate posts cannot be walked through', () => {
     assert.ok(blocked(s * 3.55, threshold.z + 0.9, 0), 'the corner of a gate post')
   assert.ok(!blocked(0, threshold.z, 0), 'the way out stays open')
 })
+
+test('the eastern overlook is inside the rail, with a clear camera and walking approach', () => {
+  const at = stops.find((s) => s.id === 'pattern')
+  const edge = plan.deck.pattern.x + plan.deck.pattern.w / 2
+  assert.ok(edge - at.x >= 8 && edge - at.x <= 15)
+  for (let x = at.x - 9; x <= edge - 2; x += 0.25)
+    assert.ok(open(x, at.z, 18), 'overlook blocked at ' + x)
+})

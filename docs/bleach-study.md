@@ -47,3 +47,84 @@ The owner removed the original Stillwater city from this slot on 24 December 202
 - The anime frames conflict with the manga in a few details of the gates and the Academy. The game follows the anime frames where they agree with the text.
 - Rukongai is far larger than the game can hold at once. The first pass covers the first twenty districts of each quadrant.
 - The Soul King Palace is seen only from below and from the front. It is used as a skyline, not walked.
+
+## Rukongai wall review, 26 December 2026
+
+Follow-up to [#63](https://github.com/JayDev-27/anime-world/issues/63). The screenshot supplied by the owner shows a hard, broken stripe just below two paper windows. A close camera, then a sideways translation in front of a furnished inner-district home, reproduces the changing pattern. The geometry has two exterior surfaces between 1.55 and 1.95 m on the same plane.
+
+| View checked on 26 Dec | Observed | Design use |
+| --- | --- | --- |
+| [Residential street](https://www.pinterest.com/pin/rukongai--519039925795754375/) | Wide dusty lane, deep eaves and dark posts along the houses | Expose packed earth down the middle of the yards, preserve grass around the perimeter. |
+| [Narrow shop lane](https://www.novaerarpg.com/t548-cenario-do-jogo-mapas-e-caracteristicas) | Wood screens, small hanging signs and red lanterns | Give the porch lights dark caps and warm paper, with framed windows and timber rails. |
+| [Seireitei courtyard](https://pl.bleach.wikia.com/wiki/Soul_Society) | White plaster, irregular stone paving and warm tiled wall caps | Vary the roof glaze, preserve the cool grey roofs in residential districts. |
+
+These are secondary reposts. Original artists and publication dates are unverified. They guide material choices, not a canonical blueprint. No reference pixels enter the scene.
+
+Wall section plan in local metres, street at positive Z
+
+    roof    y = 5.4–7.8
+    plaster y = 1.55 upward on inner homes
+    rail    y = 1.55 joint, face proud of boards
+    boards  y = 0.40–1.55
+    sill    y = 0.00–0.40
+    street  z = depth/2 + 3.5 for close checks
+
+Keep both sides of the 3.4 m opening clear. Test coplanar coverage on both wings, back and sides for the 0.45 m walls, yard and entry clearance and the approach to the hill at (0, 96). Preserve the 1440p drawing buffer and High settings. Compare a lateral camera sweep with the original. Recheck Crimson Hall (62, 6) and the gallery (0, −158) under [#59](https://github.com/JayDev-27/anime-world/issues/59).
+
+### Street and hill verification
+
+The [hill reference](https://www.pinterest.com/pin/skyoku-hill--389209592812046085/) shows a broad ochre cliff with a broken face, a crossing and a pale tower. This secondary image was checked on 26 December 2026. Its original author and date are unverified. The colour, ledges and erosion lines in this build are interpretations. The terrain grid used to pierce the [front of the hill](captures/realm-rendering/hill-terrain.jpg). It now runs under the [rock shell](captures/realm-rendering/steady-hill.jpg). The [plaza view](captures/realm-rendering/hill-prison.jpg) shows the tower, bridge and stair profile.
+
+The [front](captures/realm-rendering/wall-front.jpg) and [offset](captures/realm-rendering/wall-right.jpg) cameras are 18 cm apart. The window sill and joint rail remain distinct, with no striped patch between them. In the [furnished room](captures/realm-rendering/rukongai-interior.jpg), the interior sliding leaves stand clear of the wall. The [First Division compound](captures/realm-rendering/barracks-1.jpg) shows warm ceramic coping and the darker gate framing.
+
+### Collision and traversal review, 27 December 2026
+
+For [#63](https://github.com/JayDev-27/anime-world/issues/63), the route follows the south stairs at x = 150, enters the raised [Senkaimon court](captures/bleach-collision/senkaimon-court.jpg) and returns to the street. The court is 26.225 m above the road. The walking surface follows the slope of the 120 treads. The solid drum remains closed to side entry.
+
+In Kuchiki Manor the [wading route](captures/bleach-collision/wading.jpg) runs north at x = 162 from z = 129 to 115 and back. The gravel surface is 0.08 m high and water is at 0.22 m. This gives ankle-deep water. The 16 shoreline rocks, both rails and the planks use the garden layout shared by the mesh and movement code. The separate bridge test crosses both ways.
+
+The [rear wall](captures/bleach-collision/rear-wall.jpg) stands beyond the house foundation. Its own stone base now fills the 0.48 m gap down to the street. The [Rukongai yard fence](captures/bleach-collision/yard-fence.jpg) is only 0.25 m thick. Movement now samples at most 0.16 m along each axis, including attack movement. The tests check all 320 fence centres, the corners and doorways of 640 houses, and three points on each of 118 rear walls. Browser checks cover representative structures, room entry, fast travel and the castle portal round trip.
+
+The Chrome gameplay run passed with no page or console errors. After restoring the original residential layout seed sequence, the full check passed 521 tests. The [production measurements](captures/bleach-collision/collision.json) used Chrome 159, Apple M2, WebGPU High, 2560 × 1440 on battery. One five-second out-and-back sample per location ran with concurrent workloads and a starting one-minute load average of 44.03. No other devices or extended memory runs were tested in this pass.
+
+| Location | FPS | Median ms | p95 ms | Worst ms | Post-GC heap MB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Kuchiki Manor | 21.67 | 50.0 | 66.7 | 83.4 | 30.34 |
+| Rukongai | 25.49 | 33.4 | 50.1 | 66.8 | 28.04 |
+| Seireitei North Gate | 33.60 | 33.3 | 50.0 | 66.8 | 28.76 |
+| Sōkyoku Hill | 31.40 | 33.3 | 50.0 | 50.1 | 27.80 |
+
+All four routes missed the 16.67 ms target. These measurements include competition for system resources and cannot isolate the cost of the collision changes.
+
+### Sōkyoku summit and flight review
+
+Checked 27 December 2026 for #63. The [hill overview](https://www.pinterest.com/pin/skyoku-hill--389209592812046084/) shows the mesa relative to the tower. The [Bleach Wiki Sōkyoku entry](https://bleach.fandom.com/wiki/S%C5%8Dkyoku) has an elevated view of the separate halberd from episode 47. The [execution still](https://bleach.wikia.com/wiki/Rukia%27s_Execution) gives a closer view from episode 54. Original frame authors and publication dates were unavailable. None establishes a surveyed compass bearing for the stand.
+
+Use the existing northeast sector, 43 m from the centre, with the crossbar tangent to the rim. Keep all four foundation corners inside the bollards. The paved surface is at 40.55 m. Test the flight approach from the centre, descent beside the platform, low and high crossings, a walk at the rim and the location label. The angle and setback are design choices.
+
+The [court view](captures/bleach-summit/court.jpg) and [flight view](captures/bleach-summit/aerial.jpg) reproduce the 709 × 715 viewport with a 1.75 pixel ratio. Chrome crossed the south rim at less than the former 70 m clearance, landed at 40.55 m and stopped at the [stone base](captures/bleach-summit/summit-base.jpg). The HUD displayed Sōkyoku Hill. The extended route returned through the castle portal without console or page errors. These are traversal checks, not a new 1440p benchmark.
+
+### Realm flight sweep plan, 27 December 2026
+
+For #63, sample the five district rings at their 80 courtyard centres, cross all four gates from both sides, circle the 1,060 m border and return to the centre. Compare roof, parapet, stair and bridge heights against the rendered mesh. Use the existing terrain study for the intentional floating palace beyond the north boundary. Check the border at ground and flight altitude. Profile at 2560 × 1440 High with 4× MSAA before and after.
+
+### Flight sweep results for #63
+
+The [outer well before the fix](captures/bleach-flight/before-well8.jpg) had a bare cylinder suspended in the opening. The [same camera after the fix](captures/bleach-flight/after-well8.jpg) shows the handle and lashings meeting the beam. The [roofed variant](captures/bleach-flight/after-side0.jpg) now has an axle reaching both posts. These close-ups use a 960 × 960 viewport. The [approach to the hill](captures/bleach-flight/after-centre.jpg) also checks the restored pale street surface.
+
+Landing queries now look up upward-facing architectural triangles in six-metre cells and check support under both feet. Narrow rails, steep slopes and spires still reject landings. The gate and prison clearances allow flight under the upper structures. The prison bridge follows its slope, and the terrace has a solid top. Outer terrain now meets the backdrop buildings and trees. The mountain faces point toward the playable area and the approach to the 1,060 m limit is marked.
+
+The renderer now reuses the daylight depth map while the shadow window stays in the same cell. The traveler retains its moving silhouette pass. Wind-driven tree shadows can stay still between refreshes. The masonry shader skips unrelated surface calculations.
+
+[Baseline](captures/bleach-flight/sweep-before.json) and [final run](captures/bleach-flight/sweep-final.json) used Chrome 159.0.8154.113, Apple M2, WebGPU Metal 3, battery power, native 2560 × 1440 High and 4× MSAA. Each visit measured five seconds of warm traversal. Host load differed across runs. These single laps cannot establish a sustained frame rate or long-term memory stability.
+
+| Stop | Earlier FPS | Final FPS | Median ms | p95 ms | Max ms | Post-GC heap MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Seireitei | 25.52 | 51.03 | 16.7 | 33.4 | 33.4 | 33.90 |
+| Sōkyoku Hill | 24.04 | 50.56 | 16.7 | 33.4 | 50.0 | 31.35 |
+| Rukongai | 22.25 | 57.21 | 16.7 | 16.8 | 33.4 | 30.75 |
+| Manor | 20.07 | 48.60 | 16.7 | 33.4 | 50.0 | 31.23 |
+
+The 16.67 ms target was missed on every route. No warm frame exceeded 50 ms. Other devices remain untested.
+
+With the development server on port 5174, run `node scripts/verify-bleach-flight.mjs`. The [final flight audit](captures/bleach-flight/audit.json) passed all 1,242 sampled descents, including 758 roof points and 360 boundary directions. The movement solver crossed 12 circular routes at 155 m altitude. Chrome rendered 144 sampled aerial views, including [the perimeter](captures/bleach-flight/ring-1057-4.jpg), and completed double-tap landings on the [bridge](captures/bleach-flight/land-deck.jpg), [terrace](captures/bleach-flight/land-terrace.jpg) and [east boundary](captures/bleach-flight/land-border.jpg) without console or page errors. This samples the realm and leaves gaps between tested points.

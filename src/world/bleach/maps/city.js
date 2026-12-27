@@ -1,6 +1,5 @@
-import * as T from 'three/webgpu'
-import { SoulKit } from './arch.js'
-import { cityResidences } from './plan.js'
+import { neighbourhoods } from './arch.js'
+import { cityResidences, gardenWall } from './plan.js'
 
 const plaster = 0xf1ece0
 const warmPlaster = 0xe9e2d2
@@ -15,9 +14,11 @@ const gold = 0xc99c42
 function nobleResidence(k, w, d, h, hue, roofCol, ornate) {
   // Low stone foundation plinth
   k.box('mikage', stone, 0, 0, 0, w + 1.0, 0.48, d + 1.0)
-  // Low garden wall segments framing back & sides inside the block
-  k.box('shikkui', hue, 0, 0.48, -d / 2 - 1.2, w + 2.4, 1.9, 0.55)
-  k.box('kawara', roofCol, 0, 2.38, -d / 2 - 1.2, w + 2.8, 0.28, 0.95)
+  // The rear wall stands beyond the main plinth and needs its own footing.
+  const rear = gardenWall(w, d)
+  k.box('mikage', stone, 0, -0.08, rear.z, rear.w, 0.56, rear.depth)
+  k.box('shikkui', hue, 0, 0.48, rear.z, rear.w, 1.9, 0.55)
+  k.box('kawara', roofCol, 0, 2.38, rear.z, rear.w + 0.4, 0.28, 0.95)
 
   // Main residence hall (exact w × d collision match!)
   k.box('yakisugi', 0x352c26, 0, 0.48, 0, w, 1.45, d)
@@ -72,8 +73,9 @@ function nobleResidence(k, w, d, h, hue, roofCol, ornate) {
 
 /** Draw all Seireitei residential blocks directly from `cityResidences` in plan.js. */
 export function cityBlocks(scene, material) {
-  const k = new SoulKit()
+  const blocks = neighbourhoods(140)
   for (const res of cityResidences) {
+    const k = blocks.at(res.x, res.z)
     k.at(res.x, 0, res.z, res.yaw, () => {
       nobleResidence(
         k,
@@ -86,9 +88,5 @@ export function cityBlocks(scene, material) {
       )
     })
   }
-  const mesh = new T.Mesh(k.build(), material)
-  mesh.name = 'Seireitei city blocks'
-  mesh.castShadow = mesh.receiveShadow = true
-  scene.add(mesh)
-  return mesh
+  return blocks.add(scene, material, 'Seireitei city blocks')
 }

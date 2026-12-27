@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { archRise, compoundFoot } from './plan.js'
 import { soulSkins } from './nodes.js'
 
 // Pure-3D Japanese architectural kit for Soul Society.
@@ -12,6 +13,7 @@ const tint = new T.Color()
 
 export class SoulKit {
   constructor() {
+    this.indices = []
     this.xyz = []
     this.uv = []
     this.rgb = []
@@ -34,6 +36,7 @@ export class SoulKit {
   }
 
   corner(p, n, u, w, skinId, c) {
+    this.indices.push(this.skin.length)
     this.xyz.push(p.x, p.y, p.z)
     this.normal.push(n.x, n.y, n.z)
     this.uv.push(u, w)
@@ -57,8 +60,11 @@ export class SoulKit {
       const d = v().subVectors(q, p[0])
       return [d.dot(along) + shift, d.dot(up) + vShift]
     })
-    for (let i = 1; i + 1 < p.length; i++)
-      for (const k of [0, i, i + 1]) this.corner(p[k], n, uvAt[k][0], uvAt[k][1], skinId, c)
+    const start = this.skin.length
+    for (let i = 0; i < p.length; i++) {
+      if (i >= 3) this.indices.push(start, start + i - 1)
+      this.corner(p[i], n, uvAt[i][0], uvAt[i][1], skinId, c)
+    }
     return this
   }
 
@@ -78,7 +84,11 @@ export class SoulKit {
       [u1, v1],
       [u0, v1],
     ]
-    for (const k of [0, 1, 2, 0, 2, 3]) this.corner(pts[k], n, uvs[k][0], uvs[k][1], skinId, c)
+    const start = this.skin.length
+    for (let i = 0; i < 4; i++) {
+      if (i === 3) this.indices.push(start, start + 2)
+      this.corner(pts[i], n, uvs[i][0], uvs[i][1], skinId, c)
+    }
     return this
   }
 
@@ -586,7 +596,7 @@ export class SoulKit {
     const yaw = Math.atan2(dx, dz)
     return this.at((x0 + x1) / 2, 0, (z0 + z1) / 2, yaw, () => {
       // Battered stone foundation plinth
-      this.frustum('mikage', stone, 0, 0, 0, 2.35, len + 0.2, 1.85, len + 0.2, 0.9)
+      this.frustum('mikage', stone, 0, 0, 0, compoundFoot, len + 0.2, 1.85, len + 0.2, 0.9)
       // Optional dark charred cedar lower skirting (Kuchiki manor style)
       if (wainscot) {
         this.box('yakisugi', 0x332b26, 0, 0.9, 0, 1.62, 0.95, len)
@@ -601,12 +611,16 @@ export class SoulKit {
         this.box('timber', wood, 0, 0.85, bz, 1.72, h - 0.85, 0.34)
       }
       // Traditional horizontal tie cap & overhanging curved kawara coping roof
-      this.box('timber', wood, 0, h - 0.14, 0, 2.15, 0.22, len + 0.3)
+      this.box('timber', wood, 0, h - 0.14, 0, 2.84, 0.14, len + 0.5)
       // Sloped tile coping on both faces
       const eave = 1.42,
         peak = 0.62
       this.quad('kawara', tileCol, [-eave, h, -len / 2 - 0.25], [-eave, h, len / 2 + 0.25], [0, h + peak, len / 2 + 0.25], [0, h + peak, -len / 2 - 0.25], 0, 0, len, 1.5)
       this.quad('kawara', tileCol, [eave, h, len / 2 + 0.25], [eave, h, -len / 2 - 0.25], [0, h + peak, -len / 2 - 0.25], [0, h + peak, len / 2 + 0.25], 0, 0, len, 1.5)
+      for (const side of [-1, 1]) {
+        const end = side * (len / 2 + 0.25)
+        this.quad('timber', wood, [-side * eave, h, end], [side * eave, h, end], [0, h + peak, end], [0, h + peak, end])
+      }
       // Ridge beam cap
       this.box('kawara', 0x2c3036, 0, h + peak - 0.08, 0, 0.42, 0.32, len + 0.55)
     })
@@ -730,39 +744,37 @@ export class SoulKit {
   }
 
   /** Arched wooden garden moon bridge with balusters and bronze giboshi caps. */
-  moonBridge(x, y, z, span, width, archH, yaw = 0, { abutments = true } = {}) {
+  moonBridge({ x, y, z, span, width, yaw, segments }) {
     return this.at(x, y, z, yaw, () => {
-      const segs = 12
-      const deckY = (t) => archH * Math.sin(t * PI)
-      for (let i = 0; i < segs; i++) {
-        const t0 = i / segs,
-          t1 = (i + 1) / segs
-        const z0 = (t0 - 0.5) * span,
-          z1 = (t1 - 0.5) * span
-        const y0 = deckY(t0),
-          y1 = deckY(t1)
-        const ym = (y0 + y1) / 2
-        const len = hypot(z1 - z0, y1 - y0)
-        const rx = -Math.atan2(y1 - y0, z1 - z0)
-        this.box('timber', 0x6b422a, 0, ym - 0.24, (z0 + z1) / 2, width, 0.26, len + 0.12, { rx })
-        for (const sx of [-1, 1]) {
-          // Side stringer beam
-          this.box('lacquer', 0x7a2b20, sx * (width / 2 - 0.1), ym - 0.16, (z0 + z1) / 2, 0.22, 0.34, len + 0.12, { rx })
-          // Top handrail
-          this.box('lacquer', 0x8d2e22, sx * (width / 2 - 0.1), ym + 0.96, (z0 + z1) / 2, 0.2, 0.16, len + 0.14, { rx })
-          // Vertical balustrade post + bronze giboshi finial cap
-          if (i % 2 === 0 || i === segs - 1) {
-            this.box('lacquer', 0x7a2b20, sx * (width / 2 - 0.1), y0, z0, 0.22, 1.12, 0.22)
-            this.shape('bronze', 0xc9a14a, new T.SphereGeometry(0.14, 8, 6), sx * (width / 2 - 0.1), y0 + 1.18, z0, [1, 1.25, 1])
+      for (let i = 0; i < segments; i++) {
+        const z0 = (i / segments - 0.5) * span
+        const y0 = archRise(i / segments)
+        const dy = archRise((i + 1) / segments) - y0
+        const dz = span / segments
+        const len = hypot(dz, dy)
+        // Rotate about the upper face so the plank surface follows the walking height.
+        this.at(0, y0 + dy / 2, z0 + dz / 2, 0, () => {
+          this.box('timber', 0x73472d, 0, -0.26, 0, width, 0.26, len, { base: true })
+          for (const side of [-1, 1]) {
+            const u = side * (width / 2 - 0.1)
+            this.box('lacquer', 0x7a2b20, u, -0.16, 0, 0.22, 0.34, len + 0.04)
+            for (const h of [0.42, 0.94])
+              this.box('lacquer', 0xa53623, u, h, 0, 0.17, 0.12, len + 0.08)
           }
+        }, -Math.atan2(dy, dz))
+      }
+      for (let i = 0; i <= segments; i += 2) {
+        const v = (i / segments - 0.5) * span
+        const h = archRise(i / segments)
+        for (const side of [-1, 1]) {
+          const u = side * (width / 2 - 0.1)
+          this.box('lacquer', 0x7a2b20, u, h, v, 0.22, 1.12, 0.22)
+          this.shape('bronze', 0xc9a14a, new T.SphereGeometry(0.14, 8, 6), u, h + 1.18, v, [1, 1.25, 1])
+          if (i % 6 === 0) this.box('timber', 0x493022, u, -y, v, 0.38, h + y, 0.38)
         }
       }
-      if (abutments) {
-        // Low flush stone threshold steps at both ends
-        for (const sz of [-1, 1]) {
-          this.box('mikage', 0xd5d0c4, 0, -0.05, sz * (span / 2 + 0.65), width + 0.5, 0.22, 1.5)
-        }
-      }
+      for (const side of [-1, 1])
+        this.box('mikage', 0xd5d0c4, 0, -y, side * (span / 2 + 0.7), width + 0.5, y, 1.4)
     })
   }
 
@@ -793,10 +805,8 @@ export class SoulKit {
           this.box('timber', 0x563d2b, sx * 1.95, 0, 0, 0.28, 3.6, 0.28)
         }
         this.box('timber', 0x563d2b, 0, 3.1, 0, 4.4, 0.26, 0.26)
-        this.shape('timber', 0x6b4f35, new T.CylinderGeometry(0.18, 0.18, 3.2, 8), 0, 2.35, 0, [1, 1, 1], [0, 0, PI / 2])
-        // Hanging rope & wooden bucket
-        this.box('banner', 0xaa9671, 0.2, 1.35, 0, 0.06, 1.0, 0.06)
-        this.shape('timber', 0x7b5a3c, new T.CylinderGeometry(0.32, 0.26, 0.52, 8), 0.2, 1.1, 0)
+        // The windlass ends are seated inside both posts.
+        this.shape('timber', 0x6b4f35, new T.CylinderGeometry(0.18, 0.18, 3.94, 8), 0, 2.35, 0, [1, 1, 1], [0, 0, PI / 2])
         // Curved small tiled roof
         this.curvedRoof('kawara', 0x434850, 0, 3.45, 0, 4.4, 3.2, 1.4, {
           eave: 0.75,
@@ -811,8 +821,39 @@ export class SoulKit {
           this.box('timber', 0x5b4432, sx * 1.85, 0, 0, 0.24, 2.4, 0.24)
         }
         this.box('timber', 0x5b4432, 0, 2.25, 0, 4.1, 0.22, 0.22)
-        this.shape('timber', 0x6f543d, new T.CylinderGeometry(0.28, 0.24, 0.45, 8), 0.4, 1.25, 0)
       }
+
+      // Lash the bucket to the windlass or directly to the rustic beam.
+      const bx = ornate ? 0.2 : 0.4
+      const anchor = ornate ? 2.35 : 2.36
+      const rope = 0xc09b62
+      const wood = ornate ? 0x7b5a3c : 0x6f543d
+      const iron = 0x343137
+      const bottom = ornate ? 0.84 : 1.025
+      const height = ornate ? 0.52 : 0.45
+      const radius = ornate ? 0.32 : 0.28
+      const rim = bottom + height
+      const handle = rim + 0.25
+      this.at(bx, 0, 0, 0, () => {
+        // Two full turns secured around the support and a visible knot.
+        for (const dx of [-0.04, 0.04])
+          this.shape('banner', rope, new T.TorusGeometry(ornate ? 0.19 : 0.15, 0.042, 5, 12),
+            dx, anchor, 0, [1, 1, 1], [0, PI / 2, 0])
+        this.box('banner', rope, 0, handle, 0, 0.069, anchor - handle, 0.069)
+        this.box('banner', rope, 0, handle - 0.055, 0, 0.12, 0.14, 0.12)
+        for (const side of [-1, 1])
+          this.box('bronze', iron, side * (radius - 0.02), rim - 0.09, 0, 0.044, 0.36, 0.05)
+        this.box('timber', wood, 0, handle - 0.036, 0, radius * 2, 0.072, 0.078)
+        // Open staved pail with a recessed base and two iron hoops.
+        this.lathe('timber', wood, 0, bottom, 0, [
+          [0, 0], [radius - 0.05, 0], [radius, height],
+          [radius - 0.035, height], [radius - 0.08, 0.04], [0, 0.04],
+        ], 10)
+        for (const t of [0.15, 0.84]) {
+          const r = radius - 0.05 * (1 - t) + 0.013
+          this.lathe('bronze', iron, 0, bottom + height * t, 0, [[r, -0.024], [r, 0.024]], 10)
+        }
+      })
     })
   }
 
@@ -844,7 +885,38 @@ export class SoulKit {
     g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
     g.setAttribute('color', new T.Float32BufferAttribute(this.rgb, 3))
     g.setAttribute('skin', new T.Float32BufferAttribute(this.skin, 1))
+    g.setIndex(this.indices)
     g.computeBoundingSphere()
     return g
+  }
+}
+
+// Each cell has its own bounds so the main, shadow and reflected cameras can
+// reject whole neighbourhoods independently. Keep authored world-space UVs.
+export function cellKey(x, z, span) {
+  return Math.round(x / span) + '/' + Math.round(z / span)
+}
+
+export function neighbourhoods(span) {
+  const cells = new Map()
+  return {
+    at(x, z) {
+      const id = cellKey(x, z, span)
+      if (!cells.has(id)) cells.set(id, new SoulKit())
+      return cells.get(id)
+    },
+    add(scene, material, name) {
+      const group = new T.Group()
+      group.name = name
+      for (const kit of cells.values()) {
+        const mesh = new T.Mesh(kit.build(), material)
+        mesh.name = name
+        mesh.castShadow = mesh.receiveShadow = true
+        group.add(mesh)
+      }
+      scene.add(group)
+      cells.clear()
+      return group
+    },
   }
 }

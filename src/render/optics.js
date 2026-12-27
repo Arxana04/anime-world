@@ -57,10 +57,10 @@ function contacts(depth, size, meters) {
     })
     return N.vec4(factor, distance, 0, 1)
   })
-  return N.rtt(gather(), null, null, { resolutionScale: 0.5, depthBuffer: false })
+  return N.rtt(gather(), null, null, { resolutionScale: 0.5, depthBuffer: false, format: T.RGFormat })
 }
 
-function valleyInk(color, depth, frame, size, night, rain, dark) {
+function valleyInk(color, depth, frame, size, night, rain, dark, sharedTaps) {
   // The line sits on the near side. Texture, weave and grain inside a surface
   // must stay unoutlined even when seen at close range.
   const st = N.uv()
@@ -77,28 +77,34 @@ function valleyInk(color, depth, frame, size, night, rain, dark) {
   ]) {
     const du = px.mul(N.vec2(x, y))
     far = N.min(far, depth.sample(st.add(du)).x.oneMinus())
-    const glow = frame.sample(st.add(du.mul(0.72))).rgb
+    // Use a common one-texel colour kernel for ink and sharpening. The
+    // independent depth kernel still scales with screen height.
+    const tap = sharedTaps ? N.vec2(x, y).div(size) : du.mul(0.72)
+    const glow = frame.sample(st.add(tap)).rgb.toVar()
     diffuse = diffuse.add(glow)
     scatter = scatter.add(glow.mul(N.smoothstep(0.66, 0.99, N.max(glow.r, glow.b))))
   }
   const edge = N.smoothstep(0.085, 0.42, near.sub(far).div(near.max(0.0001))).mul(
     N.smoothstep(0.00032, 0.002, near),
   )
-  const paint = N.mix(color, diffuse.mul(0.25), edge.mul(0.21).add(0.28))
+  const average = diffuse.mul(0.25).toVar()
+  const paint = N.mix(color, average, edge.mul(0.21).add(0.28))
   // Under a roof with no sky, shadows must not cool toward blue.
   const bias = N.mix(
     N.mix(N.vec3(0.81, 0.89, 1.16), N.vec3(1, 0.95, 0.9), dark),
     N.vec3(1.11, 1.045, 0.96),
     N.smoothstep(0.14, 0.25, N.luminance(paint)),
   )
-  return N.mix(
+  const ink = N.mix(
     paint.mul(bias).add(scatter.mul(night.mul(0.017).add(0.018))),
     N.mix(N.vec3(0.013, 0.008, 0.029), N.vec3(0.014, 0.006, 0.003), dark),
     edge.mul(N.sub(0.58, rain.mul(0.16))),
   )
+  return { ink, average }
 }
 
-export function optics(target, cube, tone, valley, quality, sunlight, shadow) {
+export function optics(target, cube, tone, valley, quality, sunlight, shadow, style = '') {
+  const sunless = style === 'castle'
   const size = N.uniform(new T.Vector2(1, 1))
   const nearFar = N.uniform(new T.Vector2(0.1, 1000))
   const turn = N.uniform(new T.Matrix3())
@@ -117,7 +123,8 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow) {
     focus = N.uniform(5)
   const strength = N.uniform(0)
   // 1 inside a sunless place, where the usual shadow lift would grey the dark.
-  const dark = N.uniform(0)
+  const darkness = N.uniform(0)
+  const dark = sunless ? N.float(1) : style === 'bleach' ? N.float(0) : darkness
   const exposure = N.uniform(1),
     sharpen = N.uniform(0)
   const frame = N.texture(target.texture, N.uv())
@@ -125,9 +132,12 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow) {
   const meters = (value) =>
     nearFar.x.mul(nearFar.y).div(nearFar.y.sub(value.mul(nearFar.y.sub(nearFar.x))))
   const d = meters(depth.x)
-  const shafts = sunlight
+  // The traveler still tests the key shadow indoors. Only outdoor light
+  // needs a ray-marched field and the full-resolution bilateral resolve.
+  const shafts = sunlight && !sunless
     ? sunbeams(sunlight, { depth, meters, turn, fov, eye, sun }, quality.cinematic)
     : null
+  const key = shafts ?? (sunlight ? { matrix: N.uniform(new T.Matrix4()) } : null)
   const contact = quality.occlusion ? contacts(depth, size, meters) : null
   const halo = quality.bloom > 0 ? bloom(frame, 0.12, 0.54, 0.92) : null
   const lens = quality.depthOfField ? dof(frame, d.negate(), focus, 28, 0.65) : null
@@ -149,46 +159,78 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow) {
       const blur = motionBlur(frame, shutter, N.int(7))
       color.assign(N.mix(color, blur.rgb, N.smoothstep(0.0002, 0.003, shutter.length()).mul(0.54)))
     }
-    if (valley) color.assign(valleyInk(color, depth, frame, size, night, rain, dark))
+    let average
+    if (valley) {
+      const stroke = valleyInk(color, depth, frame, size, night, rain, dark, !!style)
+      color.assign(stroke.ink)
+      if (style) average = stroke.average
+    }
     if (quality.sharpen > 0) {
-      const step = N.vec2(1).div(size)
-      const dx = N.vec2(step.x, 0),
-        dy = N.vec2(0, step.y)
-      const n = frame
-        .sample(st.add(dx))
-        .rgb.add(frame.sample(st.sub(dx)).rgb)
-        .add(frame.sample(st.add(dy)).rgb)
-        .add(frame.sample(st.sub(dy)).rgb)
-      const edge = frame.rgb.sub(n.mul(0.25)).clamp(-0.08, 0.08)
+      if (!average) {
+        const step = N.vec2(1).div(size)
+        const dx = N.vec2(step.x, 0),
+          dy = N.vec2(0, step.y)
+        average = frame
+          .sample(st.add(dx))
+          .rgb.add(frame.sample(st.sub(dx)).rgb)
+          .add(frame.sample(st.add(dy)).rgb)
+          .add(frame.sample(st.sub(dy)).rgb)
+          .mul(0.25)
+      }
+      const edge = frame.rgb.sub(average).clamp(-0.08, 0.08)
       color.assign(color.add(edge.mul(sharpen).mul(1.6)).max(0))
     }
     if (contact) {
       const weight = N.smoothstep(0.012, 0.08, d.sub(contact.g).abs().div(d.max(0.001))).oneMinus()
       color.mulAssign(N.mix(1, contact.r, weight))
-      const rim = skyEdge(depth, size, meters, d, sun, turn, color)
-      color.addAssign(rim.mul(night.mul(-0.51).add(1)).mul(dark.oneMinus()))
+      if (!sunless) {
+        // skyEdge fades fully at 18 m. The entire far cliff can skip
+        // the three multisampled depth reads.
+        const skylight = () => {
+          const rim = skyEdge(depth, size, meters, d, sun, turn, color)
+          color.addAssign(rim.mul(night.mul(-0.51).add(1)).mul(dark.oneMinus()))
+        }
+        if (style) N.If(d.lessThan(18), skylight)
+        else skylight()
+      }
     }
     const offset = turn.mul(N.vec3(ndc.mul(fov), -1))
-    // No sky, so no blue light from above on the boards.
-    color.addAssign(reflectedLight(offset, d, sun, warm, color, night, rain).mul(dark.oneMinus()))
+    if (sunless) {
+      // Grazing lamplight on nearby actors, weapons and props, reconstructed
+      // from the same depth as the ink pass. Ignore breaks across silhouettes.
+      const p = offset.mul(d).toVar()
+      const n = p.dFdx().cross(p.dFdy()).toVar()
+      const facing = n.dot(offset.normalize()).abs().div(n.length().max(1e-12)).clamp()
+      const stable = N.smoothstep(0.007, 0.027, d.fwidth().div(d.max(0.4))).oneMinus()
+      const rim = facing.oneMinus().pow(3).mul(stable).mul(N.smoothstep(5, 13, d).oneMinus())
+      color.addAssign(N.vec3(0.115, 0.062, 0.027).mul(rim))
+    } else {
+      color.addAssign(reflectedLight(offset, d, sun, warm, color, night, rain).mul(dark.oneMinus()))
+    }
     const surface = eye.add(offset.mul(d))
-    color.mulAssign(travelingShade(shadow, sunlight, shafts, strength, surface))
+    color.mulAssign(travelingShade(shadow, sunlight, key, strength, surface))
     if (quality.haze) {
-      const ray = offset.normalize()
       const far = depth.x.greaterThan(0.99999).select(900, d)
-      const dy = ray.y.abs().lessThan(0.001).select(0.001, ray.y).mul(0.0115)
-      const extinction = dy.mul(far).negate().exp().oneMinus().div(dy)
-      const amount = eye.y
-        .max(0)
-        .mul(-0.0115)
-        .exp()
-        .mul(fog)
-        .mul(extinction)
-        .mul(N.smoothstep(40, 170, far))
-        .clamp(0, 0.42)
-      const toward = ray.dot(sun).max(0).pow(6)
-      const air = N.mix(haze, warm, toward.mul(0.5).add(0.25))
-      color.assign(N.mix(color, air, amount))
+      // The atmospheric fade starts at 40 m. Near rooms and streets still
+      // receive the scene fog, contact shadows, ink and bloom.
+      const aerial = () => {
+        const ray = offset.normalize()
+        const dy = ray.y.abs().lessThan(0.001).select(0.001, ray.y).mul(0.0115)
+        const extinction = dy.mul(far).negate().exp().oneMinus().div(dy)
+        const amount = eye.y
+          .max(0)
+          .mul(-0.0115)
+          .exp()
+          .mul(fog)
+          .mul(extinction)
+          .mul(N.smoothstep(40, 170, far))
+          .clamp(0, 0.42)
+        const toward = ray.dot(sun).max(0).pow(6)
+        const air = sunless ? haze : N.mix(haze, warm, toward.mul(0.5).add(0.25))
+        color.assign(N.mix(color, air, amount))
+      }
+      if (style) N.If(far.greaterThan(40), aerial)
+      else aerial()
     }
     if (shafts) {
       const lit = scatter(shafts, d, size).mul(rain.mul(-0.66).add(1))
@@ -246,8 +288,9 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow) {
     sharpen,
     halo,
     shafts,
+    key,
     strength,
-    dark,
+    dark: darkness,
     dispose() {
       ldr?.dispose()
       shafts?.field.dispose()

@@ -4,17 +4,21 @@ import { lamps, stand } from './house.js'
 import { mist } from './nodes.js'
 import { lerp } from './plan.js'
 
-const { round, hypot, sin, exp, min, max, abs } = Math
+const { round, sin, exp, min, max, abs } = Math
 /** Lamplight in the dark: a faint cool key, a warm bounce and the nearest lamps. */
 export function air(scene, night, mirrored) {
   const all = [...lamps, ...stand]
+  // Keep the nearest lamps plus the first excluded one for the fade.
+  const close = new Array(mirrored.length + 1)
+  const distances = new Float64Array(close.length)
+  const near = []
   const fog = new T.FogExp2(0x060201, 0.0038)
   scene.fog = fog
   scene.userData.sunless = true
   const tide = { value: 0 }
   const sky = new T.Mesh(new T.SphereGeometry(900, 32, 20), mist(night, tide))
   sky.name = 'Infinity Castle / mist'
-  sky.renderOrder = -2
+  sky.renderOrder = 100
   sky.frustumCulled = false
   const key = new T.DirectionalLight(0xffc995, 2)
   const hemi = new T.HemisphereLight(0x8a6a55, 0xc07040, 1)
@@ -62,27 +66,33 @@ export function air(scene, night, mirrored) {
     key.intensity = lightLevels.grove.key * lerp(0.14, 0.07, n) * (1 + inDoma * 0.85)
     hemi.intensity = lightLevels.grove.fill * lerp(0.07, 0.045, n) * (1 + inDoma * 1.15)
     anchor.set(round(x / 4) * 4, round(y), round(z / 4) * 4)
-    if (key.target.position.distanceToSquared(anchor) > 1) {
+    if (!key.shadow.map || key.target.position.distanceToSquared(anchor) > 1) {
       key.target.position.copy(anchor)
       key.position.set(anchor.x - 62, anchor.y + 105, anchor.z + 48)
       key.target.updateMatrixWorld()
+      key.shadow.needsUpdate = true
     }
-    // Machines keep moving, so the shadow is drawn every frame.
-    key.shadow.needsUpdate = true
-    const close = all
-      .map((p) => [hypot(p[0] - x, p[1] - y, p[2] - z), p])
-      .filter(([d]) => d < 46)
-      .sort((a, b) => a[0] - b[0])
-    const near = close
-      .slice(0, pool.length)
-      .filter(([d]) => d < 30)
-      .map(([, p]) => p)
-    // Streaks fade out before their lamp leaves the list, so none ever pops.
-    const last = close[mirrored.length]?.[0] ?? 46
-    for (const [i, v] of mirrored.entries()) {
-      const one = close[i]
-      if (one) v.set(...one[1], min(1, max(0, (last - one[0]) / 5)) * lerp(1, 0.75, n))
-      else v.w = 0
+    distances.fill(46 * 46)
+    for (const point of all) {
+      const dx = point[0] - x, dy = point[1] - y, dz = point[2] - z
+      const squared = dx * dx + dy * dy + dz * dz
+      let i = mirrored.length
+      if (squared >= distances[i]) continue
+      while (i && squared < distances[i - 1]) {
+        distances[i] = distances[i - 1]
+        close[i] = close[i - 1]
+        i--
+      }
+      distances[i] = squared
+      close[i] = point
+    }
+    near.length = 0
+    const last = Math.sqrt(distances[mirrored.length])
+    for (let i = 0; i < mirrored.length; i++) {
+      const d = Math.sqrt(distances[i])
+      if (i < pool.length && d < 30) near.push(close[i])
+      if (d < 46) mirrored[i].set(...close[i], min(1, (last - d) / 5) * lerp(1, 0.75, n))
+      else mirrored[i].w = 0
     }
     for (const one of pool)
       if (!near.includes(one.spot) && one.light.intensity < 0.05) one.spot = null

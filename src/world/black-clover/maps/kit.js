@@ -6,7 +6,10 @@ import { skins } from './surface-nodes.js'
 const v = () => new T.Vector3()
 const tint = new T.Color()
 export class Kit {
-  constructor() {
+  constructor({ indexed = false } = {}) {
+    // Some consumers read triangle soup directly. Only opt in where faces
+    // can share corners without changing how the geometry is consumed.
+    this.indices = indexed ? [] : null
     this.xyz = []
     this.uv = []
     this.rgb = []
@@ -28,6 +31,7 @@ export class Kit {
     return this
   }
   corner(p, n, u, w, skin, c) {
+    this.indices?.push(this.skin.length)
     this.xyz.push(p.x, p.y, p.z)
     this.normal.push(n.x, n.y, n.z)
     this.uv.push(u, w)
@@ -51,8 +55,16 @@ export class Kit {
       const d = v().subVectors(q, p[0])
       return [d.dot(along) + shift, d.dot(up)]
     })
-    for (let i = 1; i + 1 < p.length; i++)
-      for (const k of [0, i, i + 1]) this.corner(p[k], n, ...at[k], skins[skin], c)
+    if (this.indices) {
+      const start = this.skin.length
+      for (let i = 0; i < p.length; i++) {
+        if (i >= 3) this.indices.push(start, start + i - 1)
+        this.corner(p[i], n, ...at[i], skins[skin], c)
+      }
+    } else {
+      for (let i = 1; i + 1 < p.length; i++)
+        for (const k of [0, i, i + 1]) this.corner(p[k], n, ...at[k], skins[skin], c)
+    }
     return this
   }
   box(skin, color, x, y, z, w, h, d, { yaw = 0, rx = 0, rz = 0, base = false } = {}) {
@@ -313,6 +325,7 @@ export class Kit {
     g.setAttribute('uv', new T.Float32BufferAttribute(this.uv, 2))
     g.setAttribute('color', new T.Float32BufferAttribute(this.rgb, 3))
     g.setAttribute('skin', new T.Float32BufferAttribute(this.skin, 1))
+    if (this.indices) g.setIndex(this.indices)
     g.computeBoundingSphere()
     return g
   }

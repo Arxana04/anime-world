@@ -7,6 +7,7 @@ import { onRealmExit } from '../../../../shared/realm-life.js'
 import * as nodes from './nodes.js'
 import { andon, brass, eaves, hanging, lacquer, lattice, paper, postLantern, red } from './parts.js'
 import { roof, screens, sheets, warm, wood } from './parts.js'
+import { hallVisibility } from './visibility.js'
 import * as plan from './plan.js'
 
 // Draws everything in plan.js, and the endless city around it. Wood is merged
@@ -1097,7 +1098,7 @@ function biwaChamber(k, p) {
 
 /** One bay of the Endless Corridor: screens, posts, beams and floor lamps. */
 function bay() {
-  const k = new Kit(),
+  const k = new Kit({ indexed: true }),
     p = sheets()
   const { bay: long } = plan.gallery
   for (const s of [-1, 1]) {
@@ -1138,7 +1139,7 @@ function bay() {
  * is too thin to see from far off.
  */
 function building(kind, lite = false) {
-  const k = new Kit(),
+  const k = new Kit({ indexed: true }),
     p = sheets()
   const [w, d, floors, rise] = [
     [18, 14, 3, 4.6],
@@ -1162,7 +1163,9 @@ function building(kind, lite = false) {
       const [u, v] = c[i],
         [s, t] = c[(i + 1) % 4]
       const len = hypot(s - u, t - v),
-        yaw = Math.atan2(-(t - v), s - u),
+        // The corners wind inward for a +Z plane. Reverse its normal so
+        // both the single-sided shoji and the rail face the street.
+        yaw = Math.atan2(t - v, u - s),
         n = max(2, round(len / 2.6))
       for (let j = 0; j <= n; j += lite ? max(1, n) : 1)
         k.box(
@@ -1186,7 +1189,7 @@ function building(kind, lite = false) {
           rise - 0.9,
           yaw,
           warm,
-          [0.12, 0.6, 0.85, 0.3, 0.55, 0.08][lit],
+          [0.11, 0.82, 1.48, 0.35, 0.72, 0.055][lit],
         )
       }
       // The balcony rail runs in front of the screens.
@@ -1234,7 +1237,7 @@ function building(kind, lite = false) {
 }
 /** A long flight of stairs with rails, climbing from nowhere to nowhere. */
 function flight() {
-  const k = new Kit()
+  const k = new Kit({ indexed: true })
   const long = 30
   for (let i = 0; i < 48; i++) {
     const x = (i / 48 - 0.5) * long
@@ -1312,7 +1315,7 @@ export function house(scene, stone, leaves, clock) {
   ])
   const washi = nodes.paper()
   const still = (name, draw, material = stone) => {
-    const k = new Kit()
+    const k = new Kit({ indexed: true })
     draw(k)
     const mesh = new T.Mesh(k.build(), material)
     mesh.name = 'Infinity Castle / ' + name
@@ -1414,7 +1417,7 @@ export function house(scene, stone, leaves, clock) {
   scene.add(haloDisc)
 
   const iceMat = nodes.crystal()
-  const shards = new Kit()
+  const shards = new Kit({ indexed: true })
   for (const [px, pz] of plan.domaColumns) {
     for (let c = 0; c < 6; c++) {
       const ca = (c / 6) * PI * 2 + 0.3
@@ -1546,14 +1549,19 @@ export function house(scene, stone, leaves, clock) {
   water.name = 'Infinity Castle / pond'
   scene.add(water)
 
+  const halls = []
+  const reflected = new T.Frustum()
+  let reflectPond = true
   function reflect(renderer, camera, t, actor) {
     camera.updateWorldMatrix(true, false)
-    if (camera.position.y < 6.65 || camera.position.x > -10) {
+    pondClip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    pondFrustum.setFromProjectionMatrix(pondClip, camera.coordinateSystem)
+    for (const select of halls) select(pondFrustum)
+    selectFlights(pondFrustum)
+    if (!reflectPond || camera.position.y < 6.65 || camera.position.x > -10) {
       pondRefl.mirroring.value = 0
       return
     }
-    pondClip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-    pondFrustum.setFromProjectionMatrix(pondClip, camera.coordinateSystem)
     if (!pondFrustum.intersectsBox(pondBox)) {
       pondRefl.mirroring.value = 0
       return
@@ -1561,8 +1569,8 @@ export function house(scene, stone, leaves, clock) {
     if (!pondCadence.due(camera, t, !pondRefl.mirroring.value)) return
     reflectLens(renderer, camera, 6.6, pondRefl.toMirror.value)
     const prevTarget = renderer.getRenderTarget()
-    const prevShadow = renderer.shadowMap.needsUpdate
-    const prevAuto = renderer.shadowMap.autoUpdate
+    const shadow = scene.getObjectByProperty('isDirectionalLight', true).shadow
+    const { needsUpdate, autoUpdate } = shadow
     const wasVis = water.visible
     const actorVis = actor?.visible
     const culled = []
@@ -1585,17 +1593,20 @@ export function house(scene, stone, leaves, clock) {
           obj.visible = false
         }
       }
-      renderer.shadowMap.needsUpdate = false
-      renderer.shadowMap.autoUpdate = false
+      shadow.needsUpdate = shadow.autoUpdate = false
+      pondClip.multiplyMatrices(pondMirror.projectionMatrix, pondMirror.matrixWorldInverse)
+      reflected.setFromProjectionMatrix(pondClip, pondMirror.coordinateSystem)
+      for (const select of halls) select(reflected)
       renderer.setRenderTarget(pondTarget)
       renderer.render(scene, pondMirror)
       pondRefl.mirroring.value = 1
     } finally {
+      for (const select of halls) select(pondFrustum)
       if (actor) actor.visible = actorVis
       for (const obj of culled) obj.visible = true
       water.visible = wasVis
-      renderer.shadowMap.autoUpdate = prevAuto
-      renderer.shadowMap.needsUpdate = prevShadow
+      shadow.autoUpdate = autoUpdate
+      shadow.needsUpdate = needsUpdate
       renderer.setRenderTarget(prevTarget)
     }
   }
@@ -1644,8 +1655,13 @@ export function house(scene, stone, leaves, clock) {
           color: [0xffb7d1, 0xffdde9, 0xffffff][ring],
         })
   const pad = new T.CircleGeometry(1, 20, 0.25, PI * 2 - 0.25).rotateX(-PI / 2)
-  many('lotus pads', pad, nodes.lilyPad(), pads).receiveShadow = false
-  many('lotus blossoms', petalShape(), nodes.petal(), petals).receiveShadow = false
+  // Whole flowers stay together. Both lenses can reject unseen patches.
+  function beds(name, geometry, material, list) {
+    const cells = Map.groupBy(list, ({ at }) => Math.floor(at[0] / 48) + '/' + Math.floor(at[2] / 48))
+    for (const patch of cells.values()) many(name, geometry, material, patch).receiveShadow = false
+  }
+  beds('lotus pads', pad, nodes.lilyPad(), pads)
+  beds('lotus blossoms', petalShape(), nodes.petal(), petals)
   many('doma throne ice petals', petalG, iceMat, throneIce).receiveShadow = false
   many('doma throne gold petals', petalG, new T.MeshStandardNodeMaterial({ roughness: 0.28, metalness: 0.75, side: T.DoubleSide }), throneGold).receiveShadow = false
 
@@ -1758,6 +1774,16 @@ export function house(scene, stone, leaves, clock) {
     whole.setFromAxisAngle(up, (turns * PI) / 2)
     place(kind, x, y, z, size)
   }
+  // The east gallery looks into a shaft. Hang the upper storeys from
+  // the ceiling, leaving the centre open for the crossing stair silhouettes.
+  for (const [x, y, z, kind, pitch] of [
+    [124, 56, -59, 1, PI], [135, 58, -91, 1, PI],
+    [149, 47, -77, 2, PI], [154, 17, -101, 2, PI / 2],
+    [158, 19, -52, 1, -PI / 2],
+  ]) {
+    whole.setFromAxisAngle(up, -PI / 2).multiply(spot.setFromAxisAngle(side, pitch))
+    place(kind, x, y, z, 1)
+  }
   // And past all of them, storey after storey of windows with no building left
   // to be seen: the castle has no last wall.
   for (let i = 0; i < 46; i++) {
@@ -1788,11 +1814,19 @@ export function house(scene, stone, leaves, clock) {
   }
   for (const [key, list] of towns) {
     const [kind, , plain] = key.split(',').map(Number)
-    many('city ' + key, (plain ? lite : kinds)[kind].body, far, list)
+    halls.push(hallVisibility(many('city ' + key, (plain ? lite : kinds)[kind].body, far, list)))
   }
-  for (const [i, { list }] of panes.entries())
-    scene.add(paper('Infinity Castle / city windows ' + i, list, washi))
-  const flights = []
+  for (const [i, { list }] of panes.entries()) {
+    const groups = Map.groupBy(list, (p) => Math.floor(p.y / 130) + '/' + Math.floor(hypot(p.x, p.z + 40) / 145))
+    for (const group of groups.values())
+      scene.add(paper('Infinity Castle / city windows ' + i, group, washi))
+  }
+  // Flights beyond the east rail pass one another at different depths.
+  const flights = [
+    { at: [106, 16, -76], turn: [0, PI / 2, 0] },
+    { at: [113, 25, -82], turn: [0, -PI / 2, 0] },
+    { at: [118, 10, -95], turn: [0, -PI / 2, 0] },
+  ]
   for (let i = 0; i < 400 && flights.length < 110; i++) {
     const a = i * 2.39996 + 1.1,
       r = 40 + 240 * Math.sqrt(rng()),
@@ -1807,7 +1841,7 @@ export function house(scene, stone, leaves, clock) {
         size: [size, size, size],
       })
   }
-  many('stairs in the void', flight(), far, flights)
+  const selectFlights = hallVisibility(many('stairs in the void', flight(), far, flights))
   // Lamps too far off to have a shape.
   const sparks = Array.from({ length: 2400 }, (_, i) => {
     const a = i * 2.39996,
@@ -1854,7 +1888,7 @@ export function house(scene, stone, leaves, clock) {
 
   // ---- Rooms that carry people ----
   const boats = plan.ferries.map((f) => {
-    const k = new Kit(),
+    const k = new Kit({ indexed: true }),
       lit = sheets()
     k.lathe(
       'timber',
@@ -1955,8 +1989,12 @@ export function house(scene, stone, leaves, clock) {
       }
       motes.instanceMatrix.needsUpdate = true
     },
+    reflection: () => pondRefl.mirroring.value,
     floor: polished,
     reflect,
-    configureWater: pondCadence.configure,
+    configureWater(quality, enabled) {
+      reflectPond = enabled
+      pondCadence.configure(quality)
+    },
   }
 }

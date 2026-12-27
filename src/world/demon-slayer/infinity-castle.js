@@ -1,3 +1,4 @@
+import { detailSurface, localLighting } from '../../render/detail.js'
 import * as T from 'three/webgpu'
 import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
@@ -59,7 +60,11 @@ export async function explore() {
   ownRenderer(renderer, scene)
   const particles = reactions(renderer, scene)
   const canvas = renderer.domElement
+  // Only fixed architecture casts into the key map. The animated traveler
+  // has a separate per-frame depth projection.
   renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
   renderer.shadowMap.type = T.PCFShadowMap
   function resize() {
     renderer.setPixelRatio((min(devicePixelRatio, 1.7) * preferences.renderScale) / 100)
@@ -72,7 +77,7 @@ export async function explore() {
   onPreferences((q) => {
     camera.fov = explorationFov(q.fov, 'black-clover') + 9
     camera.updateProjectionMatrix()
-    configureWater(resolve(q))
+    configureWater(resolve(q), q.quality !== 'low' && q.castleReflections)
     if (renderScale === q.renderScale) return
     renderScale = q.renderScale
     resize()
@@ -82,13 +87,13 @@ export async function explore() {
   const clock = { value: 0 },
     night = { value: 0 }
   // The house has no daylight, so its windows are always lit.
-  const stone = shared.masonry({ value: 1 }),
+  const stone = localLighting(detailSurface(shared.masonry({ value: 1 }))),
     leaves = shared.foliage(clock)
   onRealmExit(shared.release)
   const gate = realmGate(scene, portal)
   const rooms = house(scene, stone, leaves, clock)
   configureWater = rooms.configureWater
-  configureWater(resolve(preferences))
+  configureWater(resolve(preferences), preferences.quality !== 'low' && preferences.castleReflections)
   const light3 = air(scene, night, rooms.mirrored)
   // Carriers move first. Feet, camera and people then read the same positions.
   let carriers = ferries.map((f) => ({ ...ferryAt(f, 0), r: f.r }))
@@ -138,7 +143,7 @@ export async function explore() {
   }
   onRealmExit(() => clearTimeout(hush))
 
-  const paint = ink(renderer, camera)
+  const paint = ink(renderer, camera, 'castle')
   const traveler = new T.Group()
   scene.add(traveler)
   const squad = company(traveler),
@@ -225,7 +230,7 @@ export async function explore() {
       place(a, b, angle)
       url.searchParams.set('stop', key)
     }
-    tilt = 0.1
+    tilt = !arrival && (id === 'dye' || id === 'pattern') ? -0.1 : 0.1
     history.replaceState(null, '', url)
     menu(false)
   }
@@ -498,23 +503,17 @@ export async function explore() {
       aloft,
       { beat: body.stride / PI - 0.5 },
     )
-    rooms.reflect(renderer, camera, t, traveler)
     frames.screen.submit(
       scene,
       camera,
       () => {
+        rooms.reflect(renderer, camera, t, traveler)
         particles.draw()
         paint(
           scene,
           rise,
           0,
-          () => {
-            renderer.render(scene, camera)
-            if (firstPaint) {
-              firstPaint = false
-              void renderer.compileAsync(scene, camera)
-            }
-          },
+          () => renderer.render(scene, camera),
           { object: traveler, anchor: body },
         )
       },
@@ -527,7 +526,11 @@ export async function explore() {
     () => !panel.hidden || !!document.querySelector('dialog[open]'),
   )
   const clearStage = await stageParty(scene)
+  // Prime already renders the visible materials into the real HDR target.
+  // Let that submission finish before enabling play and starting the clock.
   frames.prime()
+  firstPaint = false
+  await renderer.backend.device?.queue.onSubmittedWorkDone()
   clearStage()
   document.getElementById('launch').remove()
   frames.start()
@@ -556,6 +559,7 @@ export async function explore() {
       laps,
       safe: { ...safe },
       carriers: carriers.map(({ x, y, z, docked }) => ({ x, y, z, docked })),
+      reflection: rooms.reflection(),
       draws: renderer.info.render.drawCalls,
       triangles: renderer.info.render.triangles,
       ...renderer.info.memory,

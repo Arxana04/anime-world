@@ -1,5 +1,5 @@
 import * as N from 'three/tsl'
-import { Matrix3, Matrix4 } from 'three/webgpu'
+import { Matrix3, Matrix4, RGFormat } from 'three/webgpu'
 
 // March from the near plane to the first opaque surface, testing visibility
 // in the sun's own orthographic shadow map. The orthographic transform is
@@ -46,7 +46,7 @@ export function sunbeams(map, { depth, meters, turn, fov, eye, sun }, cinematic)
     const shaft = sum.mul(reach.div(taps)).mul(energy).mul(phase)
     return N.vec4(shaft, surface.min(500), 0, 1)
   })
-  const field = N.rtt(march(), null, null, { resolutionScale: scale, depthBuffer: false })
+  const field = N.rtt(march(), null, null, { resolutionScale: scale, depthBuffer: false, format: RGFormat })
   return { matrix, energy, field, scale }
 }
 

@@ -164,3 +164,105 @@ test('every Rukongai house has solid walls, an open doorway, and raised interior
     assert.ok(blocked(wl.x, wl.z, 0.2), wl.id + ' solid')
   }
 })
+
+test('Kuchiki bridge connects dry land, follows each plank and blocks both rails', () => {
+  const b = plan.moonBridge
+  const point = (along, across = 0) => [
+    b.x + Math.sin(b.yaw) * along + Math.cos(b.yaw) * across,
+    b.z + Math.cos(b.yaw) * along - Math.sin(b.yaw) * across,
+  ]
+  for (const sign of [-1, 1]) {
+    for (let step = 0; step <= 144; step++) {
+      const d = sign * step / 10
+      assert.ok(!blocked(...point(d)), 'crossing blocked at ' + d)
+      if (Math.abs(d) < b.span / 2)
+        assert.ok(blocked(...point(d, sign * 1.2)), 'open railing at ' + d)
+    }
+    assert.equal(plan.footing(...point(sign * 14.4)), plan.garden.bed)
+    assert.ok(!blocked(...point(0, sign * 4)), 'shallow water should be accessible')
+    assert.equal(plan.footing(...point(0, sign * 4)), plan.garden.bed)
+  }
+  for (let i = 0; i <= b.segments; i++) {
+    const along = (i / b.segments - 0.5) * b.span
+    const y = b.y + b.archH * Math.sin(Math.PI * i / b.segments)
+    assert.ok(Math.abs(plan.footing(...point(along)) - y) < 1e-6)
+  }
+})
+
+test('the camera and walker stop at the flared foot of Sōkyoku Hill', () => {
+  for (const angle of [0, Math.PI / 2, Math.PI, 1.45 * Math.PI]) {
+    const at = (r) => [Math.cos(angle) * r, Math.sin(angle) * r]
+    assert.ok(blocked(...at(hill.r + 3.9)))
+    assert.equal(plan.topAt(...at(hill.r + 3.9)), hill.top)
+    assert.ok(!blocked(...at(hill.r + 6)))
+    assert.equal(plan.topAt(...at(hill.r + 6)), null)
+  }
+})
+
+test('pond has a continuous walk in and out, solid rocks and no shortcut through the rails', () => {
+  const { slide, shoreRocks, garden, footing, moonBridge: b } = plan
+  assert.ok(garden.level > garden.bed)
+  const [x, z] = slide(162, 129, 0, -15)
+  assert.ok(Math.abs(z - 114) < 1e-6)
+  assert.equal(footing(x, z), garden.bed)
+  assert.ok(Math.abs(slide(x, z, 0, 15)[1] - 129) < 1e-6)
+  for (const { bx, bz } of shoreRocks) assert.ok(blocked(bx, bz))
+  for (const side of [-1, 1]) {
+    const [u, v] = slide(b.x, b.z, side * 6 * Math.cos(b.yaw), -side * 6 * Math.sin(b.yaw))
+    assert.ok(Math.hypot(u - b.x, v - b.z) < b.width / 2)
+  }
+})
+
+test('rotated house corners, garden walls and narrow fences stop walkers and cameras', () => {
+  const local = (house, u, v) => [
+    house.x + u * Math.cos(house.yaw) + v * Math.sin(house.yaw),
+    house.z - u * Math.sin(house.yaw) + v * Math.cos(house.yaw),
+  ]
+  const solid = (point) => {
+    assert.ok(blocked(...point, 0))
+    assert.ok(plan.topAt(...point) > 0)
+  }
+  for (const h of plan.districtHouses)
+    for (const a of [-1, 1])
+      for (const b of [-1, 1]) solid(local(h, a * (h.w / 2 - 0.03), b * (h.d / 2 - 0.03)))
+  for (const h of plan.cityResidences)
+    for (const u of [0, -h.w / 2 - 1, h.w / 2 + 1]) solid(local(h, u, -h.d / 2 - 1.2))
+  for (const f of plan.districtFences) solid([f.x, f.z])
+  const { x, z } = plan.districtFences[0]
+  const [u, v] = plan.slide(x - 3, z, 8, 1)
+  assert.ok(u < x - 0.45 && u > x - 0.65)
+  assert.ok(Math.abs(v - z - 1) < 1e-6)
+})
+
+test('the large gate leaves and estate doors block movement while their centre lanes stay clear', () => {
+  for (const gate of gates) {
+    const u = Math.cos(gate.a), v = Math.sin(gate.a)
+    for (const side of [-1, 1])
+      assert.ok(blocked(gate.x + 10 * u - side * 8.7 * v, gate.z + 10 * v + side * 8.7 * u))
+    const [x, z] = plan.slide(gate.x + 15 * u, gate.z + 15 * v, -30 * u, -30 * v)
+    assert.ok(Math.hypot(x, z) < wall.r - 14)
+  }
+  for (const c of [...compounds, ...barracks]) {
+    const [u, v] = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[c.gate]
+    const x = c.x + u * (c.w / 2 - 3.8), z = c.z + v * (c.d / 2 - 3.8)
+    assert.ok(!blocked(x, z))
+    for (const side of [-1, 1]) assert.ok(blocked(x - side * 4.1 * v, z + side * 4.1 * u))
+  }
+})
+
+test('Senkaimon stairs lead up and back without walking through the stone drum or gate pillars', () => {
+  const { x, z, top, gate } = plan.senkaimon
+  const start = z + 88
+  const [, end] = plan.slide(x, start, 0, -88)
+  assert.ok(Math.abs(end - z) < 1e-6)
+  assert.ok(plan.footing(x, end) > top)
+  assert.ok(Math.abs(plan.slide(x, end, 0, 88)[1] - start) < 1e-6)
+  for (const side of [-1, 1]) {
+    assert.ok(blocked(x + side * gate / 2, z + 14))
+    assert.ok(blocked(x + side * 44, z))
+    assert.ok(plan.topAt(x + side * 44, z) >= top)
+    assert.ok(blocked(plan.prison.x, plan.prison.z + side * 34))
+  }
+  for (let v = start; v > z; v -= 0.15)
+    assert.ok(Math.abs(plan.footing(x, v) - plan.footing(x, v - 0.15)) < 0.15)
+})

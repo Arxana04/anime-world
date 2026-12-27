@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { districts, edge, ground, hill, prison, senkaimon, wall } from './plan.js'
+import { districts, edge, foothill, ground, mountainHeight, hill, prison, senkaimon, wall } from './plan.js'
 import { horizonRange, shakonmaku, soulSky } from './nodes.js'
 
 const { hypot, abs, max, min, sin, cos, PI } = Math
@@ -11,6 +11,7 @@ const rock = [0.46, 0.43, 0.39]
 const dirt = [0.51, 0.43, 0.32]
 const yard = [0.3, 0.41, 0.19]
 const dry = [0.34, 0.41, 0.22]
+const laneDistance = (x, z) => min(x, z, abs(x - z) * 0.85)
 
 /** True when (x, z) lies on one of Seireitei's grand radial avenues or ring boulevards. */
 export function onAvenue(x, z) {
@@ -37,9 +38,10 @@ export function ground_colour(x, z) {
   if (abs(x) < 11 || abs(z) < 11) return dirt
   // Ring road around the outside of Seireitei wall
   if (r > wall.r + 2 && r < wall.r + 22) return dirt
-  for (const d of districts)
-    if (abs(x - d.x) < 56 && abs(z - d.z) < 56)
-      return abs(x - d.x) < 44 && abs(z - d.z) < 44 ? yard : dirt
+  for (const d of districts) {
+    const ax = abs(x - d.x), az = abs(z - d.z)
+    if (max(ax, az) < 56) return max(ax, az) < 44 && laneDistance(ax, az) > 6 ? yard : dirt
+  }
   return dry
 }
 
@@ -83,7 +85,11 @@ function coverAt(x, z) {
       const inOuter = 1 - smooth(max(ax, az), 48, 56)
       const inYard = 1 - smooth(max(ax, az), 38, 46)
       yardW = max(yardW, inYard)
-      dirtW = max(dirtW, inOuter * (1 - inYard * 0.92))
+      // Broad packed-earth crossings and worn approaches to all eight
+      // doorways. Keep grassy verges instead of a single flat green lot.
+      const path = laneDistance(ax, az)
+      const lane = 1 - smooth(path, 3, 9)
+      dirtW = max(dirtW, inOuter * (1 - inYard * 0.92), lane * inYard)
     }
     // Keep ring road clear right outside district intersections
     const ringLane = (rr) => smooth(r, rr - 58, rr - 54) * (1 - smooth(r, rr - 48, rr - 44))
@@ -105,23 +111,17 @@ export function terrain(scene, material) {
       z = pos.getZ(i)
     let y = ground(x, z)
     const r = hypot(x, z)
-    // Add subtle craggy rock relief strictly along steep cliff walls so silhouettes look natural
-    if (r > hill.r - 4 && r < hill.r + 5) {
-      const ang = Math.atan2(z, x)
-      const crag = (sin(ang * 17) * 0.55 + sin(ang * 31 + 1.4) * 0.35 + cos(ang * 7 - 0.8) * 0.4)
-      const band = sin(min(1, max(0, (r - (hill.r - 4)) / 9)) * PI)
-      y += crag * band * 2.1
-    }
+    // The close mesa has a watertight rock shell and paved cap. A coarse
+    // seven-metre grid spanning the same rise cuts through it in bright
+    // triangular sheets. Keep the ground under the shell at street level.
+    if (r <= hill.r + 2) y = 0
     const pr = hypot(x - prison.x, z - prison.z)
     if (pr > prison.r + 10 && pr < prison.r + 24) {
       const ang = Math.atan2(z - prison.z, x - prison.x)
       y += sin(ang * 11 + pr * 0.2) * 0.7
     }
     // Gentle rolling outer meadow hills beyond the Rukongai districts
-    if (r > edge + 8) {
-      const f = min(1, (r - edge - 8) / 130)
-      y += f * f * (9 + sin(x * 0.014) * 5 + cos(z * 0.012) * 4 + sin((x + z) * 0.008) * 4)
-    }
+    y += foothill(x, z)
     pos.setY(i, y)
     const c = coverAt(x, z)
     cover[i * 4] = c[0]
@@ -131,11 +131,33 @@ export function terrain(scene, material) {
   }
   g.setAttribute('cover', new T.BufferAttribute(cover, 4))
   g.computeVertexNormals()
-  const mesh = new T.Mesh(g, material)
-  mesh.name = 'Ground'
-  mesh.receiveShadow = true
-  scene.add(mesh)
-  return mesh
+  // Split the index only. Shared vertex normals and cover keep every seam
+  // identical, including the irregular silhouettes of the two hills.
+  const group = new T.Group()
+  const span = 68
+  for (let row = 0; row < n; row += span) {
+    for (let col = 0; col < n; col += span) {
+      const tile = new T.BufferGeometry()
+      for (const [key, data] of Object.entries(g.attributes)) tile.setAttribute(key, data)
+      const indices = new Uint32Array(span * span * 6)
+      for (let i = 0; i < span; i++) {
+        const start = ((row + i) * n + col) * 6
+        indices.set(g.index.array.subarray(start, start + span * 6), i * span * 6)
+      }
+      tile.setIndex(new T.BufferAttribute(indices, 1))
+      const bounds = new T.Box3()
+      const point = new T.Vector3()
+      for (const index of indices) bounds.expandByPoint(point.fromBufferAttribute(pos, index))
+      tile.boundingBox = bounds
+      tile.boundingSphere = bounds.getBoundingSphere(new T.Sphere())
+      const mesh = new T.Mesh(tile, material)
+      mesh.name = 'Ground'
+      mesh.receiveShadow = true
+      group.add(mesh)
+    }
+  }
+  scene.add(group)
+  return group
 }
 
 /** Layered distant mountain horizon ring encircling Soul Society. */
@@ -153,17 +175,7 @@ export function mountains(scene) {
       const a = (i / segs) * PI * 2
       const x = cos(a) * r
       const z = sin(a) * r
-      // Leave a slightly lower valley behind the north gate so Soul King Palace stands clear
-      const northGap = 1 - 0.55 * Math.pow(max(0, -sin(a)), 6)
-      const peak =
-        (sin(a * 5 + 0.7) * 0.35 +
-          cos(a * 11 - 0.4) * 0.3 +
-          sin(a * 19 + 1.9) * 0.2 +
-          cos(a * 29) * 0.12 +
-          0.95) *
-        northGap
-      const h = Math.pow(sin(t * PI), 0.75) * (62 + peak * 115)
-      pos.push(x, h - 6, z)
+      pos.push(x, mountainHeight(a, t), z)
     }
   }
   for (let j = 0; j < rings; j++)
@@ -172,7 +184,7 @@ export function mountains(scene) {
       const b = a + 1
       const c = a + segs + 1
       const d = c + 1
-      idx.push(a, c, b, b, c, d)
+      idx.push(a, b, c, b, d, c)
     }
   const g = new T.BufferGeometry()
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
@@ -187,6 +199,7 @@ export function mountains(scene) {
 /** Procedural Soul Society sky dome and subtle Shakonmaku spirit barrier dome. */
 export function skyAndBarrier(scene, clock, sunDir) {
   const sky = new T.Mesh(new T.SphereGeometry(2350, 48, 28), soulSky(clock, sunDir))
+  sky.renderOrder = 100
   sky.name = 'Soul Society sky'
   scene.add(sky)
 
@@ -197,4 +210,33 @@ export function skyAndBarrier(scene, clock, sunDir) {
   dome.name = 'Shakonmaku barrier'
   scene.add(dome)
   return { sky, dome }
+}
+
+// The playable circle ends before the backdrop. A low luminous line marks
+// the exact radius and the translucent bands fade in only on approach.
+export function boundary(scene) {
+  const group = new T.Group()
+  const veil = new T.MeshBasicMaterial({
+    color: 0x8befff, transparent: true, depthWrite: false, side: T.DoubleSide,
+    blending: T.AdditiveBlending,
+  })
+  veil.forceSinglePass = true
+  const bands = new T.MeshBasicMaterial({
+    color: 0xc4faff, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+  })
+  const shell = new T.Mesh(new T.CylinderGeometry(edge, edge, 190, 768, 1, true), veil)
+  shell.position.y = 95
+  group.add(shell)
+  for (const y of [0.14, 1.6, 180]) {
+    const line = new T.Mesh(new T.TorusGeometry(edge, y === 1.6 ? 0.035 : 0.12, 5, 768), bands)
+    line.rotation.x = Math.PI / 2
+    line.position.y = y
+    group.add(line)
+  }
+  scene.add(group)
+  return (distance) => {
+    group.visible = distance < 120
+    bands.opacity = 1 - T.MathUtils.smoothstep(distance, 15, 120)
+    veil.opacity = 0.16 * (1 - T.MathUtils.smoothstep(distance, 0, 45))
+  }
 }

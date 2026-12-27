@@ -4,7 +4,7 @@ import console from 'node:console'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { chromium } from './chrome.mjs'
-import { barracks, districtHouses, districts } from '../src/world/bleach/maps/plan.js'
+import { barracks, cityResidences, districtFences, districtHouses, districts, moonBridge, courtY } from '../src/world/bleach/maps/plan.js'
 
 const site = process.env.BLEACH_URL || 'http://localhost:5175/'
 const shots = process.env.SHOTS || 'docs/captures/bleach'
@@ -59,6 +59,25 @@ try {
   await shot(p, 'north-gate')
   await measure(p, 'north-gate')
 
+  // A single jump must land. The hidden double press enables sustained flight.
+  await p.keyboard.press('Space')
+  await p.waitForFunction(() => window.bleachStats().lift > 0.4)
+  await p.waitForFunction(() => window.bleachStats().lift === 0)
+  await p.keyboard.press('Space')
+  await p.keyboard.down('Space')
+  await p.waitForFunction(() => window.bleachStats().flying && window.bleachStats().lift > 12)
+  await p.keyboard.up('Space')
+  await p.keyboard.down('KeyW')
+  await p.waitForFunction(() => window.bleachStats().z > -404)
+  await p.keyboard.up('KeyW')
+  await shot(p, 'sky-walk')
+  await p.keyboard.down('KeyC')
+  await p.waitForFunction(() => window.bleachStats().lift < 7)
+  await p.keyboard.up('KeyC')
+  await p.keyboard.press('Space')
+  await p.keyboard.press('Space')
+  await p.waitForFunction(() => !window.bleachStats().flying && window.bleachStats().lift === 0)
+
   // Also capture looking NORTH from inside the city straight through the North Gate at Soul King Palace!
   await pose(p, 0, -372, 0, -0.06, 6.5)
   await p.waitForTimeout(900)
@@ -69,10 +88,49 @@ try {
   await p.waitForTimeout(900)
   await shot(p, 'hill-prison')
 
+  // Enter the summit from street level, then land and walk toward the stand.
+  await pose(p, 0, 96, 0, 0.15, 7)
+  await p.keyboard.press('Space')
+  await p.keyboard.down('Space')
+  await p.waitForFunction(() => window.bleachStats().y > 46)
+  await p.keyboard.up('Space')
+  await p.keyboard.down('ShiftLeft')
+  await p.keyboard.down('KeyW')
+  await p.waitForFunction(() => window.bleachStats().z < 3)
+  await p.keyboard.up('KeyW')
+  await p.keyboard.up('ShiftLeft')
+  await p.keyboard.press('Space')
+  await p.keyboard.press('Space')
+  await p.waitForFunction(() => !window.bleachStats().flying)
+  assert.equal(await p.evaluate(() => window.bleachStats().y), courtY)
+  assert.equal(await p.locator('#valley header strong').textContent(), 'Sōkyoku Hill')
+  await pose(p, -4, 4, -Math.PI / 4, -0.24, 9)
+  await p.waitForTimeout(500)
+  await shot(p, 'summit')
+  await p.keyboard.down('ShiftLeft')
+  await p.keyboard.down('KeyW')
+  await p.waitForFunction(() => window.bleachStats().x > 23)
+  await p.waitForTimeout(500)
+  await p.keyboard.up('KeyW')
+  await p.keyboard.up('ShiftLeft')
+  const beside = await p.evaluate(() => window.bleachStats())
+  assert.ok(Math.hypot(beside.x, beside.z) < 35.2)
+  assert.equal(beside.y, courtY)
+  await shot(p, 'summit-base')
+
   // 3. Senkaimon from back on the avenue so the entire colossal gate & roof are framed
   await pose(p, 150, -82, 0.0, -0.22, 8.5)
   await p.waitForTimeout(900)
   await shot(p, 'senkaimon')
+  await p.keyboard.down('ShiftLeft')
+  await p.keyboard.down('KeyW')
+  await p.waitForFunction(() => window.bleachStats().z < -143 && window.bleachStats().y > 26)
+  await p.keyboard.up('KeyW')
+  await shot(p, 'senkaimon-court')
+  await p.keyboard.down('KeyS')
+  await p.waitForFunction(() => window.bleachStats().z > -95 && window.bleachStats().y === 0)
+  await p.keyboard.up('KeyS')
+  await p.keyboard.up('ShiftLeft')
 
   // 4. First Division barracks row from the avenue at eye height
   await pose(p, 0, -252, 0.0, 0.02, 6.0)
@@ -91,6 +149,60 @@ try {
   await pose(p, 160, 129, 0.38, 0.14, 5.0)
   await p.waitForTimeout(900)
   await shot(p, 'kuchiki-pond')
+  await p.waitForFunction(() => window.bleachStats().reflection > 0)
+  for (const enabled of [false, true]) {
+    await p.locator('#preferences-toggle').click()
+    await p.locator('#tab-graphics').click()
+    await p.locator('#pref-bleachReflections').setChecked(enabled, { force: true })
+    await p.keyboard.press('Escape')
+    await p.waitForFunction((on) => (window.bleachStats().reflection > 0) === on, enabled)
+  }
+  const bridge = moonBridge
+  const along = (v) => [bridge.x + v * Math.sin(bridge.yaw), bridge.z + v * Math.cos(bridge.yaw)]
+  await pose(p, ...along(14), bridge.yaw, 0.15)
+  await p.keyboard.down('ShiftLeft')
+  for (const [key, sign] of [['KeyW', -1], ['KeyS', 1]]) {
+    await p.keyboard.down(key)
+    await p.waitForFunction(() => window.bleachStats().y > 2.55)
+    await p.waitForFunction(([z, sign]) => {
+      const at = window.bleachStats()
+      return (at.z - z) * sign > 0 && at.y <= 0.08
+    }, [bridge.z, sign])
+    await p.keyboard.up(key)
+  }
+  await p.keyboard.up('ShiftLeft')
+  // Walk from dry ground through a gap in the rocks, then retrace the same path.
+  await pose(p, 162, 129, 0, 0.2)
+  await p.keyboard.down('KeyW')
+  await p.waitForFunction(() => window.bleachStats().z < 115)
+  await p.keyboard.up('KeyW')
+  assert.equal(await p.evaluate(() => window.bleachStats().y), 0.08)
+  await shot(p, 'wading')
+  await p.keyboard.down('KeyS')
+  await p.waitForFunction(() => window.bleachStats().z > 128 && window.bleachStats().y === 0)
+  await p.keyboard.up('KeyS')
+
+  // Push into a rotated rear wall and a narrow fence long enough to cross either.
+  const home = cityResidences[0]
+  const fence = districtFences[0]
+  for (const [name, x, z, yaw, distance] of [
+    ['rear-wall', home.x, home.z, home.yaw, -home.d / 2 - 1.2],
+    ['yard-fence', fence.x, fence.z, Math.PI / 2, 0],
+  ]) {
+    const u = Math.sin(yaw), v = Math.cos(yaw)
+    await pose(p, x + (distance - 4) * u, z + (distance - 4) * v, yaw + Math.PI, 0.12)
+    await p.waitForTimeout(450)
+    await shot(p, name)
+    await p.keyboard.down('KeyW')
+    await p.waitForTimeout(1500)
+    await p.keyboard.up('KeyW')
+    const at = await p.evaluate(() => window.bleachStats())
+    const gap = distance - (at.x - x) * u - (at.z - z) * v
+    assert.ok(gap >= 0.45 && gap < 1, name + ' gap ' + gap)
+  }
+  await pose(p, 166, 127, 0.77, 0.23, 4)
+  await p.waitForTimeout(600)
+  await shot(p, 'garden')
 
   // 7. Shin'ō Academy
   await pose(p, -170, 294, Math.PI, -0.04, 6.5)
@@ -128,6 +240,12 @@ try {
     h.x + lx * Math.cos(h.yaw) + lz * Math.sin(h.yaw),
     h.z - lx * Math.sin(h.yaw) + lz * Math.cos(h.yaw),
   ]
+  for (const dx of [0, 0.18]) {
+    const [x, z] = worldOf(hs, dx, hs.d / 2 + 3.5)
+    await pose(p, x, z, hs.yaw, 0.03, 3.8)
+    await p.waitForTimeout(650)
+    await shot(p, dx ? 'wall-right' : 'wall-front')
+  }
   const [doorOutX, doorOutZ] = worldOf(hs, 0, hs.d / 2 + 4.5)
   const faceInYaw = Math.atan2(-(hs.x - doorOutX), -(hs.z - doorOutZ))
   await pose(p, doorOutX, doorOutZ, faceInYaw, 0.04, 5.2)
@@ -179,6 +297,36 @@ try {
   await p.keyboard.up('ShiftLeft')
   const after = await p.evaluate(() => window.bleachStats())
   assert.ok(after.z > before.z + 3, `walk forward from north gate failed: ${before.z} -> ${after.z}`)
+
+  // The physical arch must activate, yield to the map, and work in both
+  // directions. A traveler who arrives through a gate faces away from it.
+  assert.equal(after.reflection, 0)
+  await pose(p, 0, 996, Math.PI)
+  const waygate = p.locator('#waygate')
+  await waygate.waitFor()
+  await p.keyboard.press('KeyM')
+  await waygate.waitFor({ state: 'hidden' })
+  await p.keyboard.press('Escape')
+  await p.locator('#ridge-atlas').waitFor({ state: 'hidden' })
+  assert.equal(await p.locator('dialog[open]').count(), 0)
+  await waygate.waitFor()
+  await p.keyboard.press('BracketLeft')
+  assert.equal(await waygate.getAttribute('data-target'), 'castle')
+  await p.keyboard.down('KeyW')
+  await p.waitForSelector('#crossing-veil', { state: 'attached' })
+  await p.keyboard.up('KeyW')
+  await p.waitForFunction(() => !!window.castleStats, null, { timeout: 60000 })
+  await p.waitForSelector('#crossing-veil', { state: 'detached' })
+  await p.evaluate(() => window.castlePose(0, 125, Math.PI))
+  await waygate.waitFor()
+  await p.keyboard.press('BracketLeft')
+  await p.keyboard.press('BracketLeft')
+  assert.equal(await waygate.getAttribute('data-target'), 'bleach')
+  await p.keyboard.press('Enter')
+  await ready(p)
+  await p.waitForSelector('#crossing-veil', { state: 'detached' })
+  const back = await p.evaluate(() => window.bleachStats())
+  assert.ok(Math.abs(back.z - 993.2) < 0.1 && Math.abs(back.yaw) < 0.01)
 
   if (errors.length) {
     console.error('Console/page errors:', errors)

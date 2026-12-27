@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
-import { SoulKit } from './arch.js'
-import { districtHouses, districtWells, districts, gates, ground } from './plan.js'
+import { neighbourhoods } from './arch.js'
+import { backdrop, districtFences, districtHouses, districtWells, districts, gates, ground } from './plan.js'
 
 const { cos, sin } = Math
 const plasterTones = [0xeae3d4, 0xe4dac7, 0xdcd1bc, 0xf0e9db]
@@ -14,47 +14,60 @@ const stone = 0xc5bfb3
  * Draw four hollow exterior/interior walls with a wide open front doorway (`doorW`).
  * Matches the exact oriented-box wall collision in `plan.js`.
  */
-function hollowShell(k, w, d, h, wallT, doorW, wood, wallHue, inner) {
+export function hollowShell(k, w, d, h, wallT, doorW, wood, wallHue, inner) {
   const hw = w / 2
   const hd = d / 2
   const wingW = (w - doorW) / 2
   const extSkin = inner ? 'shikkui' : 'timber'
   const extCol = inner ? wallHue : wood
-  const lowH = inner ? 1.55 : 0.45
-
-  // Raised stone sill foundation along walls (never blocking the open doorway threshold)
-  k.box('mikage', stone, 0, -0.15, -hd + wallT / 2, w + 0.4, 0.55, wallT + 0.3)
-  for (const sx of [-1, 1]) {
-    k.box('mikage', stone, sx * (hw - wallT / 2), -0.15, 0, wallT + 0.3, 0.55, d + 0.3)
-    k.box('mikage', stone, sx * (doorW / 2 + wingW / 2), -0.15, hd - wallT / 2, wingW + 0.1, 0.55, wallT + 0.3)
+  // Box heights are spans, not elevations. One board course ends exactly
+  // where the plaster begins. A projecting rail covers the butt joint.
+  const sill = 0.4
+  const joint = 1.55
+  const base = inner ? joint : sill
+  function wall(x, z, width, yaw) {
+    k.at(x, 0, z, yaw, () => {
+      if (inner) {
+        k.box('yakisugi', 0x372e28, 0, sill, 0, width, joint - sill, wallT)
+        k.box('timber', wood, 0, joint - 0.065, wallT / 2, width, 0.13, 0.14)
+      }
+      k.box(extSkin, extCol, 0, base, 0, width, h - base, wallT)
+    })
   }
-  // Low stone entry threshold step right inside the open front doorway
+
+  // End the side runs at the inner edges of the transverse walls. The
+  // foundation has its own wider footprint and therefore a shorter run.
+  const foot = wallT + 0.3
+  const front = hd - wallT / 2
+  k.box('mikage', stone, 0, -0.15, -front, w + 0.3, sill + 0.15, foot)
+  wall(0, -front, w, Math.PI)
+  for (const sx of [-1, 1]) {
+    const side = sx * (hw - wallT / 2)
+    k.box('mikage', stone, side, -0.15, 0, foot, sill + 0.15, d - wallT - foot)
+    wall(side, 0, d - 2 * wallT, sx * Math.PI / 2)
+  }
   k.box('mikage', 0xbcb6aa, 0, -0.12, hd + 0.35, doorW + 0.6, 0.24, 1.0)
 
-  // Back wall
-  if (inner) k.box('yakisugi', 0x372e28, 0, 0.4, -hd + wallT / 2, w, lowH, wallT)
-  k.box(extSkin, extCol, 0, lowH, -hd + wallT / 2, w, h - lowH, wallT)
-
-  // Left & Right side walls
-  for (const sx of [-1, 1]) {
-    if (inner) k.box('yakisugi', 0x372e28, sx * (hw - wallT / 2), 0.4, 0, wallT, lowH, d)
-    k.box(extSkin, extCol, sx * (hw - wallT / 2), lowH, 0, wallT, h - lowH, d)
-  }
-
-  // Front wall wings framing the wide OPEN doorway (`doorW`)
   for (const sx of [-1, 1]) {
     const cx = sx * (doorW / 2 + wingW / 2)
-    if (inner) k.box('yakisugi', 0x372e28, cx, 0.4, hd - wallT / 2, wingW, lowH, wallT)
-    k.box(extSkin, extCol, cx, lowH, hd - wallT / 2, wingW, h - lowH, wallT)
-    // Proud shōji window lattice so zero coplanar faces z-fight against plaster
-    k.box('shoji', 0xf2e6cc, cx, inner ? 2.15 : 2.0, hd - wallT / 2 + 0.04, wingW * 0.52, inner ? h - 2.9 : 2.0, wallT + 0.16)
+    k.box('mikage', stone, cx + sx * 0.075, -0.15, front, wingW + 0.15, sill + 0.15, foot)
+    wall(cx, front, wingW, 0)
+    const bottom = inner ? 2.15 : 2
+    const height = inner ? h - 2.9 : 2
+    const span = wingW * 0.52
+    k.box('shoji', 0xf2e6cc, cx, bottom, front + 0.04, span, height, wallT + 0.16)
+    // Dark muntins and a projecting sill give the paper an actual reveal.
+    for (const x of [-0.5, 0, 0.5])
+      k.box('timber', wood, cx + span * x, bottom, hd + 0.13, 0.105, height, 0.11)
+    for (const y of [bottom - 0.13, bottom + height])
+      k.box('timber', wood, cx, y, hd + 0.1, span + 0.42, 0.13, 0.28)
     // Open sliding shōji/wooden door leaf tucked cleanly inside the doorway
     k.box(inner ? 'shoji' : 'timber', inner ? 0xf2e6cc : 0x4b3526, sx * (doorW / 2 + 0.72), 0.25, hd - wallT - 0.2, 1.35, 3.1, 0.1)
   }
 
   // Transom wall & timber lintel spanning ABOVE the open doorway (door head at y = 3.45m!)
   k.box('timber', wood, 0, 3.4, hd - wallT / 2, doorW + 0.4, 0.28, wallT + 0.24)
-  k.box(extSkin, extCol, 0, 3.68, hd - wallT / 2, doorW + 0.2, h - 3.68, wallT)
+  k.box(extSkin, extCol, 0, 3.68, front, doorW, h - 3.68, wallT)
   // Vertical doorway jamb posts & corner posts pushed slightly proud to prevent z-fighting
   for (const sx of [-1, 1]) {
     k.box('timber', wood, sx * (doorW / 2 + 0.12), 0.0, hd - wallT / 2, 0.28, 3.65, wallT + 0.22)
@@ -146,24 +159,23 @@ function furnishMinka(k, w, d, h, wood) {
 
 /** Eighty tiered Rukongai districts: hollow walkable furnished houses, solid wells & outer hamlets. */
 export function houses(scene, material) {
-  const k = new SoulKit()
+  const blocks = neighbourhoods(180)
   let seed = 11
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 
   // Solid courtyard wells matching `districtWells` in plan.js
   for (const wl of districtWells) {
+    const k = blocks.at(wl.x, wl.z)
     k.roofedWell(wl.x, ground(wl.x, wl.z), wl.z, wl.a, wl.inner)
   }
 
   // District yard fences & inner street lanterns
+  for (const { x, z, inner, w, d, h } of districtFences)
+    blocks.at(x, z).box('yakisugi', inner ? 0x4b4636 : 0x5c4430, x, ground(x, z), z, w, h, d)
   for (const d of districts) {
+    const k = blocks.at(d.x, d.z)
     const inner = d.number <= 8
     const fy = ground(d.x, d.z)
-    const half = 43
-    for (const s of [-1, 1]) {
-      k.box('yakisugi', inner ? 0x4b4636 : 0x5c4430, d.x + s * half, fy, d.z - 22, 0.25, inner ? 1.65 : 1.05, 32)
-      k.box('yakisugi', inner ? 0x4b4636 : 0x5c4430, d.x + s * half, fy, d.z + 22, 0.25, inner ? 1.65 : 1.05, 32)
-    }
     if (inner) {
       k.stoneLantern(d.x - 42, fy, d.z - 42, 0.85)
       k.stoneLantern(d.x + 42, fy, d.z + 42, 0.85)
@@ -172,6 +184,7 @@ export function houses(scene, material) {
 
   // All 640 playable Rukongai houses — built hollow & furnished from `districtHouses` in plan.js!
   for (const hs of districtHouses) {
+    const k = blocks.at(hs.x, hs.z)
     let ls = hs.seed || 7
     const lr = () => (ls = (ls * 16807) % 2147483647) / 2147483647
     const wallHue = plasterTones[Math.floor(lr() * plasterTones.length)]
@@ -198,7 +211,12 @@ export function houses(scene, material) {
         })
         // Warm paper eaves lantern right above the doorway
         k.box('timber', wood, hs.doorW / 2 + 0.35, 2.95, hs.d / 2 + 0.52, 0.12, 0.45, 0.12)
-        k.shape('glow', 0xffcb72, new T.CylinderGeometry(0.24, 0.22, 0.58, 7), hs.doorW / 2 + 0.35, 2.6, hs.d / 2 + 0.52)
+        const lantern = hs.seed % 3 === 0 ? 0xff5326 : 0xffc067
+        const lx = hs.doorW / 2 + 0.35
+        const lz = hs.d / 2 + 0.52
+        k.shape('glow', lantern, new T.CylinderGeometry(0.24, 0.22, 0.58, 10), lx, 2.6, lz)
+        for (const y of [2.24, 2.89])
+          k.box('yakisugi', 0x302629, lx, y, lz, 0.45, 0.07, 0.45)
       } else {
         furnishMinka(k, hs.w, hs.d, hs.h, wood)
         // Outer rustic woodpile & barrel beside the house
@@ -226,7 +244,7 @@ export function houses(scene, material) {
       for (const s of [-1, 1]) {
         const px = cos(g.a) * r + -sin(g.a) * s * 13.5
         const pz = sin(g.a) * r + cos(g.a) * s * 13.5
-        k.stoneLantern(px, ground(px, pz), pz, 0.92)
+        blocks.at(px, pz).stoneLantern(px, ground(px, pz), pz, 0.92)
       }
     }
   }
@@ -240,13 +258,17 @@ export function houses(scene, material) {
       const x = cos(a) * rad
       const z = sin(a) * rad
       if (Math.abs(x) < 42 && z < -900) continue
-      const y = ground(x, z)
+      const y = backdrop(x, z)
       const w = 15 + rnd() * 5
       const depth = 9.5 + rnd() * 3
       const h = 5.0 + rnd() * 1.6
       const wood = outerWoods[Math.floor(rnd() * outerWoods.length)]
       const tileCol = mossyTiles[Math.floor(rnd() * mossyTiles.length)]
+      const k = blocks.at(x, z)
       k.at(x, y, z, -a + Math.PI / 2, () => {
+        // Sink the footing into the uphill side, extending down past the lowest corner.
+        const drop = rad > 1140 ? 16 : 2
+        k.box('mikage', stone, 0, -drop, 0, w + 0.6, drop, depth + 0.6)
         k.box('timber', wood, 0, 0, 0, w, h, depth)
         k.curvedRoof('kawara', tileCol, 0, h, 0, w, depth, 3.0, {
           eave: 0.9,
@@ -261,12 +283,8 @@ export function houses(scene, material) {
 
   // Flush stepping stones linking outer gate approach
   for (let i = 0; i < 6; i++) {
-    k.box('mikage', stone, 0, ground(0, 980 - i * 4) - 0.02, 980 - i * 4, 4.4, 0.07, 1.9)
+    blocks.at(0, 980).box('mikage', stone, 0, ground(0, 980 - i * 4) - 0.02, 980 - i * 4, 4.4, 0.07, 1.9)
   }
 
-  const mesh = new T.Mesh(k.build(), material)
-  mesh.name = 'Rukongai districts'
-  mesh.castShadow = mesh.receiveShadow = true
-  scene.add(mesh)
-  return mesh
+  return blocks.add(scene, material, 'Rukongai districts')
 }

@@ -1,3 +1,5 @@
+import { grain2D } from './grain.js'
+import { detailSurface, localLighting } from '../../../../render/detail.js'
 import * as T from 'three/webgpu'
 import * as N from 'three/tsl'
 
@@ -28,17 +30,16 @@ export function paper() {
   const edge = N.min(N.min(q.x, dim.x.sub(q.x)), N.min(q.y, dim.y.sub(q.y)))
   const frame = N.smoothstep(0.045, N.float(0.045).add(w), edge)
   const rib = N.max(bars(q.x.add(0.13), 0.26, 0.009), bars(q.y.add(0.2), 0.4, 0.009))
-  const fibre = N.mx_noise_float(q.mul(N.vec2(9, 3)))
+  const fibre = grain2D(q.mul(N.vec2(9, 3)))
     .mul(0.09)
-    .add(N.mx_noise_float(q.mul(41)).mul(0.05))
+    .add(grain2D(q.mul(41)).mul(0.05))
   // Light pools low in the sheet, where the lamp behind it stands.
   const c = N.positionGeometry.xy.sub(N.vec2(0, -0.12))
   const heart = N.exp(N.dot(c, c).mul(-3.2)).mul(0.7).add(0.42)
   // No two sheets burn alike: some of the lamps behind them are nearly out.
-  const cell = N.floor(N.positionWorld.div(N.vec3(2.6, 3.1, 2.6)))
-  const tone = N.fract(N.dot(cell, N.vec3(0.31, 0.57, 0.73)))
-    .mul(0.62)
-    .add(0.6)
+  // A world-space cell would cut a seam through a single screen and make
+  // sliding rooms flicker. Each pane has a stable instance number instead.
+  const tone = N.varying(N.float(N.instanceIndex).mul(0.618034).fract()).mul(0.62).add(0.6)
   const lattice = rib.mul(0.86).oneMinus().mul(frame.mul(0.95).add(0.05))
   m.colorNode = N.vec4(N.vec3(heart.add(fibre).mul(lattice).mul(tone)), 1)
   return m
@@ -57,7 +58,7 @@ export function slots() {
   const rim = box(N.float(0.47).sub(c.x), N.float(0.47).sub(c.y)).sub(
     box(N.float(0.4).sub(c.x), N.float(0.4).sub(c.y)),
   )
-  const bars = N.smoothstep(0.32, 0.22, N.abs(N.fract(q.x.mul(5)).sub(0.5)))
+  const bars = N.smoothstep(0.22, 0.32, N.abs(N.fract(q.x.mul(5)).sub(0.5))).oneMinus()
   const open = N.mix(bars, N.float(0.55), N.smoothstep(0.05, 0.12, w))
   const lit = box(N.float(0.3).sub(c.x), N.float(0.18).sub(c.y)).mul(open)
   m.colorNode = N.vec4(N.vec3(lit.mul(1.9).add(rim.mul(0.5)).add(0.05)), 1)
@@ -102,9 +103,9 @@ export function glow(list) {
     N.Loop(list.length, ({ i }) => {
       const lamp = lamps.element(i)
       const d = lamp.xyz.sub(w).toVar()
-      const far = N.dot(d, d)
-      const face = N.dot(N.normalWorld, d.normalize()).mul(0.6).add(0.4).max(0)
-      sum.addAssign(N.float(1).div(far.mul(0.16).add(1)).mul(face).mul(lamp.w))
+      const far = N.dot(d, d).max(1e-8).toVar()
+      const face = N.dot(N.normalWorld, d).mul(N.inverseSqrt(far)).mul(0.6).add(0.4).max(0)
+      sum.addAssign(face.mul(lamp.w).div(far.mul(0.16).add(1)))
     })
     return N.vec3(1, 0.55, 0.22).mul(sum.min(2.2)).mul(0.62)
   })()
@@ -115,7 +116,7 @@ export function glow(list) {
  * alternating pairs. `uv` comes from the world, so mats line up across decks.
  */
 export function tatami(list, pools) {
-  const m = new T.MeshStandardNodeMaterial({ roughness: 0.86 })
+  const m = localLighting(new T.MeshStandardNodeMaterial({ roughness: 0.86 }))
   const p = N.positionWorld.xz
   const cell = N.floor(p.div(1.8))
   const turned = N.step(0.5, N.fract(cell.x.add(cell.y).mul(0.5)))
@@ -128,12 +129,12 @@ export function tatami(list, pools) {
     N.min(u, N.float(1.8).sub(u)),
   )
   const border = N.smoothstep(0.028, N.float(0.028).add(w), seam).oneMinus()
-  const near = N.smoothstep(0.05, 0.008, w)
+  const near = N.smoothstep(0.008, 0.05, w).oneMinus()
   const rush = N.sin(u.mul(420)).mul(0.07).mul(near)
   const warp = bars(v, 0.075, 0.004).mul(0.16)
-  const age = N.mx_noise_float(p.mul(1.7))
+  const age = grain2D(p.mul(1.7))
     .mul(0.1)
-    .add(N.mx_noise_float(p.mul(0.23)).mul(0.16))
+    .add(grain2D(p.mul(0.23)).mul(0.16))
   const straw = N.color(0x7c5a30)
     .mul(rush.sub(warp).add(age).add(0.95))
     .mul(turned.mul(0.12).oneMinus())
@@ -165,7 +166,7 @@ export function lacquered() {
   const down = n.y.negate().clamp(0, 1)
   const luma = N.dot(paint, N.vec3(0.299, 0.587, 0.114))
   // Dark cool roof tiles catch crisp icy moonlight cyan; red/warm wood catches blazing crimson-amber uplight.
-  const isRoof = N.smoothstep(0.11, 0.03, luma).mul(N.smoothstep(0.18, 0.72, up))
+  const isRoof = N.smoothstep(0.03, 0.11, luma).oneMinus().mul(N.smoothstep(0.18, 0.72, up))
   const isRed = N.smoothstep(0.06, 0.22, paint.r.sub(paint.b))
   const rim = N.dot(N.normalView, N.positionViewDirection).abs().oneMinus().max(0.001).pow(2.4)
   const warmGlow = paint.mul(N.vec3(1.42, 0.36, 0.14)).mul(down.mul(0.65).add(0.38)).mul(isRed)
@@ -203,14 +204,14 @@ export function mandala(clock) {
   const r = N.length(p)
   const a = N.atan(p.y, p.x)
   const petalWave = N.abs(N.sin(a.mul(6).add(t.mul(0.12)))).mul(0.14)
-  const ring1 = N.smoothstep(0.055, 0.0, N.abs(r.sub(0.72).sub(petalWave.mul(0.4))))
-  const ring2 = N.smoothstep(0.045, 0.0, N.abs(r.sub(0.42).add(petalWave.mul(0.35))))
+  const ring1 = N.smoothstep(0.0, 0.055, N.abs(r.sub(0.72).sub(petalWave.mul(0.4)))).oneMinus()
+  const ring2 = N.smoothstep(0.0, 0.045, N.abs(r.sub(0.42).add(petalWave.mul(0.35)))).oneMinus()
   const rays = N.smoothstep(0.86, 0.99, N.cos(a.mul(12))).mul(N.smoothstep(0.12, 0.9, r))
   const coreGlow = N.exp(r.mul(r).mul(-2.4))
   const frost = N.color(0x0b3650)
     .add(N.color(0x27b8e8).mul(coreGlow.mul(0.85)))
     .add(N.color(0x9eefff).mul(ring1.add(ring2).mul(0.85).add(rays.mul(0.45))))
-    .add(N.color(0xfff0b8).mul(coreGlow.mul(0.42).mul(N.smoothstep(0.5, 0.0, r))))
+    .add(N.color(0xfff0b8).mul(coreGlow.mul(0.42).mul(N.smoothstep(0.0, 0.5, r).oneMinus())))
   const edgeFade = N.float(1).sub(N.smoothstep(0.9, 1.0, r))
   m.colorNode = N.vec4(frost.mul(1.08), edgeFade)
   return m
@@ -219,14 +220,13 @@ export function mandala(clock) {
 /** Organic dark jade lily pads with subtle moonlit veining that sit naturally in emerald water. */
 export function lilyPad() {
   const m = new T.MeshBasicNodeMaterial()
-  const paint = N.attribute('color', 'vec3')
+  // The InstancedMesh supplies the individual pad tint after colorNode.
   const p = N.uv().sub(0.5).mul(2)
   const r = N.length(p)
   const a = N.atan(p.y, p.x)
   const vein = N.abs(N.sin(a.mul(9))).pow(8).mul(0.16)
   const rim = N.smoothstep(0.8, 0.98, r).mul(0.22)
-  const c = paint
-    .mul(N.float(0.56).add(vein).add(rim.mul(0.35)))
+  const c = N.vec3(N.float(0.73).add(vein).add(rim.mul(0.35)))
     .add(N.color(0x137a76).mul(rim))
   m.colorNode = N.vec4(c, 1)
   return m
@@ -239,7 +239,11 @@ export function petal() {
   const c = N.mix(N.color(0xfff6f0), N.color(0xf27da8), N.smoothstep(0.2, 1, v))
   const vein = N.sin(N.uv().x.mul(44)).mul(0.05).add(0.95)
   const face = N.abs(N.normalWorld.y).mul(0.55).add(0.48)
-  m.colorNode = N.vec4(c.mul(vein).mul(v.mul(0.32).add(0.68)).mul(face).mul(1.12), 1)
+  // Cool backlight shines through the thinning tips and warms in the veins.
+  const moon = N.vec3(-0.55, 0.78, 0.3).normalize()
+  const wrap = N.dot(N.normalWorld, moon).negate().add(0.42).div(1.42).clamp()
+  const transmitted = N.vec3(0.42, 0.14, 0.18).mul(wrap).mul(v).mul(vein)
+  m.colorNode = N.vec4(c.mul(vein).mul(v.mul(0.32).add(0.68)).mul(face).mul(1.12).add(transmitted), 1)
   return m
 }
 
@@ -308,6 +312,16 @@ export function pond(clock, refl) {
       N.color(0x0d9d9c).mul(nearBridge.mul(0.24).add(nearTemple.mul(0.28))).mul(fine.mul(0.35).add(0.65)),
     )
 
+    // Refract the eye ray to a shallow floor 1.6 m below the surface.
+    // The crossing wave fronts stay anchored in the pool as the camera moves.
+    const ray = N.refract(eye.negate(), nrm, N.float(1 / 1.333)).toVar()
+    const bed = p.add(ray.xz.mul(1.6).div(ray.y.negate().max(0.15))).toVar()
+    const waves = pondGrad(bed.mul(2.8), t.mul(0.74))
+    const line = waves.x.add(waves.y.mul(0.64)).abs()
+    const caustic = N.smoothstep(0.012, 0.066, line).oneMinus()
+      .mul(N.smoothstep(9, 45, dist).oneMinus()).mul(ndv)
+    waterBody.addAssign(aqua.mul(caustic).mul(0.26))
+
     // Crisp 5-tap HDR planar reflection of Doma's real twin-tower palace, staircase & lotuses!
     const distScale = N.mix(N.float(0.036), N.float(0.016), N.smoothstep(18, 120, dist))
     const stBase = N.vec2(0.5).add(N.vec2(0.5).mul(projected.xy).div(N.max(0.001, projected.w)))
@@ -357,14 +371,15 @@ export function pond(clock, refl) {
  * `list` holds x, y, z and strength per lamp.
  */
 export function polish(list) {
-  const m = new T.MeshStandardNodeMaterial({ roughness: 0.5 })
+  const m = localLighting(new T.MeshStandardNodeMaterial({ roughness: 0.5 }))
   const lampsNear = N.uniformArray(list, 'vec4')
   const w = N.positionWorld
   // Grain runs along the plank. `uv` is in metres.
   const g = N.uv()
-  const fine = N.smoothstep(24, 5, N.positionView.length())
-  const grain = N.mx_noise_float(N.vec2(g.x.mul(0.9), g.y.mul(26))).mul(fine)
-  const broad = N.mx_noise_float(N.vec2(g.x.mul(0.35), g.y.mul(3.4)))
+  const fine = N.smoothstep(5, 24, N.positionView.length()).oneMinus()
+  const grain = grain2D(N.vec2(g.x.mul(0.9), g.y.mul(26))).mul(fine)
+  const broad = grain2D(N.vec2(g.x.mul(0.35), g.y.mul(3.4)))
+  m.roughnessNode = grain.mul(0.13).add(broad.mul(0.16)).add(0.47).clamp(0.28, 0.72)
   m.colorNode = N.vec4(
     N.attribute('color', 'vec3').mul(grain.mul(0.3).add(broad.mul(0.22)).add(0.9)),
     1,
@@ -376,24 +391,27 @@ export function polish(list) {
     const way = ray.xz.div(flat).toVar()
     const climb = ray.y.negate().max(0.02).div(flat).toVar()
     const sum = N.float(0).toVar()
-    N.Loop(list.length, ({ i }) => {
-      const lamp = lampsNear.element(i)
-      const d = lamp.xyz.sub(w).toVar()
-      const along = N.dot(d.xz, way).toVar()
-      const side = d.x.mul(way.y).sub(d.z.mul(way.x)).add(grain.mul(0.34))
-      const miss = d.y.sub(along.mul(climb))
-      const streak = N.exp(side.mul(side).mul(-7)).mul(N.exp(miss.mul(miss).mul(-0.55)))
-      sum.addAssign(streak.mul(N.step(0, along)).mul(lamp.w))
+    // Only the upper plank face catches reflections. Both Gaussian
+    // factors share one exponential and use the same ten lamp positions.
+    N.If(N.normalWorld.y.greaterThanEqual(0.9), () => {
+      N.Loop(list.length, ({ i }) => {
+        const lamp = lampsNear.element(i)
+        const d = lamp.xyz.sub(w).toVar()
+        const along = N.dot(d.xz, way).toVar()
+        const side = d.x.mul(way.y).sub(d.z.mul(way.x)).add(grain.mul(0.34))
+        const miss = d.y.sub(along.mul(climb))
+        const streak = N.exp(side.mul(side).mul(-7).sub(miss.mul(miss).mul(0.55)))
+        sum.addAssign(streak.mul(N.step(0, along)).mul(lamp.w))
+      })
     })
     // Low angles mirror more.
     const shine = N.float(1)
       .sub(climb.div(N.sqrt(climb.mul(climb).add(1))))
       .pow(2)
-    const top = N.step(0.9, N.normalWorld.y)
-    return N.vec3(1, 0.62, 0.27).mul(sum.min(1.1)).mul(shine.mul(0.8).add(0.02)).mul(top)
+    return N.vec3(1, 0.62, 0.27).mul(sum.min(1.1)).mul(shine.mul(0.8).add(0.02))
   })()
   m.emissiveNode = streaks.add(bounce)
-  return m
+  return detailSurface(m, 0.19, 1.4)
 }
 
 /** Far halls. Their own screens light the galleries, so nothing is lit twice. */
@@ -416,11 +434,11 @@ export function mist(night, tide) {
   const smoke = N.mx_noise_float(d.mul(N.vec3(4, 9, 4)))
     .mul(0.5)
     .add(0.5)
-  const level = N.smoothstep(0.8, 0, N.abs(h.add(0.06)))
-  const west = N.smoothstep(0.05, -0.82, d.x)
-    .mul(N.smoothstep(0.65, -0.05, h))
+  const level = N.smoothstep(0, 0.8, N.abs(h.add(0.06))).oneMinus()
+  const west = N.smoothstep(-0.82, 0.05, d.x).oneMinus()
+    .mul(N.smoothstep(-0.05, 0.65, h).oneMinus())
     .mul(N.reference('value', 'float', tide))
-  const horizonBand = N.smoothstep(0.24, -0.04, N.abs(h.sub(0.04)))
+  const horizonBand = N.smoothstep(-0.04, 0.24, N.abs(h.sub(0.04))).oneMinus()
   const day = N.color(0x030205)
     .add(N.color(0x3a1c0c).mul(level).mul(smoke).mul(0.1))
     .add(N.color(0x0c6378).mul(west).mul(horizonBand.mul(1.25).add(0.35)).mul(smoke.mul(0.38).add(0.65)))

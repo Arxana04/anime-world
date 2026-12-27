@@ -117,8 +117,16 @@ const parts = {
     await ready(p)
     // A rail holds a runner. A jump clears it, and the thread catches the fall.
     await pose(p, 12, 19, Math.PI)
-    await hold(p, ['ShiftLeft', 'KeyW'], 1200)
+    // Reaching the rail depends on simulation time, which pauses during
+    // cold shader compiles. Verify the runner actually reaches the edge.
+    await p.keyboard.down('ShiftLeft')
+    await p.keyboard.down('KeyW')
+    await p.waitForFunction(() => window.castleStats().z > 22.5)
+    await p.waitForTimeout(350)
+    await p.keyboard.up('KeyW')
+    await p.keyboard.up('ShiftLeft')
     const held = await stats(p)
+    assert.ok(held.z <= 23 && !held.aloft)
     assert.equal(held.y, 8, 'the rail holds')
     await p.keyboard.down('KeyW')
     await p.keyboard.press('Space', { delay: 60 })
@@ -150,6 +158,16 @@ const parts = {
     for (const s of stops) {
       await pose(p, s.x, s.z, s.yaw, 0.12)
       await p.waitForTimeout(900)
+      if (s.id === 'dye') {
+        await p.waitForFunction(() => window.castleStats().reflection > 0)
+        for (const enabled of [false, true]) {
+          await p.locator('#preferences-toggle').click()
+          await p.locator('#tab-graphics').click()
+          await p.locator('#pref-castleReflections').setChecked(enabled, { force: true })
+          await p.keyboard.press('Escape')
+          await p.waitForFunction((on) => (window.castleStats().reflection > 0) === on, enabled)
+        }
+      }
       await shot(p, 'stop-' + s.id)
     }
     await p.close()

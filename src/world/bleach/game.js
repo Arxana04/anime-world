@@ -1,3 +1,7 @@
+import './flight.css'
+import { landingSurfaces } from './maps/surfaces.js'
+import { fly, jumpGesture, takeOff, traverse } from './maps/flight.js'
+import { behindHill, visibleBeyondWall } from './maps/visibility.js'
 import * as T from 'three/webgpu'
 import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
@@ -5,7 +9,7 @@ import { device } from '../../render/device.ts'
 import { timeline } from '../../render/timeline.ts'
 import { captureMouse } from '../../entry/cursor.js'
 import { explorer } from '../../entry/explorer.js'
-import { explorationFov } from '../../entry/options.js'
+import { explorationFov, resolve } from '../../entry/options.js'
 import { stageParty } from '../../entry/party.js'
 import { onPreferences, preferences } from '../../entry/settings.js'
 import { dress, keyButton, sprinting, stick, touchControls } from '../../entry/touch.js'
@@ -24,10 +28,11 @@ import { chart, drawCity, half } from './maps/atlas.js'
 import { cityBlocks } from './maps/city.js'
 import { houses } from './maps/houses.js'
 import { landmarks } from './maps/landmarks.js'
-import { mountains, skyAndBarrier, terrain } from './maps/land.js'
+import { boundary, mountains, skyAndBarrier, terrain } from './maps/land.js'
 import { soulLand, soulMasonry } from './maps/nodes.js'
+import { gardenReflection } from './maps/pond.js'
 import { trees } from './maps/trees.js'
-import { blocked, clamp, edge, footing, ground, nearest, stops, topAt, wall } from './maps/plan.js'
+import { blocked, clamp, edge, footing, ground, hill, nearest, slide, stops, topAt, wall } from './maps/plan.js'
 import { souls } from './character/souls.js'
 import '../demon-slayer/valley.css'
 
@@ -51,6 +56,8 @@ export async function explore() {
   const particles = reactions(renderer, scene)
   const canvas = renderer.domElement
   renderer.shadowMap.enabled = true
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
   renderer.shadowMap.type = T.PCFShadowMap
   function resize() {
     renderer.setPixelRatio((min(devicePixelRatio, 1.7) * preferences.renderScale) / 100)
@@ -68,13 +75,13 @@ export async function explore() {
   })
   listenRealm('resize', resize)
   scene.background = new T.Color(0xc5dcf0)
-  scene.fog = new T.Fog(0xd5e3ef, 940, 3200)
+  scene.fog = new T.FogExp2(0xd5e3ef, 0.00036)
 
   // Warm afternoon Soul Society sunlight paired with cool sky bounce.
   const sunDir = new T.Vector3(-0.46, 0.72, 0.52).normalize()
   const sun = new T.DirectionalLight(0xfff4e2, 2.05)
   const shadowHalf = 135
-  const shadowStep = (2 * shadowHalf) / 2048
+  const shadowSpan = 2 * shadowHalf
   sun.position.copy(sunDir).multiplyScalar(320)
   sun.castShadow = true
   sun.shadow.bias = -0.0005
@@ -87,6 +94,7 @@ export async function explore() {
     near: 10,
     far: 920,
   })
+  sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(2048, 2048)
   scene.add(sun, sun.target)
   scene.add(new T.HemisphereLight(0xcbe2f8, 0x766e60, 0.95))
@@ -100,17 +108,46 @@ export async function explore() {
   // Procedural Soul Society shaders & pure-3D world geometry.
   const clock = { value: 0 },
     night = { value: 0 }
-  const masonryMat = soulMasonry(clock, night)
+  const masonryMat = soulMasonry(clock, night, sunDir)
   const landMat = soulLand()
   onRealmExit(releaseNodes)
   const { sky } = skyAndBarrier(scene, clock, sunDir)
   mountains(scene)
+  const updateBoundary = boundary(scene)
   const gate = realmGate(scene, portal)
-  terrain(scene, landMat)
-  landmarks(scene, masonryMat, clock)
-  cityBlocks(scene, masonryMat)
-  houses(scene, masonryMat)
+  const land = terrain(scene, landMat)
+  const reflection = gardenReflection()
+  onRealmExit(reflection.dispose)
+  onPreferences((q) => reflection.configure(resolve(q), q.quality !== 'low' && q.bleachReflections))
+  const { pond, mesh } = landmarks(scene, masonryMat, clock, reflection)
+  const city = cityBlocks(scene, masonryMat)
+  const outskirts = houses(scene, masonryMat).children.map((mesh) => {
+    mesh.geometry.computeBoundingBox()
+    const box = mesh.geometry.boundingBox
+    const center = box.getCenter(new T.Vector3())
+    const radius = Math.hypot(box.max.x - center.x, box.max.z - center.z)
+    return { mesh, center, radius, top: box.max.y }
+  })
+  const surface = landingSurfaces([...mesh.children, ...city.children, ...outskirts.map((o) => o.mesh)])
   const grove = trees(scene, clock)
+  // Only the main lens uses hill occlusion. Layer 1 still sees the garden
+  // reflection, and layer 2 keeps hidden casters in the key shadow map.
+  // The moving traveler has a separate silhouette pass. Keep it out of
+  // cached daylight depth so it cannot leave a shadow behind.
+  sun.shadow.camera.layers.set(2)
+  const cells = [
+    ...mesh.children, ...city.children, ...land.children,
+    ...outskirts.map((cell) => cell.mesh),
+    ...grove.trees,
+  ].map((object) => {
+    const bounds = object.isInstancedMesh ? object : object.geometry
+    if (!bounds.boundingBox) bounds.computeBoundingBox()
+    return { object, box: bounds.boundingBox }
+  })
+  const frustum = new T.Frustum()
+  const clip = new T.Matrix4()
+  for (const obj of [sky, ...mesh.children, ...grove.meshes, ...scene.children.filter((o) => o.isLight)])
+    obj.layers.enable(1)
 
   const ui = document.createElement('section')
   ui.id = 'valley'
@@ -118,7 +155,7 @@ export async function explore() {
   ui.innerHTML = `<header><small>REALM 05  /  BLEACH</small><strong></strong></header>
  <div id="notice" role="status"></div>
  <nav><button id="route" aria-expanded="false">Map · M</button><a href="?">Exit to title</a></nav>
- <div id="ridge-atlas" hidden></div>
+ <aside id="ridge-atlas" role="dialog" aria-modal="true" aria-label="Soul Society map" hidden></aside>
  <footer></footer>
  <button id="valley-jump" data-key="Space">Jump</button>`
   document.getElementById('hud').style.display = 'none'
@@ -135,14 +172,27 @@ export async function explore() {
     velocity = 0,
     lift = 0,
     distance = 5,
-    speaking = 0
+    noticeTime = 0
   const keys = new Set(),
     body = {}
-  let tap = false
+  const jump = jumpGesture()
+  let tap = false, toggle = false, flight = null, perch = null
+  function clearInput() {
+    keys.clear()
+    tap = toggle = false
+    jump.reset()
+  }
+  function hintFlight(message) {
+    notice.textContent = message
+    notice.classList.toggle('shown', !!message)
+    noticeTime = message ? 3 : 0
+  }
   const folk = bystanders({ puff: (at) => impact(scene, at, 'earth') })
   const town = souls(scene, folk)
+  onRealmExit(town.dispose)
+  let greeted = null
 
-  const paint = ink(renderer, camera)
+  const paint = ink(renderer, camera, 'bleach')
   const traveler = new T.Group()
   scene.add(traveler)
   const squad = company(traveler),
@@ -175,11 +225,12 @@ export async function explore() {
     close: () => menu(false),
   })
   function menu(open) {
-    keys.clear()
+    clearInput()
     const wasOpen = !panel.hidden
     panel.hidden = !open
     for (const child of ui.children) if (child !== panel) child.inert = open
     if (open) {
+      gate.update({ x, y: body.y, z }, 0, false)
       notice.classList.remove('shown')
       showAtlas(x, z, yaw, previous)
     } else if (wasOpen) document.activeElement?.blur()
@@ -201,6 +252,9 @@ export async function explore() {
     x = a
     z = b
     yaw = angle
+    clearInput()
+    flight = perch = null
+    hintFlight('')
     velocity = lift = 0
     Object.assign(body, {
       yaw: yaw + PI,
@@ -213,6 +267,7 @@ export async function explore() {
     })
   }
   function travel(id, arrival = false) {
+    gate.reset()
     if (arrival) place(landing.x, landing.z, landing.yaw)
     else {
       const url = new URL(location.href)
@@ -226,13 +281,12 @@ export async function explore() {
       url.searchParams.set('stop', key)
       history.replaceState(null, '', url)
     }
-    tilt = 0.08
+    const landmark = ['centre', 'senzaikyu', 'senkaimon'].includes(id)
+    tilt = !arrival && landmark ? -0.24 : 0.08
   }
   travel(new URL(location.href).searchParams.get('stop'), arriving(portal.id))
-  gate.reset()
 
   route.onclick = () => menu(panel.hidden)
-  const walkable = (u, v) => !blocked(u, v) && ground(u, v) - footing(x, z) < 0.5 && v < edge
   listenRealm('keydown', (e) => {
     if (activatesControl(e) || document.querySelector('dialog[open]')) return
     if (!panel.hidden) {
@@ -257,12 +311,15 @@ export async function explore() {
         e.preventDefault()
         return menu(true)
       }
-      if (e.code === 'Space') tap = true
+      if (e.code === 'Space') {
+        if (jump.press(performance.now())) toggle = true
+        else tap = true
+      }
     }
     keys.add(e.code)
   })
   listenRealm('keyup', (e) => keys.delete(e.code))
-  listenRealm('blur', () => keys.clear())
+  listenRealm('blur', clearInput)
   function look(dx, dy) {
     if (!panel.hidden) return
     yaw -= (dx * 0.004 * preferences.sensitivity) / 100
@@ -297,7 +354,7 @@ export async function explore() {
     t += dt
     clock.value = t
     folk.begin(dt, { x, y: body.y, z })
-    if (document.querySelector('dialog[open]')) keys.clear()
+    if (document.querySelector('dialog[open]')) clearInput()
     if (!firstPerson() && tilt < -0.24) tilt = min(-0.24, tilt + dt * 4)
     const moving =
       ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => keys.has(k)) || !!stick.x || !!stick.y
@@ -310,30 +367,64 @@ export async function explore() {
     const a = x,
       b = z
     body.sprint = damp(body.sprint, run && (forward || right) ? 1 : 0, 12, dt)
-    const pace = 4.35 + 4.65 * body.sprint
+    if (toggle && !swing.held) {
+      if (flight) {
+        flight.landing = !flight.landing
+        hintFlight(flight.landing ? 'Landing · Steer to open ground' : 'Hovering')
+      } else {
+        flight = takeOff(x, z, (perch ?? footing(x, z)) + lift, perch !== null, surface)
+        if (flight) perch = null
+        hintFlight(flight ? 'Sky walk · Hold Jump to rise · Double-tap to land' : 'Find open sky')
+      }
+    }
+    toggle = false
+    const pace = flight ? 15 + 17 * body.sprint : 4.35 + 4.65 * body.sprint
     const step = (pace * dt) / max(1, hypot(forward, right))
     const dx = (right * cz - forward * sx) * step + swing.x,
       dz = (-forward * cz - right * sx) * step + swing.z
-    const from = footing(x, z)
-    const up = hypot(dx, dz) ? clamp(footing(x + dx, z + dz) - from, -0.4, 0.4) : 0
-    const k = up ? hypot(dx, dz) / hypot(hypot(dx, dz), up) : 1
-    const stuck = !walkable(x, z)
-    if (dx && (stuck || walkable(x + dx * k, z))) x += dx * k
-    if (dz && (stuck || walkable(x, z + dz * k))) z += dz * k
-    // Jump: only on Jump, and it lands on whatever is below.
-    if (tap && !swing.held && !lift) velocity = 7.2
+    if (flight) {
+      const rise = Number(keys.has('Space')) - Number(keys.has('KeyC'))
+      const next = fly(flight, x, z, dx, dz, rise, dt, surface)
+      x = next.x
+      z = next.z
+      velocity = 0
+      lift = flight.y - footing(x, z)
+      if (next.landed) {
+        perch = next.raised
+        lift = 0
+        flight = null
+        hintFlight('')
+        jump.reset()
+      }
+    } else {
+      if (perch !== null) {
+        const next = traverse(surface, x, z, perch, dx, dz)
+        x = next.x
+        z = next.z
+        perch = next.y
+      } else {
+        const from = footing(x, z)
+        const up = hypot(dx, dz) ? clamp(footing(x + dx, z + dz) - from, -0.4, 0.4) : 0
+        const k = up ? hypot(dx, dz) / hypot(hypot(dx, dz), up) : 1
+        if (dx || dz) [x, z] = slide(x, z, dx * k, dz * k)
+      }
+      if (tap && !swing.held && !lift) velocity = 7.2
+      velocity -= 18 * dt
+      lift = max(0, lift + velocity * dt)
+      if (!lift) velocity = 0
+    }
     tap = false
-    velocity -= 18 * dt
-    lift = max(0, lift + velocity * dt)
-    if (!lift) velocity = 0
-    const base = footing(x, z)
+    const base = perch ?? footing(x, z)
     const y = base + lift
     const len = hypot(x - a, z - b)
     if (len > 0.00001 && !swing.held) body.yaw = atan2(x - a, z - b)
     body.gait = damp(body.gait ?? 0, len > 0.00001 ? 1 : 0, 19, dt)
     body.stride = (body.stride ?? 0) + hypot(len, 0) * (3.32 - 1.26 * body.sprint)
     if (swing.held) body.yaw = swing.yaw
-    speaking = clamp(speaking + dt * -3.5)
+    if (noticeTime > 0) {
+      noticeTime -= dt
+      if (noticeTime <= 0) hintFlight('')
+    }
     const cut = body.reset
     pose(
       Object.assign(body, {
@@ -351,7 +442,7 @@ export async function explore() {
     body.reset = false
 
     // Camera: a boom that glides smoothly along walls and never vibrates across doorways/floors.
-    const reach = distance
+    const reach = distance * (flight ? 1.35 : 1)
     camY = firstPaint || cut || camY === undefined ? y + 1.32 : damp(camY, y + 1.32, 14, dt)
     target.set(x, camY, z)
     let boom = reach * cos(tilt),
@@ -363,7 +454,7 @@ export async function explore() {
     boom = glideBoom(arm, x, z, sx, cz, boom, lensRadius(camera), obstacle, dt, firstPaint || cut)
     for (let s = 0.32; s <= boom + 0.1; s += 0.2) {
       const d = min(boom, s)
-      incline = max(incline, (max(ground(x + sx * d, z + cz * d), 0) + 0.45 - target.y) / d)
+      incline = max(incline, (max(footing(x + sx * d, z + cz * d), 0) + 0.45 - target.y) / d)
       boom = min(boom, max(1.65, reach / hypot(1, incline)))
     }
     lastBoom = boom = settleBoom(lastBoom, boom, dt, firstPaint || cut)
@@ -375,25 +466,38 @@ export async function explore() {
     camera.position.set(x + sx * boom, target.y + shoulderLift(aim, incline), z + cz * boom)
     camera.lookAt(target)
     strikes.lens(camera)
-    if (!speaking)
-      sight.apply(
-        camera,
-        { x, y: y + 1.56, z, yaw, pitch: -tilt },
-        traveler,
-        dt,
-        !!strikes.casting,
-        cut,
-      )
+    sight.apply(
+      camera,
+      { x, y: y + 1.56, z, yaw, pitch: -tilt },
+      traveler,
+      dt,
+      !!strikes.casting,
+      cut,
+    )
     camera.updateMatrixWorld()
 
+    gate.update({ x, y, z }, dt, panel.hidden && !lift)
     town.update(t, dt, body)
+    if (!town.near) greeted = null
+    else if (!flight && !lift && noticeTime <= 0 && greeted !== town.near.id) {
+      hintFlight(town.near.message)
+      greeted = town.near.id
+    }
     grove.step(t)
     sky.position.set(x, 0, z)
-    const indoors = footing(x, z) > ground(x, z) + 0.05
+    const margin = edge - hypot(x, z)
+    updateBoundary(margin)
+    if (margin < 10 && noticeTime <= 0) hintFlight('Realm boundary · Turn back toward Seireitei')
+    const indoors = !flight && perch === null && hypot(x, z) > wall.r && base > ground(x, z) + 0.05
     hearth.intensity = damp(hearth.intensity, indoors ? 18 + Math.sin(t * 7.2) * 1.6 : 0, 8, dt)
     if (hearth.intensity > 0.05) hearth.position.set(x, y + 2.1, z)
+    // Move a static shadow window in whole texel groups, with ample
+    // overlap around the traveler. The moving silhouette stays at full rate.
+    const shadowStep = Math.min(16, 256 * shadowSpan / sun.shadow.mapSize.x)
     const snapX = Math.round(x / shadowStep) * shadowStep
     const snapZ = Math.round(z / shadowStep) * shadowStep
+    if (snapX !== sun.target.position.x || snapZ !== sun.target.position.z || cut)
+      renderer.shadowMap.needsUpdate = true
     sun.target.position.set(snapX, 0, snapZ)
     sun.position.set(
       snapX + sunDir.x * 320,
@@ -401,32 +505,49 @@ export async function explore() {
       snapZ + sunDir.z * 320,
     )
     const near = nearest(x, z)
-    const name = hypot(near.x - x, near.z - z) < 130 ? near.name : 'Soul Society'
+    const name = hypot(x, z) <= hill.r || hypot(near.x - x, near.z - z) < 130 ? near.name : 'Soul Society'
     if (title.textContent !== name) title.textContent = name
     explore.update({ x, z, yaw, facing: body.yaw - PI, visible: true, radius: 90 })
-    const hint = 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map'
+    const hint = flight ? 'Space  Rise   C  Descend   Shift  Boost   Double Jump  Land' : 'WASD  Move   Shift  Run   Space  Jump   V  View   M  Map'
     const foot = get('footer')
     if (foot.textContent !== hint) foot.textContent = hint
     particles.step(dt, { x, y, z }, hypot(x, z) < wall.r ? 'stone' : 'grass', lift > 0, {
       beat: body.stride / PI - 0.5,
-      indoors: false,
+      indoors,
     })
     frames.screen.submit(
       scene,
       camera,
       () => {
+        for (const cell of outskirts)
+          cell.mesh.visible = visibleBeyondWall(camera.position, cell.center, cell.radius, cell.top)
+        camera.updateWorldMatrix(true, false)
+        clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+        frustum.setFromProjectionMatrix(clip, camera.coordinateSystem)
+        // Three tests a bounding sphere by default. The long, low city
+        // batches have much tighter boxes, particularly from above.
+        const refresh = renderer.shadowMap.needsUpdate || sun.shadow.needsUpdate
+        if (refresh) sun.updateMatrixWorld()
+        if (refresh) {
+          sun.target.updateMatrixWorld()
+          sun.shadow.updateMatrices(sun)
+        }
+        const shadowView = sun.shadow.getFrustum()
+        for (const { object, box } of cells) {
+          if (frustum.intersectsBox(box) && !behindHill(camera.position, box)) object.layers.enable(0)
+          else object.layers.disable(0)
+          if (refresh && object.castShadow) {
+            if (shadowView.intersectsBox(box)) object.layers.enable(2)
+            else object.layers.disable(2)
+          }
+        }
+        reflection.draw(renderer, scene, camera, pond, sun, t)
         particles.draw()
         paint(
           scene,
           0,
           0,
-          () => {
-            renderer.render(scene, camera)
-            if (firstPaint) {
-              firstPaint = false
-              void renderer.compileAsync(scene, camera)
-            }
-          },
+          () => renderer.render(scene, camera),
           { object: traveler, anchor: body },
         )
       },
@@ -439,7 +560,11 @@ export async function explore() {
     () => !!document.querySelector('dialog[open]') || !panel.hidden,
   )
   const clearStage = await stageParty(scene)
+  // Prime already renders the visible materials into the real HDR target.
+  // Let that submission finish before enabling play and starting the clock.
   frames.prime()
+  firstPaint = false
+  await renderer.backend.device?.queue.onSubmittedWorkDone()
   clearStage()
   document.getElementById('launch').remove()
   frames.start()
@@ -447,11 +572,17 @@ export async function explore() {
     onRealmExit(() => {
       delete window.bleachPose
       delete window.bleachScene
+      delete window.bleachSurface
       delete window.bleachStats
     })
     window.bleachScene = scene
-    window.bleachPose = (a, b, angle, pitch = 0.1, dist = 5) => {
+    window.bleachSurface = surface
+    window.bleachPose = (a, b, angle, pitch = 0.1, dist = 5, altitude = null) => {
       place(a, b, angle)
+      if (altitude !== null) {
+        flight = { y: altitude, vy: 0, landing: false }
+        lift = altitude - footing(x, z)
+      }
       tilt = pitch
       distance = dist
     }
@@ -462,7 +593,11 @@ export async function explore() {
       yaw,
       tilt,
       lift,
+      flying: !!flight,
+      perch,
+      landing: !!flight?.landing,
       reach: abs(edge),
+      reflection: reflection.strength.value,
       draws: renderer.info.render.drawCalls,
       triangles: renderer.info.render.triangles,
       ...renderer.info.memory,

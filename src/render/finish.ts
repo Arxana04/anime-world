@@ -44,19 +44,20 @@ export type Quality = {
 type Draw = (target: RenderTarget) => void
 type ShadowPolicy = { autoUpdate?: boolean; needsUpdate?: boolean }
 
-function toneMapping() {
+function toneMapping(filmic: boolean) {
   const test = new URLSearchParams(location.search).get('tone')
   if (test === 'agx') return AgXToneMapping
-  if (test === 'aces') return ACESFilmicToneMapping
+  if (test === 'aces' || (filmic && test !== 'neutral')) return ACESFilmicToneMapping
   return NeutralToneMapping
 }
 
-export function finish(renderer: WebGPURenderer, valley = false) {
+export function finish(renderer: WebGPURenderer, valley = false, style = '') {
   const report = profile(renderer)
   const size = new Vector2()
   const cube = gradeCube()
   const shadow = travelerShadow(renderer)
-  const tone = toneMapping()
+  const tone = toneMapping(!!style)
+  const calibration = style === 'bleach' ? 0.84 : style === 'castle' ? 1.12 : 1
   const policy = renderer.shadowMap as ShadowPolicy
   const previous = new Matrix4()
   const inverse = new Matrix4()
@@ -116,6 +117,10 @@ export function finish(renderer: WebGPURenderer, valley = false) {
       target = new RenderTarget(1, 1, {
         type: HalfFloatType,
         samples: q.samples >= 4 ? 4 : 0,
+        // Both maps clear and redraw once, with no transmission copy.
+        // Keep resolved HDR and all depth samples for the lens. The four
+        // transient colour samples can stay in tile memory after resolve.
+        storeMultisampledColorBuffer: style !== 'castle' && style !== 'bleach',
         depthTexture: new DepthTexture(1, 1),
       })
       target.texture.name = 'Realm · linear HDR'
@@ -127,7 +132,7 @@ export function finish(renderer: WebGPURenderer, valley = false) {
 
   function updateLens(q: Quality, depth: DepthTexture | null) {
     lightMap = depth
-    effects = optics(target, cube.texture, tone, valley, q, depth, shadow)
+    effects = optics(target, cube.texture, tone, valley, q, depth, shadow, style)
     pipeline = new RenderPipeline(renderer, effects.node)
     // The lens has already encoded the display signal for spatial AA.
     pipeline.outputColorTransform = false
@@ -136,7 +141,7 @@ export function finish(renderer: WebGPURenderer, valley = false) {
   function setUniforms(q: Quality) {
     effects.grain.value = Number(q.grain && !q.steady)
     effects.corners.value = Number(q.vignette)
-    effects.exposure.value = q.exposure
+    effects.exposure.value = q.exposure * (tone === ACESFilmicToneMapping ? calibration : 1)
     effects.sharpen.value = q.sharpen
     effects.focus.value = q.focus ?? 4.8
     if (effects.halo) effects.halo.strength.value = q.bloom * 0.23
@@ -219,8 +224,8 @@ export function finish(renderer: WebGPURenderer, valley = false) {
     if (light) {
       e.sun.value.copy(light.position).sub(light.target.position).normalize()
       e.warm.value.copy(light.color).multiplyScalar(1.05)
+      if (e.key) e.key.matrix.value.copy(light.shadow.matrix)
       if (e.shafts) {
-        e.shafts.matrix.value.copy(light.shadow.matrix)
         e.shafts.energy.value = scene.userData.sunless ? 0 : light.intensity / 3.45
       }
     }

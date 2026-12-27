@@ -28,6 +28,17 @@ export const gates = [
 // Sōkyoku Hill is a rocky mesa at the centre. Senzaikyū, the white prison
 // tower, stands on the rise to its west, joined by a bridge.
 export const hill = { x: 0, z: 0, r: 58, top: 40 }
+// The street-level flare and projecting rock ledges enclose the mesa.
+const hillFoot = hill.r + 4.2
+export const courtY = hill.top + 0.55
+export const stand = {
+  x: 43 * Math.SQRT1_2, z: -43 * Math.SQRT1_2, yaw: -PI / 4,
+  w: 22, d: 14, batter: 0.9, post: 6.2,
+}
+export const bollards = Array.from({ length: 36 }, (_, i) => {
+  const a = i * PI / 18
+  return { x: cos(a) * (hill.r - 2.6), z: sin(a) * (hill.r - 2.6) }
+})
 export const prison = { x: -104, z: 0, r: 13, base: 16, top: 104 }
 export const bridge = { x0: -58, x1: -91, z: 0, half: 4.5, y0: 40, y1: 16 }
 
@@ -108,8 +119,104 @@ export function ground(x, z) {
   return y
 }
 
+// Beyond the playable ring the ground rises into the mountain mesh.
+export function foothill(x, z) {
+  const r = hypot(x, z)
+  if (r <= edge + 8) return 0
+  const f = min(1, (r - edge - 8) / 130)
+  return f * f * (9 + sin(x * 0.014) * 5 + cos(z * 0.012) * 4 + sin((x + z) * 0.008) * 4)
+}
+export function mountainHeight(a, t) {
+  const peak = (sin(a * 5 + 0.7) * 0.35 + cos(a * 11 - 0.4) * 0.3 +
+    sin(a * 19 + 1.9) * 0.2 + cos(a * 29) * 0.12 + 0.95) *
+    (1 - 0.55 * Math.pow(max(0, -sin(a)), 6))
+  return Math.pow(sin(t * PI), 0.75) * (62 + peak * 115) - 6
+}
+
+// Interpolate the exact angular triangles used by the distant mountain ring.
+export function backdrop(x, z) {
+  let height = foothill(x, z)
+  const angle = PI / 64
+  const i = Math.floor(atan2(z, x) / angle)
+  const a = i * angle, b = a + angle
+  const u = (x * sin(b) - z * cos(b)) / sin(angle)
+  const v = (z * cos(a) - x * sin(a)) / sin(angle)
+  const step = (2150 - 1140) / 8
+  const j = Math.floor((u + v - 1140) / step)
+  if (j < 0 || j >= 8) return height
+  const r = 1140 + j * step
+  const t = (u + v - r) / step
+  const low = mountainHeight(a, j / 8), high = mountainHeight(b, (j + 1) / 8)
+  if (v / r <= 1 - t)
+    height = max(height, low * (1 - t - v / r) + mountainHeight(a, (j + 1) / 8) * t + mountainHeight(b, j / 8) * v / r)
+  else
+    height = max(height, high * (t - u / (r + step)) + mountainHeight(b, j / 8) * (1 - t) +
+      mountainHeight(a, (j + 1) / 8) * u / (r + step))
+  return height
+}
+
 /** Solid boxes: compound walls, halls and the stone of the city wall. */
 export const solids = []
+export const compoundFoot = 2.35
+const barriers = []
+for (const { x, z } of bollards) barrier(x, z, 0, 0, 0, 0.72, 0.72, courtY + 1.55)
+barrier(stand.x, stand.z, stand.yaw, 0, 0, stand.w + 2 * stand.batter,
+  stand.d + 2 * stand.batter, courtY + 3.18)
+for (const side of [-1, 1]) {
+  barrier(stand.x, stand.z, stand.yaw, side * stand.post, 0, 3.6, 3.6, courtY + 45)
+  barrier(stand.x, stand.z, stand.yaw, side * 10.2, -2.6, 1.6, 0.3, courtY + 14.9)
+  barrier(stand.x, stand.z, stand.yaw, side * 8.6, 3.2, 2.4, 2.4, courtY + 4.5)
+}
+// Reserve the crossbeam span for the camera and flight above the raised plinth.
+barrier(stand.x, stand.z, stand.yaw, 0, 0, 19.2, 2.6, courtY + 40.8)
+export const approach = { start: 72, end: 43.2, width: 10.2, steps: 120 }
+const courtHeight = senkaimon.top + 0.225
+const drumRadius = senkaimon.r * 1.15
+const terraceRadius = prison.r + 22
+
+// Access to the raised court is through its south stair, between the two parapets.
+function towerFloor(x, z, pad) {
+  const u = abs(x - senkaimon.x), v = z - senkaimon.z
+  if (u > drumRadius + pad || abs(v) > approach.start + pad) return 0
+  const r = hypot(u, v)
+  if (r < senkaimon.r - 2 - pad) return courtHeight
+  const { start, end, width } = approach
+  if (v > 0 && v <= start + pad && u < width / 2 - pad)
+    return courtHeight * clamp((start - v) / (start - end), 0, 1)
+  if (r < drumRadius + pad || (v > 0 && v < start + pad && u < width / 2 + 0.6 + pad)) return null
+  return 0
+}
+
+for (const side of [-1, 1]) {
+  const { x, z, gate, top, high } = senkaimon
+  barrier(x, z, 0, side * gate / 2, 14, 10, 10, top + high)
+  barrier(x, z, 0, side * (gate / 2 - 4.8), 14, 5.2, 0.7, top + high - 4.8)
+  barrier(x, z, 0, side * (gate / 2 + 10), 6, 3, 3, top + 6)
+  barrier(x, z, 0, side * (gate / 2 - 5.5), 20, 2.8, 2.8, top + 3)
+}
+for (const i of [4, 9]) {
+  const t = (i + 0.5) / 14
+  barrier(bridge.x0 + (bridge.x1 - bridge.x0) * t, bridge.z, 0, 0, 0, 3.6, bridge.half * 2 + 0.8,
+    bridge.y0 + (bridge.y1 - bridge.y0) * t)
+}
+for (const g of gates)
+  for (let radius = 92; radius <= 414; radius += 34)
+    for (const side of [-1, 1])
+      barrier(radius * cos(g.a), radius * sin(g.a), PI / 2 - g.a, side * 11.4, 0, 1.5, 1.5, 3.4)
+
+function barrier(cx, cz, yaw, u, v, w, d, h, turn = 0) {
+  const x = cx + u * cos(yaw) + v * sin(yaw)
+  const z = cz - u * sin(yaw) + v * cos(yaw)
+  barriers.push({ x, z, yaw: yaw + turn, w, d, h })
+}
+
+// Door leaves rotate about the jamb, not their centre.
+function openLeaf(x, z, yaw, side, pivot, offset, length, depth, angle, height) {
+  const u = side * (pivot - length / 2 * cos(angle))
+  const v = offset - length / 2 * sin(angle)
+  barrier(x, z, yaw, u, v, length, depth, height, -side * angle)
+}
+
 const box = (id, x0, x1, z0, z1, top) => solids.push({ id, x0, x1, z0, z1, top })
 
 /**
@@ -121,7 +228,7 @@ function walled(id, cx, cz, w, d, gate, high = 3.4) {
     x1 = cx + w / 2,
     z0 = cz - d / 2,
     z1 = cz + d / 2,
-    t = wall.thick / 2,
+    t = compoundFoot / 2,
     g = wall.gap / 2
   // A run along x at height z, or along z at x, with a gap if this side has one.
   const run = (side, lo, hi, fixed, axis) => {
@@ -147,6 +254,17 @@ function walled(id, cx, cz, w, d, gate, high = 3.4) {
   run('s', x0, x1, z1, 'x')
   run('w', z0, z1, x0, 'z')
   run('e', z0, z1, x1, 'z')
+  for (const x of [x0, x1])
+    for (const z of [z0, z1]) barrier(x, z, 0, 0, 0, 3.8, 3.8, high)
+  const [gx, gz, yaw] = {
+    n: [cx, z0, PI], s: [cx, z1, 0], e: [x1, cz, PI / 2], w: [x0, cz, -PI / 2],
+  }[gate]
+  const half = g - 0.3
+  for (const side of [-1, 1]) {
+    barrier(gx, gz, yaw, side * (half + 0.4), 0, 4.3, 5.1, high)
+    openLeaf(gx, gz, yaw, side, half - 0.65, -0.3, 4.2, 0.26, 1.18, 4.85)
+    barrier(gx, gz, yaw, side * (half + 2.4), 3.4, 1.4, 1.4, 3)
+  }
 }
 
 for (const b of barracks) {
@@ -162,7 +280,9 @@ for (const b of barracks) {
 }
 for (const c of compounds) {
   walled(c.id, c.x, c.z, c.w, c.d, c.gate)
-  box(c.id + ':hall', c.x - 14, c.x + 14, c.z - 10, c.z + 10, 12)
+  // Half-extents of each rotated hall including the battered stone foundation.
+  const [u, v] = { central46: [10.9, 13.9], kuchiki: [10.25, 14.25], academy: [14.25, 10.25] }[c.id]
+  box(c.id + ':hall', c.x - u, c.x + u, c.z - v, c.z + v, 12)
 }
 
 // Each gate is an opening 24 metres wide, flanked by two towers of 10 metres.
@@ -171,8 +291,13 @@ for (const g of gates) {
   const vertical = abs(g.x) > abs(g.z)
   for (const s of [-1, 1]) {
     const o = gapHalf + 5
-    if (vertical) box('gate:' + g.id + s, g.x - 6, g.x + 6, g.z + s * o - 5, g.z + s * o + 5, 30)
-    else box('gate:' + g.id + s, g.x + s * o - 5, g.x + s * o + 5, g.z - 6, g.z + 6, 30)
+    const x = g.x + (vertical ? 0 : s * o)
+    const z = g.z + (vertical ? s * o : 0)
+    box('gate:' + g.id + s, x - 6.7, x + 6.7, z - 6.7, z + 6.7, 30)
+    const yaw = atan2(-cos(g.a), -sin(g.a))
+    openLeaf(g.x, g.z, yaw, s, gapHalf - 0.5, -1.6, 10.4, 0.55, 1.25, 19.3)
+    for (const v of [-9.8, 9.8])
+      barrier(g.x, g.z, yaw, s * (gapHalf + 1.8), v, 2.1, 2.1, 4.5)
   }
 }
 
@@ -268,6 +393,75 @@ export const cityResidences = []
   }
 }
 
+// The camera samples hundreds of points per frame. Index each building in
+// every cell its rotated footprint can touch, including four metres of pad.
+// Larger queries fall back to the full list and keep the same precise tests.
+function neighborhood(items) {
+  const cells = new Map()
+  const cell = (v) => Math.floor(v / 32)
+  const key = (i, j) => i * 128 + j
+  const empty = []
+  for (const item of items) {
+    const radius = hypot(item.w / 2 + 4, item.d / 2 + 4)
+    for (let i = cell(item.x - radius); i <= cell(item.x + radius); i++)
+      for (let j = cell(item.z - radius); j <= cell(item.z + radius); j++) {
+        const k = key(i, j)
+        if (!cells.has(k)) cells.set(k, [])
+        cells.get(k).push(item)
+      }
+  }
+  return (x, z, pad) => pad > 4 ? items : (cells.get(key(cell(x), cell(z))) ?? empty)
+}
+const housesNear = neighborhood(districtHouses)
+export const districtFences = []
+for (const district of districts) {
+  const inner = district.number <= 8
+  for (const u of [-43, 43])
+    for (const v of [-22, 22]) {
+      const x = district.x + u, z = district.z + v
+      districtFences.push({ x, z, inner, w: 0.25, d: 32, h: inner ? 1.65 : 1.05, yaw: 0 })
+    }
+}
+barriers.push(...districtFences)
+for (const house of districtHouses)
+  if (house.inner)
+    for (const side of [-1, 1])
+      barrier(house.x, house.z, house.yaw, side * (house.doorW / 2 + 0.85), house.d / 2 + 1.15, 0.24, 0.24, 3.48)
+
+export function gardenWall(w, d) {
+  return { z: -d / 2 - 1.2, w: w + 2.4, depth: 0.8, height: 2.66 }
+}
+for (const r of cityResidences) {
+  barrier(r.x, r.z, r.yaw, 0, 0, r.w + 1, r.d + 1, r.h)
+  barrier(r.x, r.z, r.yaw, r.w / 2 + 0.7, r.d / 2 + 1.8, 1.1, 1.1, 2.4)
+  barrier(r.x, r.z, r.yaw, 0, r.d / 2 + 0.55, r.w * 0.62, 1.2, 0.66)
+  const rear = gardenWall(r.w, r.d)
+  barrier(r.x, r.z, r.yaw, 0, rear.z, rear.w, rear.depth, rear.height)
+}
+const barriersNear = neighborhood(barriers)
+function barrierTop(x, z, pad) {
+  let top = 0
+  for (const item of barriersNear(x, z, pad)) {
+    const [u, v] = toLocal(x, z, item.x, item.z, item.yaw)
+    if (abs(u) < item.w / 2 + pad && abs(v) < item.d / 2 + pad) top = max(top, item.h)
+  }
+  return top
+}
+
+// Wall chords deviate from the circle by less than 4 cm.
+function touchesWall(x, z, pad) {
+  const radius = (wall.thick + 2.8) / 2 + pad
+  if (abs(hypot(x, z) - wall.r) > radius + 0.04) return false
+  for (const p of wallRing) {
+    const dx = p.x1 - p.x0,
+      dz = p.z1 - p.z0,
+      len2 = dx * dx + dz * dz,
+      t = clamp(((x - p.x0) * dx + (z - p.z0) * dz) / len2, 0, 1)
+    if (hypot(x - (p.x0 + dx * t), z - (p.z0 + dz * t)) < radius) return true
+  }
+  return false
+}
+
 /** Transform world point (x, z) into local box coordinates (lx, lz) for an entity rotated by yaw. */
 function toLocal(x, z, cx, cz, yaw) {
   const dx = x - cx
@@ -278,29 +472,77 @@ function toLocal(x, z, cx, cz, yaw) {
   return [dx * c - dz * s, dx * s + dz * c]
 }
 
+// The deck runs along local Z. Use the same polygon and segmented arch for
+// drawing and walking, including the two flat stone approaches.
+export const garden = { x: 154, z: 114, level: 0.22, bed: 0.08 }
+export const moonBridge = {
+  x: garden.x - 0.5, z: garden.z + 0.2, y: 0.28, yaw: 0.45,
+  span: 24.4, width: 2.8, archH: 2.35, segments: 24,
+}
+export const bankRadius = (a) => 11.5 + sin(a * 2 + 0.5) * 2.4 + cos(a * 3 - 0.8) * 1.4
+export const archRise = (t) => moonBridge.archH * sin(PI * t)
+
+export const gravelRadius = (a) => 16.5 + sin(a * 2 + 0.5) * 2.2 + cos(a * 3 - 0.8) * 1.2
+export const shoreRocks = []
+{
+  const { x: px, z: pz } = garden
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * PI * 2
+    // Bridge lies along yaw=0.45 rad from center (ends near PI/2 - 0.45 and -PI/2 - 0.45)
+    const d1 = Math.abs(Math.atan2(sin(a - 1.12), cos(a - 1.12)))
+    const d2 = Math.abs(Math.atan2(sin(a - (1.12 + PI)), cos(a - (1.12 + PI))))
+    if (d1 < 0.42 || d2 < 0.42) continue
+    const rad = bankRadius(a) + 0.3
+    const bx = px + cos(a) * rad * 1.15
+    const bz = pz + sin(a) * rad * 0.88
+    const sc = 0.72 + ((i * 7) % 5) * 0.18
+    shoreRocks.push({ i, bx, bz, sc })
+  }
+}
+
+function gardenFloor(x, z, pad, camera = false) {
+  const b = moonBridge
+  const [across, along] = toLocal(x, z, b.x, b.z, b.yaw)
+  if (abs(along) <= b.span / 2) {
+    const rail = abs(across) > b.width / 2 - 0.21 - pad
+    if (abs(across) <= b.width / 2 + pad) {
+      if (rail && !camera) return null
+      const segment = (along / b.span + 0.5) * b.segments
+      const i = Math.floor(segment)
+      const from = archRise(i / b.segments)
+      return b.y + (rail ? 1.12 : 0) + from + (archRise((i + 1) / b.segments) - from) * (segment - i)
+    }
+  } else if (abs(along) <= b.span / 2 + 1.4 && abs(across) < b.width / 2 + 0.25) {
+    return b.y
+  }
+  for (const { bx, bz, sc } of shoreRocks)
+    if (hypot((x - bx) / (1.25 * sc + pad), (z - bz) / (0.95 * sc + pad)) < 1) return camera ? sc * 0.9 : null
+  // The gravel continues under the water. Only the rails and rocks obstruct wading.
+  const u = (x - garden.x) / 1.16
+  const v = (z - garden.z) / 0.9
+  return hypot(u, v) < gravelRadius(atan2(v, u)) ? garden.bed : 0
+}
+
+const inGarden = (x, z) => abs(x - garden.x) < 24 && abs(z - garden.z) < 19
+
 /** True where a body of radius `pad` cannot stand. */
 export function blocked(x, z, pad = 0.34) {
   const d = hypot(x, z)
-  if (d < hill.r + pad) return true
+  if (inGarden(x, z) && gardenFloor(x, z, pad) === null) return true
+  // A solid rim separates the summit from the street. Flight can clear it.
+  if (d < hillFoot + pad) return d >= hill.r - pad || barrierTop(x, z, pad) > 0
   if (d > edge) return true
-  if (hypot(x - senkaimon.x, z - senkaimon.z) < senkaimon.r + pad) return true
-  if (hypot(x - prison.x, z - prison.z) < prison.r + pad) return true
+  if (towerFloor(x, z, pad) === null) return true
+  if (hypot(x - prison.x, z - prison.z) < terraceRadius + pad) return true
   for (const s of solids)
     if (s.top > 0.6 && x > s.x0 - pad && x < s.x1 + pad && z > s.z0 - pad && z < s.z1 + pad)
       return true
-  for (const p of wallRing) {
-    const dx = p.x1 - p.x0,
-      dz = p.z1 - p.z0,
-      len2 = dx * dx + dz * dz,
-      t = clamp(((x - p.x0) * dx + (z - p.z0) * dz) / len2, 0, 1)
-    if (hypot(x - (p.x0 + dx * t), z - (p.z0 + dz * t)) < wall.thick / 2 + pad) return true
-  }
+  if (touchesWall(x, z, pad)) return true
   // Rukongai courtyard wells are solid stone curbs.
   for (const wl of districtWells)
-    if (hypot(x - wl.x, z - wl.z) < wl.r + pad) return true
+    if (abs(x - wl.x) < wl.r + pad && hypot(x - wl.x, z - wl.z) < wl.r + pad) return true
   // Rukongai houses: SOLID perimeter walls with open front doorways into furnished interiors!
-  for (const hs of districtHouses) {
-    if (hypot(x - hs.x, z - hs.z) > max(hs.w, hs.d) * 0.62 + pad) continue
+  for (const hs of housesNear(x, z, pad)) {
     const [lx, lz] = toLocal(x, z, hs.x, hs.z, hs.yaw)
     const hw = hs.w / 2
     const hd = hs.d / 2
@@ -316,13 +558,19 @@ export function blocked(x, z, pad = 0.34) {
     // Interior irori hearth / low table obstacle slightly behind centre
     if (abs(lx) < 1.1 + pad && lz > -1.35 - pad && lz < 0.75 + pad) return true
   }
-  // Seireitei residential city blocks: solid building footprints so players never pass through walls.
-  for (const res of cityResidences) {
-    if (hypot(x - res.x, z - res.z) > max(res.w, res.d) * 0.62 + pad) continue
-    const [lx, lz] = toLocal(x, z, res.x, res.z, res.yaw)
-    if (abs(lx) < res.w / 2 + pad && abs(lz) < res.d / 2 + pad) return true
+  return barrierTop(x, z, pad) > 0
+}
+
+/** Keep each collision sample shorter than a fence even during a lunge. */
+export function slide(x, z, dx, dz) {
+  const steps = Math.ceil(max(abs(dx), abs(dz)) / 0.16)
+  for (let i = 0; i < steps; i++) {
+    const u = x + dx / steps, v = z + dz / steps
+    const limit = footing(x, z) + 0.5
+    if (dx && !blocked(u, z) && footing(u, z) < limit) x = u
+    if (dz && !blocked(x, v) && footing(x, v) < limit) z = v
   }
-  return false
+  return [x, z]
 }
 
 /** The compound wall, hall or stone a point stands in, if any. */
@@ -377,6 +625,7 @@ export const stops = [
 
 /** The stop nearest a point. */
 export function nearest(x, z) {
+  if (hypot(x, z) <= hill.r) return stops.find((s) => s.id === 'centre')
   let best = stops[0],
     bd = Infinity
   for (const s of stops) {
@@ -388,9 +637,11 @@ export function nearest(x, z) {
 
 /** The height a body stands on: terrain ground plus raised doma / tatami floors inside Rukongai houses. */
 export function footing(x, z) {
-  const base = ground(x, z)
-  for (const hs of districtHouses) {
-    if (hypot(x - hs.x, z - hs.z) > max(hs.w, hs.d) * 0.62) continue
+  if (hypot(x, z) <= hill.r) return courtY
+  if (inGarden(x, z)) return gardenFloor(x, z, 0) ?? 0
+  const base = towerFloor(x, z, 0) || ground(x, z)
+  if (hypot(x, z) < wall.r) return base
+  for (const hs of housesNear(x, z, 0)) {
     const [lx, lz] = toLocal(x, z, hs.x, hs.z, hs.yaw)
     const hw = hs.w / 2
     const hd = hs.d / 2
@@ -409,20 +660,18 @@ export function footing(x, z) {
 
 /** Height of the top of the wall or hall at a point, or null in the open. */
 export function topAt(x, z, pad = 0) {
-  let top = null
+  const radius = hypot(x, z)
+  if (radius < hillFoot + pad)
+    return max(radius <= hill.r + 0.55 + pad ? courtY : hill.top, barrierTop(x, z, pad))
+  if (hypot(x - prison.x, z - prison.z) < terraceRadius + pad) return prison.base
+  let top = inGarden(x, z) ? gardenFloor(x, z, pad, true) : towerFloor(x, z, pad) ?? courtHeight
+  for (const well of districtWells)
+    if (abs(x - well.x) < well.r + pad && hypot(x - well.x, z - well.z) < well.r + pad) return 3.5
   for (const s of solids)
     if (x > s.x0 - pad && x < s.x1 + pad && z > s.z0 - pad && z < s.z1 + pad && s.top > 0.6)
       top = top === null ? s.top : max(top, s.top)
-  for (const p of wallRing) {
-    const dx = p.x1 - p.x0,
-      dz = p.z1 - p.z0,
-      len2 = dx * dx + dz * dz,
-      t = clamp(((x - p.x0) * dx + (z - p.z0) * dz) / len2, 0, 1)
-    if (hypot(x - (p.x0 + dx * t), z - (p.z0 + dz * t)) < wall.thick / 2 + pad)
-      top = top === null ? wall.high : max(top, wall.high)
-  }
-  for (const hs of districtHouses) {
-    if (hypot(x - hs.x, z - hs.z) > max(hs.w, hs.d) * 0.62 + pad) continue
+  if (touchesWall(x, z, pad)) top = max(top ?? 0, wall.high)
+  for (const hs of housesNear(x, z, pad)) {
     const [lx, lz] = toLocal(x, z, hs.x, hs.z, hs.yaw)
     const hw = hs.w / 2
     const hd = hs.d / 2
@@ -434,11 +683,59 @@ export function topAt(x, z, pad = 0) {
       if (onBack || onSide || onFront) top = top === null ? hs.h : max(top, hs.h)
     }
   }
-  for (const res of cityResidences) {
-    if (hypot(x - res.x, z - res.z) > max(res.w, res.d) * 0.62 + pad) continue
-    const [lx, lz] = toLocal(x, z, res.x, res.z, res.yaw)
-    if (abs(lx) < res.w / 2 + pad && abs(lz) < res.d / 2 + pad)
-      top = top === null ? res.h : max(top, res.h)
+  return max(top ?? 0, barrierTop(x, z, pad)) || null
+}
+
+// The walker can pass under gates and enter homes. For flight reserve the
+// whole roof footprint, including its overhang, until the rider clears it.
+const estates = [...barracks, ...compounds]
+const roofsNear = neighborhood([
+  ...districtHouses.map((h) => ({ ...h, h: h.h + 5 })),
+  ...cityResidences.map((r) => ({ ...r, h: r.h + (r.ornate ? 7 : 4) })),
+])
+// Lintels are ceilings only inside a passage. Clearance is measured to
+// the underside so a flyer can pass below or cross above the same arch.
+export function overhead(x, z) {
+  const ax = abs(x), az = abs(z)
+  const dist = hypot(x - prison.x, z - prison.z)
+  if (dist > 15.3 && dist < 22) return prison.base + prison.top - 9
+  if (abs(max(ax, az) - wall.r) < 11 && min(ax, az) < 9.8) return 17.25
+  if (abs(x - senkaimon.x) < 9 && abs(z - senkaimon.z - 14) < 11.5)
+    return senkaimon.top + senkaimon.high - 4
+  if (max(ax, az) < 80 || max(ax, az) > 365) return Infinity
+  for (const c of estates) {
+    const u = x - c.x, v = z - c.z
+    const onX = c.gate === 'e' || c.gate === 'w'
+    const sign = c.gate === 'w' || c.gate === 'n' ? -1 : 1
+    if (abs(onX ? v : u) < 4.4 &&
+        abs(onX ? u - sign * c.w / 2 : v - sign * c.d / 2) < 5) return 5.35
   }
-  return top
+  return Infinity
+}
+
+export function airFloor(x, z, y = Infinity) {
+  let floor = footing(x, z)
+  const r = hypot(x, z)
+  if (r > edge) return Infinity
+  const ceiling = overhead(x, z)
+  if (ceiling < Infinity && y < ceiling && !blocked(x, z)) return floor
+  if (r < hillFoot + 1) return max(courtY, barrierTop(x, z, 0.34))
+  const tower = hypot(x - prison.x, z - prison.z)
+  if (tower < 22) return prison.base + prison.top + 21
+  if (tower < terraceRadius + 0.4) floor = max(floor, prison.base + 3)
+  if (x >= bridge.x1 && x <= bridge.x0 && abs(z - bridge.z) < bridge.half + 0.6)
+    floor = max(floor, bridge.y0 + 2)
+  if (abs(x - senkaimon.x) < 30 && abs(z - senkaimon.z - 14) < 12)
+    floor = max(floor, senkaimon.top + senkaimon.high + 14)
+  if (abs(r - wall.r) < 11 && min(abs(x), abs(z)) < 26) floor = max(floor, 38)
+  if (ceiling < Infinity) floor = max(floor, 13)
+  for (const h of roofsNear(x, z, 2)) {
+    const [u, v] = toLocal(x, z, h.x, h.z, h.yaw)
+    if (abs(u) <= h.w / 2 + 2 && abs(v) <= h.d / 2 + 2) floor = max(floor, h.h)
+  }
+  for (const s of solids)
+    if (s.id.endsWith(':hall') && x > s.x0 - 4 && x < s.x1 + 4 && z > s.z0 - 4 && z < s.z1 + 4)
+      floor = max(floor, 30)
+  const obstacle = topAt(x, z, 0.34) ?? 0
+  return max(floor, obstacle > floor + 0.01 ? obstacle + 2 : floor)
 }

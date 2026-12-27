@@ -62,6 +62,8 @@ const rows = [
     'Spatial anti-aliasing keeps moving edges clean without frame history.',
     (v) => ({ 0: 'Off', 2: 'FXAA', 4: '4× MSAA', 8: '4× MSAA + FXAA' })[v],
   ],
+  ['graphics', 'bleachReflections', 'Garden reflections', 'Mirror the Kuchiki estate in the pond on Medium and higher.'],
+  ['graphics', 'castleReflections', 'Lotus pond reflections', 'Mirror the lanterns and halls on Medium and higher.'],
   ['graphics', 'shadows', 'Shadow quality', 'Sun shadow resolution and softness.'],
   [
     'graphics',
@@ -243,7 +245,11 @@ export function configureSettings() {
   ].includes(realm)
   document.body.classList.toggle('realm-hud', local)
   toggle.hidden = false
-  available = rows.filter(([, id]) => !local || shared.has(id))
+  available = rows.filter(([, id]) => {
+    if (id === 'bleachReflections') return realm === 'bleach'
+    if (id === 'castleReflections') return realm === 'infinity-castle'
+    return !local || shared.has(id)
+  })
   panel.innerHTML = available
     .map(([group, id, label, , format = words]) => {
       const rule = schema[id]

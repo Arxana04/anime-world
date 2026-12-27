@@ -1,14 +1,23 @@
 import * as T from 'three/webgpu'
 import { unlitSurface } from '../../../render/materials.js'
-import { SoulKit } from './arch.js'
-import { soulWater } from './nodes.js'
+import { SoulKit, neighbourhoods } from './arch.js'
+import { gardenBed, mesaRock, soulWater } from './nodes.js'
 import {
+  approach,
+  bankRadius,
+  shoreRocks,
+  gravelRadius,
+  garden,
+  moonBridge,
   barracks,
   bridge,
   compounds,
   gapHalf,
   gates,
   hill,
+  courtY,
+  stand,
+  bollards,
   prison,
   senkaimon,
   solids,
@@ -143,7 +152,7 @@ function buildDivisionHall(k, b, s) {
     })
 
     // Front ceremonial stairs & projecting porch canopy
-    k.stairs(0, 0, bd / 2 + 1.85, 5.4, 2.2, 1.55, 6, 0, { stone: paleStone })
+    k.stairs(0, 0, bd / 2 + 1.85, 5.4, 2.2, 1.55, 6, PI, { stone: paleStone })
     for (const sx of [-1, 1]) {
       k.box('timber', darkWood, sx * 2.5, 1.6, bd / 2 + 1.4, 0.44, h1 - 0.2, 0.44)
       k.stoneLantern(sx * 4.4, 0, bd / 2 + 2.8, 0.85)
@@ -263,7 +272,7 @@ function buildCentral46(k, c) {
   k.at(c.x, 0, c.z, PI / 2, () => {
     // Broad stepped stone stylobate podium
     k.ishigaki(0, 0, 0, 26, 20, 1.8, { stone: granite, batter: 0.9 })
-    k.stairs(0, 0, 11.4, 6.8, 3.0, 1.8, 7, 0, { stone: paleStone })
+    k.stairs(0, 0, 11.4, 6.8, 3.0, 1.8, 7, PI, { stone: paleStone })
     // Dodecagonal circular trial rotunda rising from the podium
     k.shape('shikkui', plaster, new T.CylinderGeometry(9.2, 9.6, 5.2, 12), 0, 4.4, 0)
     // Twelve towering perimeter lacquer columns around the rotunda
@@ -330,7 +339,7 @@ function buildCentral46(k, c) {
 }
 
 /** Build Kuchiki Manor: noble estate, gold-roofed mansion, organic koi pond & moon bridge. */
-function buildKuchikiManor(k, c, scene, clock) {
+function buildKuchikiManor(k, c, scene, clock, reflection) {
   buildCompoundPerimeter(k, c.x, c.z, c.w, c.d, c.gate, {
     h: 3.8,
     plaster,
@@ -349,7 +358,7 @@ function buildKuchikiManor(k, c, scene, clock) {
     k.facadeBay(0, 1.76, -8.24, 24.4, 5.0, PI, { wood: darkWood, posts: 7, wainscot: true })
     k.facadeBay(12.24, 1.76, 0, 16.4, 5.0, PI / 2, { wood: darkWood, posts: 5, wainscot: true })
     k.facadeBay(-12.24, 1.76, 0, 16.4, 5.0, -PI / 2, { wood: darkWood, posts: 5, wainscot: true })
-    k.stairs(0, 0, 10.6, 6.4, 2.8, 1.65, 7, 0, { stone: paleStone })
+    k.stairs(0, 0, 10.6, 6.4, 2.8, 1.65, 7, PI, { stone: paleStone })
     k.bracketRow(0, 6.4, 8.3, 24.0, 0, { count: 9, out: 0.9, color: darkWood })
     k.curvedRoof('goldTile', goldTile, 0, 6.76, 0, 26.2, 18.6, 2.8, {
       eave: 2.3,
@@ -377,21 +386,20 @@ function buildKuchikiManor(k, c, scene, clock) {
   })
 
   // Organic koi pond nestled in the north-east garden corner of Kuchiki Manor
-  const px = 154
-  const pz = 114
+  const { x: px, z: pz } = garden
   const pondShape = new T.Shape()
   for (let i = 0; i <= 36; i++) {
     const a = (i / 36) * PI * 2
-    const rad = 11.5 + sin(a * 2 + 0.5) * 2.4 + cos(a * 3 - 0.8) * 1.4
+    const rad = bankRadius(a)
     const lx = cos(a) * rad * 1.15
     const lz = sin(a) * rad * 0.88
-    if (i === 0) pondShape.moveTo(lx, lz)
-    else pondShape.lineTo(lx, lz)
+    if (i === 0) pondShape.moveTo(lx, -lz)
+    else pondShape.lineTo(lx, -lz)
   }
   const pondGeo = new T.ShapeGeometry(pondShape, 24)
   pondGeo.rotateX(-PI / 2)
-  const pond = new T.Mesh(pondGeo, soulWater(clock))
-  pond.position.set(px, 0.22, pz)
+  const pond = new T.Mesh(pondGeo, soulWater(clock, reflection))
+  pond.position.set(px, garden.level, pz)
   pond.name = 'Kuchiki Koi Pond'
   scene.add(pond)
 
@@ -399,34 +407,22 @@ function buildKuchikiManor(k, c, scene, clock) {
   const bedShape = new T.Shape()
   for (let i = 0; i <= 36; i++) {
     const a = (i / 36) * PI * 2
-    const rad = 16.5 + sin(a * 2 + 0.5) * 2.2 + cos(a * 3 - 0.8) * 1.2
+    const rad = gravelRadius(a)
     const lx = cos(a) * rad * 1.16
     const lz = sin(a) * rad * 0.9
-    if (i === 0) bedShape.moveTo(lx, lz)
-    else bedShape.lineTo(lx, lz)
+    if (i === 0) bedShape.moveTo(lx, -lz)
+    else bedShape.lineTo(lx, -lz)
   }
   const bedGeo = new T.ShapeGeometry(bedShape, 24)
   bedGeo.rotateX(-PI / 2)
-  const bed = new T.Mesh(
-    bedGeo,
-    new T.MeshStandardNodeMaterial({ color: 0xbbb4a5, roughness: 0.96 }),
-  )
-  bed.position.set(px, 0.08, pz)
+  const bed = new T.Mesh(bedGeo, gardenBed(clock))
+  bed.position.set(px, garden.bed, pz)
   bed.receiveShadow = true
   bed.name = 'Kuchiki gravel garden'
   scene.add(bed)
 
   // Stone shoreline boulders (leaving clear approach openings at both moon bridge ends)
-  for (let i = 0; i < 20; i++) {
-    const a = (i / 20) * PI * 2
-    // Bridge lies along yaw=0.45 rad from center (ends near PI/2 - 0.45 and -PI/2 - 0.45)
-    const d1 = Math.abs(Math.atan2(sin(a - 1.12), cos(a - 1.12)))
-    const d2 = Math.abs(Math.atan2(sin(a - (1.12 + PI)), cos(a - (1.12 + PI))))
-    if (d1 < 0.42 || d2 < 0.42) continue
-    const rad = 11.8 + sin(a * 2 + 0.5) * 2.4 + cos(a * 3 - 0.8) * 1.4
-    const bx = px + cos(a) * rad * 1.15
-    const bz = pz + sin(a) * rad * 0.88
-    const sc = 0.72 + ((i * 7) % 5) * 0.18
+  for (const { i, bx, bz, sc } of shoreRocks) {
     k.shape(
       'cliff',
       i % 3 === 0 ? 0x807d75 : 0x6f6e68,
@@ -447,7 +443,7 @@ function buildKuchikiManor(k, c, scene, clock) {
   ]) {
     k.shape('banner', 0x3b6e35, new T.CylinderGeometry(lr, lr, 0.05, 10), px + lx, 0.27, pz + lz)
   }
-  k.moonBridge(px - 0.5, 0.25, pz + 0.2, 16.5, 2.8, 2.35, 0.45)
+  k.moonBridge(moonBridge)
   k.stoneLantern(px - 10.5, 0, pz + 7.2, 0.9)
   return pond
 }
@@ -464,7 +460,7 @@ function buildAcademy(k, c) {
   })
   k.at(c.x, 0, c.z, PI, () => {
     k.ishigaki(0, 0, 0, 27, 19, 1.6, { stone: granite, batter: 0.75 })
-    k.stairs(0, 0, 10.8, 7.6, 2.9, 1.65, 6, 0, { stone: paleStone })
+    k.stairs(0, 0, 10.8, 7.6, 2.9, 1.65, 6, PI, { stone: paleStone })
     // Three soaring stacked tiers with golden-ochre curved roofs
     const tiers = [
       { y: 1.6, w: 25.0, d: 17.0, h: 4.4, roofH: 2.3, eave: 2.3, lift: 0.65 },
@@ -512,9 +508,10 @@ function buildAcademy(k, c) {
 }
 
 /** Build the four monumental Seireitei gatehouses & the Sekkiseki city wall ring. */
-function buildWallAndGates(k) {
+function buildWallAndGates(districts) {
   // Sekkiseki city wall segments with battered base, pilaster bays & stepped coping
   wallRing.forEach((w, idx) => {
+    const k = districts.at(w.x0, w.z0)
     const dx = w.x1 - w.x0
     const dz = w.z1 - w.z0
     const len = hypot(dx, dz)
@@ -540,6 +537,7 @@ function buildWallAndGates(k) {
 
   // Four Great Gates (Shōmon) with twin yagura towers, curved irimoya roofs & open doors
   for (const g of gates) {
+    const k = districts.at(g.x, g.z)
     const yaw = atan2(-cos(g.a), -sin(g.a))
     const reach = gapHalf + 5
     const bCol = gateBanners[g.id] ?? slate
@@ -623,11 +621,11 @@ function buildWallAndGates(k) {
 }
 
 /** Build Sōkyoku Hill stratified cliffs, flush stone-carved stairway, execution stand & sky bridge. */
-function buildSokyokuAndBridge(k) {
+function buildCliff(k) {
   // Cohesive warm-grey layered stone mesa wall (ishigaki cliff strata) ringing Sōkyoku Hill
   k.lathe(
     'cliff',
-    0x9b9487,
+    0xa48d73,
     0,
     0,
     0,
@@ -647,24 +645,32 @@ function buildSokyokuAndBridge(k) {
     const h = hill.top * (0.58 + (sin(i * 4.3) * 0.5 + 0.5) * 0.34)
     const w = 9.0 + (i % 3) * 2.5
     k.at(cos(a) * r, 0, sin(a) * r, -a + PI / 2, () => {
-      k.frustum('cliff', i % 2 === 0 ? 0xa59e91 : 0x8f897d, 0, 0, 0, w, 5.2, w * 0.65, 2.0, h)
+      // Broken ledges at unequal heights interrupt the tall vertical ribs.
+      const tone = i % 2 === 0 ? 0xb69b7d : 0x99856c
+      k.frustum('cliff', tone, 0, 0, 0, w, 5.2, w * 0.65, 2.0, h)
+      for (let j = 0; j < 4; j++) {
+        const base = h * (0.21 * j + 0.05 * sin(i + j * 5))
+        const width = w * (0.63 + 0.22 * sin(2.4 * i + j))
+        k.frustum('cliff', tone, sin(i + 4 * j) * 1.7, base, 1.2 - 0.3 * j,
+          width, 3.8, width * 0.71, 2.4, h * (0.13 + 0.07 * cos(i + j)),
+          { yaw: 0.23 * sin(4 * i + j) })
+      }
     })
   }
+}
+
+function buildSokyokuAndBridge(k) {
   // Ceremonial top court paving + perimeter stone bollards
   k.shape(
     'mikage',
     paleStone,
-    new T.CylinderGeometry(hill.r - 1.2, hill.r - 0.6, 0.9, 44),
+    new T.CylinderGeometry(hill.r + 0.55, hill.r + 0.4, 0.9, 44),
     0,
-    hill.top + 0.1,
+    courtY - 0.45,
     0,
   )
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * PI * 2
-    const bx = cos(a) * (hill.r - 2.6)
-    const bz = sin(a) * (hill.r - 2.6)
-    k.box('mikage', darkGranite, bx, hill.top + 0.5, bz, 0.72, 1.55, 0.72)
-  }
+  for (const { x, z } of bollards)
+    k.box('mikage', darkGranite, x, courtY, z, 0.72, 1.55, 0.72)
 
   // Grand curved cliff staircase wrapped tightly around the south-east mesa wall (zero floating steps)
   const stairSegs = 28
@@ -683,26 +689,21 @@ function buildSokyokuAndBridge(k) {
     }
   }
 
-  // The Sōkyoku Execution Stand (towering twin white pillars on northeast prow)
-  const a = -PI / 4
-  k.box('mikage', darkGranite, cos(a) * (hill.r - 4), 0, sin(a) * (hill.r - 4), 16, hill.top, 8, {
-    yaw: -a + PI / 2,
-  })
-  const px = (hill.r - 7) * cos(a)
-  const pz = (hill.r - 7) * sin(a)
-  k.at(px, hill.top + 0.5, pz, a + PI / 2, () => {
-    // Stepped stone ceremonial dais
-    k.ishigaki(0, 0, 0, 22, 14, 1.8, { stone: granite, batter: 0.9 })
+  // Face the open court with the full battered base inside the rim.
+  k.at(stand.x, courtY, stand.z, stand.yaw, () => {
+    k.ishigaki(0, 0, 0, stand.w, stand.d, 1.8, { stone: granite, batter: stand.batter })
     k.ishigaki(0, 1.8, 0, 17, 10, 1.1, { stone: paleStone, batter: 0.5 })
     for (const s of [-1, 1]) {
       // Towering tapered lacquered execution pillars with bronze collars
-      k.frustum('shikkui', 0xf7f3ea, s * 6.2, 2.9, 0, 3.6, 3.6, 2.4, 2.4, 41)
-      for (const cy of [8, 22, 34, 41.5])
-        k.box('bronze', gold, s * 6.2, cy, 0, 3.2 - cy * 0.015, 0.85, 3.2 - cy * 0.015)
-      k.box('bronze', gold, s * 6.2, 43.9, 0, 3.0, 1.1, 3.0)
+      k.frustum('shikkui', 0xf7f3ea, s * stand.post, 2.9, 0, 3.6, 3.6, 2.4, 2.4, 41)
+      for (const cy of [8, 22, 34, 41.5]) {
+        const collar = 3.92 - (cy - 2.9) * 1.2 / 41
+        k.box('bronze', gold, s * stand.post, cy, 0, collar, 0.85, collar)
+      }
+      k.box('bronze', gold, s * stand.post, 43.9, 0, 3.0, 1.1, 3.0)
       k.brazier(s * 8.6, 1.8, 3.2, 1.25)
       // Flanking crimson ceremonial cloth banners
-      k.box('timber', darkWood, s * 10.2, 2.9, -2.6, 0.28, 12.0, 0.28)
+      k.box('timber', darkWood, s * 10.2, 2.08, -2.6, 0.28, 12.82, 0.28)
       k.box('banner', vermilion, s * 10.2, 5.2, -2.6, 1.6, 7.6, 0.1)
     }
     // Crossbeams & ornate binding block (shimenawa-style collar)
@@ -715,23 +716,25 @@ function buildSokyokuAndBridge(k) {
   const dx = bridge.x1 - bridge.x0
   const dy = bridge.y1 - bridge.y0
   const len = hypot(dx, dy)
-  const slope = Math.atan2(dy, dx)
+  const slope = Math.atan(dy / dx)
   const segs = 14
   for (let i = 0; i < segs; i++) {
     const t = (i + 0.5) / segs
     const x = bridge.x0 + dx * t
     const y = bridge.y0 + dy * t
-    // Bridge deck segment aligned seamlessly to the grade
-    k.box('mikage', paleStone, x, y - 1.2, bridge.z, len / segs + 0.55, 1.2, bridge.half * 2, {
-      rz: slope,
-    })
+    // Rotate around the walking surface. Both spans run toward negative X.
+    k.at(x, y, bridge.z, 0, () => {
+      k.box('mikage', paleStone, 0, -1.2, 0, len / segs + 0.002, 1.2, bridge.half * 2, { base: true })
+      for (const side of [-1, 1]) {
+        const offset = side * (bridge.half - 0.2)
+        k.box('timber', cedar, 0, 0.95, offset, len / segs, 0.2, 0.26)
+        k.box('timber', darkWood, 0, 0.45, offset, len / segs, 0.14, 0.18)
+      }
+    }, 0, slope)
     for (const sz of [-1, 1]) {
       const rz = bridge.z + sz * (bridge.half - 0.2)
-      // Carved balustrade rails & bronze giboshi caps
-      k.box('timber', cedar, x, y + 0.95, rz, len / segs + 0.55, 0.2, 0.26, { rz: slope })
-      k.box('timber', darkWood, x, y + 0.45, rz, len / segs + 0.5, 0.14, 0.18, { rz: slope })
       if (i % 2 === 0) {
-        k.box('mikage', granite, x, y, rz, 0.46, 1.25, 0.46)
+        k.box('mikage', granite, x, y - 0.22, rz, 0.46, 1.61, 0.46)
         k.shape('bronze', gold, new T.SphereGeometry(0.24, 8, 6), x, y + 1.38, rz, [1, 1.25, 1])
       }
     }
@@ -760,13 +763,14 @@ function buildSenzaikyu(k) {
     ],
     36,
   )
+  k.shape('mikage', granite, new T.CylinderGeometry(r + 12, r + 13, 0.65, 36), x, base + 0.275, z)
   // Terrace perimeter balustrade posts
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * PI * 2
     k.box('mikage', paleStone, x + cos(a) * (r + 11.4), base + 0.5, z + sin(a) * (r + 11.4), 0.7, 1.4, 0.7)
   }
   // Grand curved access stairway down the south-east slope
-  k.stairs(x + 12, 0, z + 19, 5.2, 20, base, 14, 0.55, { stone: granite })
+  k.stairs(x + sin(0.55) * 34, 0, z + cos(0.55) * 34, 5.2, 20, base + 0.6, 68, PI + 0.55, { stone: granite })
 
   // Tapered cylindrical white shikkui fortress tower body
   k.lathe(
@@ -836,34 +840,27 @@ function buildSenzaikyu(k) {
       { yaw: -a + PI / 2 },
     )
   }
-  // Monumental bell-cast curved conical spire roof with gilded finial
-  k.lathe(
-    'shikkui',
-    0xf7f5ef,
-    x,
-    base + top,
-    z,
-    [
-      [r * 1.38, -1.2],
-      [r * 1.15, 3.2],
-      [r * 0.82, 11.5],
-      [r * 0.44, 21.0],
-      [r * 0.14, 29.0],
-      [0.1, 31.0],
-    ],
-    32,
-  )
-  k.shape(
-    'kawara',
-    slate,
-    new T.TorusGeometry(r * 1.36, 0.5, 6, 36),
-    x,
-    base + top - 0.8,
-    z,
-    [1, 1, 1],
-    [PI / 2, 0, 0],
-  )
-  k.shape('bronze', gold, new T.CylinderGeometry(0.18, 0.48, 8.5, 10), x, base + top + 34.5, z)
+  // Flared observation galleries and a low, stepped white crown. Dark
+  // recessed seams keep the tiers readable from the far gates.
+  const crown = base + top
+  k.lathe('shikkui', 0xf7f5ef, x, crown, z, [
+    [r, -10], [r + 3, -6], [r + 8, -3], [r + 8, 1],
+    [r + 4, 2], [r + 4, 9], [r + 7, 10], [r + 7, 13],
+    [r, 14], [r, 18], [r - 3, 20], [0.1, 20],
+  ], 48)
+  for (const [radius, h] of [[21, -3], [21, 0], [20, 10], [20, 13], [13, 18]]) {
+    k.shape('kawara', slate, new T.TorusGeometry(radius, 0.38, 6, 48), x, crown + h, z,
+      [1, 1, 1], [PI / 2, 0, 0])
+  }
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * 2 * PI
+    k.at(x, crown, z, a, () => {
+      k.box('lacquer', 0x272935, 0, 3, 17, 1.4, 4.8, 0.25)
+      k.box('mikage', paleStone, 0, -8, 15, 0.95, 5, 4.5)
+    })
+  }
+
+  k.shape('shikkui', plaster, new T.CylinderGeometry(0.25, 0.25, 0.1, 12), x, crown + 19.95, z)
 
   // Monumental recessed prison entrance portal facing east toward Sōkyoku
   k.at(x + r * 1.05, base, z, PI / 2, () => {
@@ -902,7 +899,7 @@ function buildSenkaimon(k, scene) {
     })
   }
   // Upper ceremonial inlaid ring plaza & perimeter stone balustrade
-  k.shape('sekkiseki', plaster, new T.CylinderGeometry(r * 0.84, r * 0.84, 0.25, 40), x, top + 0.1, z)
+  k.shape('sekkiseki', plaster, new T.CylinderGeometry(r * 1.08, r * 1.08, 0.25, 40), x, top + 0.1, z)
   k.shape(
     'mikage',
     darkGranite,
@@ -914,6 +911,7 @@ function buildSenkaimon(k, scene) {
     [PI / 2, 0, 0],
   )
   for (let i = 0; i < 32; i++) {
+    if (i === 8) continue // centre of the south stair
     const a = (i / 32) * PI * 2
     k.box(
       'mikage',
@@ -927,7 +925,9 @@ function buildSenkaimon(k, scene) {
     )
   }
   // Grand south-facing ceremonial approach stair up to the platform
-  k.stairs(x, 0, z + r + 10, 10.2, 24, top, 18, PI, { stone: paleStone })
+  const { start, end, width, steps } = approach
+  k.box('mikage', paleStone, x, top - 0.45, z + end - 0.32, width, 0.67, 0.7)
+  k.stairs(x, 0, z + (start + end) / 2, width, start - end, top + 0.225, steps, PI, { stone: paleStone })
 
   // The Giant Senkaimon Gate towering atop the courtyard
   const gz = z + 14
@@ -969,7 +969,7 @@ function buildSenkaimon(k, scene) {
   })
   // Ornamental sliding double doors swung slightly open framing the spirit portal
   for (const s of [-1, 1]) {
-    k.box('lacquer', 0x2d2420, x + s * (span / 2 - 4.8), top + 0.4, gz, 5.2, high - 5.2, 0.7)
+    k.box('lacquer', 0x2d2420, x + s * (span / 2 - 4.8), top + 0.225, gz, 5.2, high - 5.025, 0.7)
     for (const by of [6, 16, 26, 36])
       k.box('bronze', gold, x + s * (span / 2 - 4.8), top + by, gz + 0.38, 4.9, 0.32, 0.14)
   }
@@ -990,12 +990,12 @@ function buildSenkaimon(k, scene) {
 }
 
 /** Build stone curbstones & avenue tōrō lanterns lining all 4 grand avenues & inner plaza. */
-function buildAvenues(k) {
+function buildAvenues(districts) {
   // Four cardinal avenues from gate (r=424) inward to Sōkyoku plaza (r=82)
   for (const g of gates) {
     const yaw = atan2(cos(g.a), sin(g.a))
     for (let r = 92; r <= 414; r += 34) {
-      // Skip right in front of compounds blocking the avenue if any
+      const k = districts.at(cos(g.a) * r, sin(g.a) * r)
       for (const s of [-1, 1]) {
         const px = cos(g.a) * r + -sin(g.a) * s * 11.4
         const pz = sin(g.a) * r + cos(g.a) * s * 11.4
@@ -1012,7 +1012,8 @@ function buildAvenues(k) {
   // Ceremonial inner ring lanterns around Sōkyoku Hill plaza
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * PI * 2 + PI / 16
-    k.stoneLantern(cos(a) * (hill.r + 22), 0, sin(a) * (hill.r + 22), 1.05)
+    const x = cos(a) * (hill.r + 22), z = sin(a) * (hill.r + 22)
+    districts.at(x, z).stoneLantern(x, 0, z, 1.05)
   }
 }
 
@@ -1143,21 +1144,28 @@ function buildSoulKingPalace(scene, material) {
 }
 
 /** Build every monument, wall, gate, barracks, estate and palace of Soul Society. */
-export function landmarks(scene, material, clock) {
-  const k = new SoulKit()
+export function landmarks(scene, material, clock, reflection) {
+  const districts = neighbourhoods(125)
+  const k = districts.at(0, 0)
 
-  buildWallAndGates(k)
-  buildAvenues(k)
+  buildWallAndGates(districts)
+  buildAvenues(districts)
+  const cliff = new SoulKit()
+  buildCliff(cliff)
+  const rock = new T.Mesh(cliff.build(), mesaRock())
+  rock.name = 'Sōkyoku Hill'
+  rock.castShadow = rock.receiveShadow = true
   buildSokyokuAndBridge(k)
-  buildSenzaikyu(k)
-  const veil = buildSenkaimon(k, scene)
+  buildSenzaikyu(districts.at(prison.x, prison.z))
+  const veil = buildSenkaimon(districts.at(senkaimon.x, senkaimon.z), scene)
 
   // All 13 Gotei barracks compounds & distinct halls
   for (const b of barracks) {
+    const k = districts.at(b.x, b.z)
     buildCompoundPerimeter(k, b.x, b.z, b.w, b.d, b.gate, {
       h: 3.4,
       plaster: b.hue,
-      tileCol: b.number === 6 ? darkSlate : slate,
+      tileCol: b.number === 6 ? darkSlate : b.number % 3 === 1 ? 0xb96e36 : slate,
       wainscot: b.number === 6,
       gateGold: b.number === 1,
       emblem: b.number,
@@ -1170,15 +1178,13 @@ export function landmarks(scene, material, clock) {
   const c46 = compounds.find((c) => c.id === 'central46')
   const kuchiki = compounds.find((c) => c.id === 'kuchiki')
   const academy = compounds.find((c) => c.id === 'academy')
-  if (c46) buildCentral46(k, c46)
-  const pond = kuchiki ? buildKuchikiManor(k, kuchiki, scene, clock) : null
-  if (academy) buildAcademy(k, academy)
+  if (c46) buildCentral46(districts.at(c46.x, c46.z), c46)
+  const pond = kuchiki ? buildKuchikiManor(districts.at(kuchiki.x, kuchiki.z), kuchiki, scene, clock, reflection) : null
+  if (academy) buildAcademy(districts.at(academy.x, academy.z), academy)
 
-  const mesh = new T.Mesh(k.build(), material)
-  mesh.name = 'Seireitei'
-  mesh.castShadow = mesh.receiveShadow = true
-  scene.add(mesh)
+  const mesh = districts.add(scene, material, 'Seireitei')
 
+  mesh.add(rock)
   const palace = buildSoulKingPalace(scene, material)
   return { mesh, pond, palace, veil }
 }

@@ -1,9 +1,10 @@
+import { cellKey } from './arch.js'
 import * as T from 'three/webgpu'
 import { unlitSurface } from '../../../render/materials.js'
 import { Plant, cut, golden } from '../../black-clover/maps/trees.js'
 import { foliage } from '../../black-clover/maps/surface-nodes.js'
 import { random } from '../../../shared/terrain-math.js'
-import { blocked, districts, gates, ground, hill, prison, wall } from './plan.js'
+import { backdrop, blocked, districts, gates, ground, hill, prison, wall } from './plan.js'
 
 const { cos, sin, hypot, PI, max, min } = Math
 const V = (x, y, z) => new T.Vector3(x, y, z)
@@ -243,7 +244,7 @@ export function trees(scene, clock) {
   let seed = 23
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   const push = (list, x, z, scale = 1, yaw = rnd() * PI * 2) => {
-    const y = ground(x, z)
+    const y = ground(x, z) + backdrop(x, z)
     list.push({ x, y, z, s: scale, yaw })
   }
 
@@ -261,8 +262,8 @@ export function trees(scene, clock) {
 
   // Grand Kuchiki Manor garden: overhanging sakura by the koi pond + sculpted bamboo grove + pines
   for (const [x, z, s] of [
-    [166, 122, 1.25],
-    [144, 108, 1.15],
+    [169, 123, 1.25],
+    [141, 106, 1.15],
     [162, 102, 1.05],
     [114, 118, 1.1],
     [118, 152, 1.15],
@@ -340,7 +341,7 @@ export function trees(scene, clock) {
 
   const meshes = []
   const dummy = new T.Object3D()
-  const addBatch = (name, geo, list, mat, castShadow) => {
+  const addCell = (name, geo, list, mat, castShadow) => {
     if (!list.length) return
     const im = new T.InstancedMesh(geo, mat, list.length)
     im.name = name
@@ -355,8 +356,15 @@ export function trees(scene, clock) {
     })
     im.instanceMatrix.needsUpdate = true
     im.computeBoundingSphere()
+    im.computeBoundingBox()
+    im.boundingBox.expandByScalar(1) // Allow wind displacement beyond the resting crown.
     scene.add(im)
     meshes.push(im)
+  }
+
+  const addBatch = (name, geo, list, mat, castShadow) => {
+    const cells = Map.groupBy(list, (p) => cellKey(p.x, p.z, castShadow ? 140 : 320))
+    for (const trees of cells.values()) addCell(name, geo, trees, mat, castShadow)
   }
 
   addBatch('Sakura trees', sakuraHero, placements.sakuraHero, leafMat, true)
@@ -399,6 +407,7 @@ export function trees(scene, clock) {
 
   return {
     meshes,
+    trees: meshes.filter((object) => object !== petalMesh),
     step(t) {
       if (!petalMesh) return
       for (let i = 0; i < petalData.length; i++) {

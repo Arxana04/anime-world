@@ -362,7 +362,7 @@ export const stops = [
   { id: 'garden', name: 'Crimson Hall', x: 62, z: 6, yaw: -PI / 2 },
   { id: 'reeds', name: 'Lattice Bridge', x: 29, z: -78, yaw: PI / 2 },
   { id: 'library', name: 'Stacked Court', x: -53, z: -78, yaw: PI / 2 },
-  { id: 'pattern', name: 'Open Deck', x: 53, z: -78, yaw: -PI / 2 },
+  { id: 'pattern', name: 'Open Deck', x: 87, z: -78, yaw: -PI / 2 },
   { id: 'attic', name: 'Biwa Chamber', x: 0, z: -115, yaw: 0 },
   { id: 'gallery', name: 'Endless Corridor', x: 0, z: -158, yaw: 0 },
 ]

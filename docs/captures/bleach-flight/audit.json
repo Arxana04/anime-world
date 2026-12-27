@@ -1,0 +1,67 @@
+{
+  "width": 2560,
+  "height": 1440,
+  "probes": {
+    "courts": 80,
+    "stops": 16,
+    "underpass": 4,
+    "estate": 16,
+    "roofs": 758,
+    "border": 360,
+    "bridge": 5,
+    "terrace": 1,
+    "summit": 1,
+    "senkaimon": 1
+  },
+  "failures": [],
+  "rings": [
+    {
+      "r": 75,
+      "steps": 884
+    },
+    {
+      "r": 150,
+      "steps": 1768
+    },
+    {
+      "r": 210,
+      "steps": 2475
+    },
+    {
+      "r": 300,
+      "steps": 3535
+    },
+    {
+      "r": 390,
+      "steps": 4595
+    },
+    {
+      "r": 440,
+      "steps": 5184
+    },
+    {
+      "r": 500,
+      "steps": 5891
+    },
+    {
+      "r": 620,
+      "steps": 7305
+    },
+    {
+      "r": 740,
+      "steps": 8718
+    },
+    {
+      "r": 860,
+      "steps": 10132
+    },
+    {
+      "r": 980,
+      "steps": 11546
+    },
+    {
+      "r": 1057,
+      "steps": 12453
+    }
+  ]
+}

@@ -89,6 +89,8 @@ function stats(times) {
     p95: rank(0.95),
     p99: rank(0.99),
     max: rank(1),
+    // rAF stamps are quantized. Allow 0.2 ms around a 60 Hz refresh.
+    over60HzBudget: delta.filter((x) => x > 1000 / 60 + 0.2).length,
     over50: delta.filter((x) => x > 50.1).length,
     over100: delta.filter((x) => x > 100.1).length,
   }
@@ -137,6 +139,15 @@ try {
         forest: 'site=forest-road',
         battle: 'resume=male',
         village: 'realm=demon-slayer',
+        seireitei: 'realm=bleach&stop=gate',
+        manor: 'realm=bleach&stop=kuchiki',
+        rukongai: 'realm=bleach&stop=rukongai',
+        hill: 'realm=bleach&stop=centre',
+        corridor: 'realm=infinity-castle&stop=gallery',
+        crimson: 'realm=infinity-castle&stop=garden',
+        threshold: 'realm=infinity-castle&stop=gate',
+        overlook: 'realm=infinity-castle&stop=pattern',
+        lotus: 'realm=infinity-castle&stop=dye',
         dunes: 'realm=sand',
         canals: 'realm=water-seven',
         wharf: 'view=quay',
@@ -276,6 +287,8 @@ try {
         ticks.fps + ' fps',
         ticks.median,
         ticks.p95,
+        'late',
+        ticks.over60HzBudget + '/' + ticks.intervals,
         'max',
         ticks.max,
         'stalls',
@@ -291,6 +304,14 @@ try {
       )
     }
   assert.deepEqual(result.errors, [])
+  // Keep the full report even if one traversal drops a frame. A rounded
+  // 60.0 average can hide isolated multi-refresh intervals.
+  if (argv.includes('--require-60')) {
+    const misses = result.samples
+      .filter(({ warm }) => warm.over60HzBudget > 0 || warm.fps < 59.9)
+      .map(({ id, lap, warm }) => ({ id, lap, fps: warm.fps, late: warm.over60HzBudget }))
+    assert.deepEqual(misses, [], 'Missed the requested 60 Hz frame budget')
+  }
 } finally {
   result.finished = environment()
   await writeFile(out + '/' + tag + '.json', JSON.stringify(result, null, 2) + '\n')

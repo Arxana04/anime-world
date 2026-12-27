@@ -1,0 +1,525 @@
+{
+  "note": "Separate native High WebGPU diagnostic. Chrome on Apple M2. The 21 one-second windows include eight seconds forward, eight back and five stationary. GPU timestamps sample one frame per window. The scene and composition intervals can overlap. Never add them.",
+  "hall": [
+    {
+      "cameraStartX": 57.12,
+      "cameraEndX": 61.4,
+      "cameraEndZ": 6.0,
+      "triangles": 387578.0,
+      "drawCalls": 88.0,
+      "timelineFps": 36.61,
+      "submissionFps": 36.69,
+      "sceneGpuMs": 9.11,
+      "compositionGpuMs": 16.65
+    },
+    {
+      "cameraStartX": 61.4,
+      "cameraEndX": 65.67,
+      "cameraEndZ": 6.0,
+      "triangles": 374658.0,
+      "drawCalls": 84.0,
+      "timelineFps": 34.58,
+      "submissionFps": 34.59,
+      "sceneGpuMs": 14.68,
+      "compositionGpuMs": 26.02
+    },
+    {
+      "cameraStartX": 65.67,
+      "cameraEndX": 70.09,
+      "cameraEndZ": 6.0,
+      "triangles": 366640.0,
+      "drawCalls": 84.0,
+      "timelineFps": 31.48,
+      "submissionFps": 31.58,
+      "sceneGpuMs": 21.04,
+      "compositionGpuMs": 23.66
+    },
+    {
+      "cameraStartX": 70.09,
+      "cameraEndX": 74.37,
+      "cameraEndZ": 6.0,
+      "triangles": 356714.0,
+      "drawCalls": 82.0,
+      "timelineFps": 26.44,
+      "submissionFps": 26.33,
+      "sceneGpuMs": 16.65,
+      "compositionGpuMs": 27.46
+    },
+    {
+      "cameraStartX": 74.37,
+      "cameraEndX": 78.79,
+      "cameraEndZ": 6.0,
+      "triangles": 347700.0,
+      "drawCalls": 80.0,
+      "timelineFps": 22.62,
+      "submissionFps": 22.51,
+      "sceneGpuMs": 23.99,
+      "compositionGpuMs": 33.75
+    },
+    {
+      "cameraStartX": 78.79,
+      "cameraEndX": 83.0,
+      "cameraEndZ": 6.0,
+      "triangles": 339170.0,
+      "drawCalls": 79.0,
+      "timelineFps": 23.79,
+      "submissionFps": 23.78,
+      "sceneGpuMs": 16.71,
+      "compositionGpuMs": 28.57
+    },
+    {
+      "cameraStartX": 83.0,
+      "cameraEndX": 87.42,
+      "cameraEndZ": 6.0,
+      "triangles": 328848.0,
+      "drawCalls": 78.0,
+      "timelineFps": 23.61,
+      "submissionFps": 23.68,
+      "sceneGpuMs": 17.56,
+      "compositionGpuMs": 30.21
+    },
+    {
+      "cameraStartX": 87.42,
+      "cameraEndX": 91.7,
+      "cameraEndZ": 6.0,
+      "triangles": 325764.0,
+      "drawCalls": 78.0,
+      "timelineFps": 27.46,
+      "submissionFps": 27.16,
+      "sceneGpuMs": 24.51,
+      "compositionGpuMs": 34.87
+    },
+    {
+      "cameraStartX": 91.7,
+      "cameraEndX": 87.53,
+      "cameraEndZ": 6.0,
+      "triangles": 328848.0,
+      "drawCalls": 78.0,
+      "timelineFps": 29.51,
+      "submissionFps": 29.71,
+      "sceneGpuMs": 18.15,
+      "compositionGpuMs": 24.9
+    },
+    {
+      "cameraStartX": 87.53,
+      "cameraEndX": 83.11,
+      "cameraEndZ": 6.0,
+      "triangles": 339170.0,
+      "drawCalls": 79.0,
+      "timelineFps": 28.52,
+      "submissionFps": 28.5,
+      "sceneGpuMs": 11.86,
+      "compositionGpuMs": 22.35
+    },
+    {
+      "cameraStartX": 83.11,
+      "cameraEndX": 78.9,
+      "cameraEndZ": 6.0,
+      "triangles": 347700.0,
+      "drawCalls": 80.0,
+      "timelineFps": 27.93,
+      "submissionFps": 27.77,
+      "sceneGpuMs": 19.66,
+      "compositionGpuMs": 24.9
+    },
+    {
+      "cameraStartX": 78.9,
+      "cameraEndX": 74.41,
+      "cameraEndZ": 6.0,
+      "triangles": 356714.0,
+      "drawCalls": 82.0,
+      "timelineFps": 29.04,
+      "submissionFps": 29.39,
+      "sceneGpuMs": 19.73,
+      "compositionGpuMs": 30.21
+    },
+    {
+      "cameraStartX": 74.41,
+      "cameraEndX": 70.06,
+      "cameraEndZ": 6.0,
+      "triangles": 366640.0,
+      "drawCalls": 84.0,
+      "timelineFps": 29.0,
+      "submissionFps": 28.91,
+      "sceneGpuMs": 25.95,
+      "compositionGpuMs": 31.65
+    },
+    {
+      "cameraStartX": 70.06,
+      "cameraEndX": 65.71,
+      "cameraEndZ": 6.0,
+      "triangles": 374658.0,
+      "drawCalls": 84.0,
+      "timelineFps": 26.0,
+      "submissionFps": 26.0,
+      "sceneGpuMs": 15.53,
+      "compositionGpuMs": 29.82
+    },
+    {
+      "cameraStartX": 65.71,
+      "cameraEndX": 61.5,
+      "cameraEndZ": 6.0,
+      "triangles": 386564.0,
+      "drawCalls": 85.0,
+      "timelineFps": 26.9,
+      "submissionFps": 26.88,
+      "sceneGpuMs": 23.33,
+      "compositionGpuMs": 35.13
+    },
+    {
+      "cameraStartX": 61.5,
+      "cameraEndX": 57.15,
+      "cameraEndZ": 6.0,
+      "triangles": 402294.0,
+      "drawCalls": 89.0,
+      "timelineFps": 28.0,
+      "submissionFps": 28.03,
+      "sceneGpuMs": 15.6,
+      "compositionGpuMs": 28.84
+    },
+    {
+      "cameraStartX": 57.15,
+      "cameraEndX": 56.95,
+      "cameraEndZ": 6.0,
+      "triangles": 401142.0,
+      "drawCalls": 88.0,
+      "timelineFps": 26.13,
+      "submissionFps": 26.18,
+      "sceneGpuMs": 19.79,
+      "compositionGpuMs": 28.05
+    },
+    {
+      "cameraStartX": 56.95,
+      "cameraEndX": 56.95,
+      "cameraEndZ": 6.0,
+      "triangles": 401142.0,
+      "drawCalls": 88.0,
+      "timelineFps": 27.0,
+      "submissionFps": 26.95,
+      "sceneGpuMs": 17.24,
+      "compositionGpuMs": 31.92
+    },
+    {
+      "cameraStartX": 56.95,
+      "cameraEndX": 56.95,
+      "cameraEndZ": 6.0,
+      "triangles": 401142.0,
+      "drawCalls": 88.0,
+      "timelineFps": 27.93,
+      "submissionFps": 27.94,
+      "sceneGpuMs": 15.73,
+      "compositionGpuMs": 25.95
+    },
+    {
+      "cameraStartX": 56.95,
+      "cameraEndX": 56.95,
+      "cameraEndZ": 6.0,
+      "triangles": 401142.0,
+      "drawCalls": 88.0,
+      "timelineFps": 27.0,
+      "submissionFps": 26.85,
+      "sceneGpuMs": 17.17,
+      "compositionGpuMs": 25.49
+    },
+    {
+      "cameraStartX": 56.95,
+      "cameraEndX": 56.95,
+      "cameraEndZ": 6.0,
+      "triangles": 396272.0,
+      "drawCalls": 86.0,
+      "timelineFps": 29.0,
+      "submissionFps": 28.93,
+      "sceneGpuMs": 18.87,
+      "compositionGpuMs": 26.35
+    }
+  ],
+  "backgroundNote": "macOS IOAccelerator Device Utilization % sampled at one-second intervals after closing the benchmark browser. These values describe total device activity. The operating system and other apps were left running.",
+  "outsideTest": [
+    {
+      "localTime": "23:00:11",
+      "utilizationPercent": 44
+    },
+    {
+      "localTime": "23:00:12",
+      "utilizationPercent": 43
+    },
+    {
+      "localTime": "23:00:13",
+      "utilizationPercent": 42
+    },
+    {
+      "localTime": "23:00:14",
+      "utilizationPercent": 10
+    },
+    {
+      "localTime": "23:00:15",
+      "utilizationPercent": 55
+    },
+    {
+      "localTime": "23:00:16",
+      "utilizationPercent": 51
+    }
+  ],
+  "preReverse": [
+    {
+      "localTime": "23:00:24",
+      "utilizationPercent": 60
+    },
+    {
+      "localTime": "23:00:25",
+      "utilizationPercent": 65
+    },
+    {
+      "localTime": "23:00:26",
+      "utilizationPercent": 71
+    },
+    {
+      "localTime": "23:00:27",
+      "utilizationPercent": 49
+    },
+    {
+      "localTime": "23:00:28",
+      "utilizationPercent": 55
+    },
+    {
+      "localTime": "23:00:29",
+      "utilizationPercent": 52
+    },
+    {
+      "localTime": "23:00:30",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:00:31",
+      "utilizationPercent": 52
+    },
+    {
+      "localTime": "23:00:32",
+      "utilizationPercent": 50
+    },
+    {
+      "localTime": "23:00:33",
+      "utilizationPercent": 49
+    },
+    {
+      "localTime": "23:00:35",
+      "utilizationPercent": 53
+    },
+    {
+      "localTime": "23:00:36",
+      "utilizationPercent": 50
+    },
+    {
+      "localTime": "23:00:37",
+      "utilizationPercent": 49
+    },
+    {
+      "localTime": "23:00:38",
+      "utilizationPercent": 53
+    },
+    {
+      "localTime": "23:00:39",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:00:40",
+      "utilizationPercent": 60
+    },
+    {
+      "localTime": "23:00:41",
+      "utilizationPercent": 67
+    },
+    {
+      "localTime": "23:00:42",
+      "utilizationPercent": 62
+    },
+    {
+      "localTime": "23:00:43",
+      "utilizationPercent": 64
+    },
+    {
+      "localTime": "23:00:44",
+      "utilizationPercent": 67
+    },
+    {
+      "localTime": "23:00:45",
+      "utilizationPercent": 53
+    },
+    {
+      "localTime": "23:00:46",
+      "utilizationPercent": 55
+    },
+    {
+      "localTime": "23:00:47",
+      "utilizationPercent": 55
+    },
+    {
+      "localTime": "23:00:48",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:00:49",
+      "utilizationPercent": 55
+    },
+    {
+      "localTime": "23:00:50",
+      "utilizationPercent": 54
+    },
+    {
+      "localTime": "23:00:51",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:00:52",
+      "utilizationPercent": 56
+    },
+    {
+      "localTime": "23:00:53",
+      "utilizationPercent": 57
+    },
+    {
+      "localTime": "23:00:54",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:00:55",
+      "utilizationPercent": 53
+    },
+    {
+      "localTime": "23:00:57",
+      "utilizationPercent": 59
+    },
+    {
+      "localTime": "23:00:58",
+      "utilizationPercent": 52
+    },
+    {
+      "localTime": "23:00:59",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:01:00",
+      "utilizationPercent": 58
+    },
+    {
+      "localTime": "23:01:01",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:01:02",
+      "utilizationPercent": 52
+    },
+    {
+      "localTime": "23:01:03",
+      "utilizationPercent": 58
+    },
+    {
+      "localTime": "23:01:04",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:01:05",
+      "utilizationPercent": 54
+    },
+    {
+      "localTime": "23:01:06",
+      "utilizationPercent": 57
+    },
+    {
+      "localTime": "23:01:07",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:01:08",
+      "utilizationPercent": 55
+    },
+    {
+      "localTime": "23:01:09",
+      "utilizationPercent": 56
+    },
+    {
+      "localTime": "23:01:10",
+      "utilizationPercent": 52
+    },
+    {
+      "localTime": "23:01:11",
+      "utilizationPercent": 55
+    },
+    {
+      "localTime": "23:01:12",
+      "utilizationPercent": 55
+    },
+    {
+      "localTime": "23:01:13",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:01:14",
+      "utilizationPercent": 56
+    },
+    {
+      "localTime": "23:01:15",
+      "utilizationPercent": 55
+    },
+    {
+      "localTime": "23:01:16",
+      "utilizationPercent": 54
+    },
+    {
+      "localTime": "23:01:17",
+      "utilizationPercent": 56
+    },
+    {
+      "localTime": "23:01:19",
+      "utilizationPercent": 53
+    },
+    {
+      "localTime": "23:01:20",
+      "utilizationPercent": 54
+    },
+    {
+      "localTime": "23:01:21",
+      "utilizationPercent": 58
+    },
+    {
+      "localTime": "23:01:22",
+      "utilizationPercent": 53
+    },
+    {
+      "localTime": "23:01:23",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:01:24",
+      "utilizationPercent": 59
+    },
+    {
+      "localTime": "23:01:25",
+      "utilizationPercent": 58
+    },
+    {
+      "localTime": "23:01:26",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:01:27",
+      "utilizationPercent": 53
+    },
+    {
+      "localTime": "23:01:28",
+      "utilizationPercent": 59
+    },
+    {
+      "localTime": "23:01:29",
+      "utilizationPercent": 51
+    },
+    {
+      "localTime": "23:01:30",
+      "utilizationPercent": 49
+    },
+    {
+      "localTime": "23:01:31",
+      "utilizationPercent": 55
+    }
+  ]
+}

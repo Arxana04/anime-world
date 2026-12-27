@@ -276,6 +276,8 @@ export function portalVeil(options) {
     color.addAssign(
       rim.mul(arcs.add(N.pow(wisps, 4).mul(veil).mul(2))).add(tint.mul(N.pow(r, 9)).mul(0.45)),
     )
+    const grazing = N.dot(N.normalView, N.positionViewDirection).abs().clamp().oneMinus().pow(3)
+    color.addAssign(rim.mul(grazing).mul(veil).mul(0.32))
     gl_FragColor.assign(N.vec4(color, 1))
 
     return gl_FragColor
