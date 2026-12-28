@@ -1,4 +1,5 @@
 import { environmentClock } from '../../render/lighting-cycle.js'
+import { flightGesture } from '../../shared/flight-gesture.js'
 import * as T from 'three/webgpu'
 import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
@@ -361,13 +362,20 @@ export async function explore() {
       if (e.code === 'KeyM') return menu(true)
       if (e.code === 'KeyB') return mount()
       if (e.code === 'KeyF' && !receive.hidden) return receive.click()
-      if (e.code === 'Space') tap = true
+      if (e.code === 'Space') {
+        if (flightTap.press(performance.now())) mount()
+        else tap = true
+      }
     }
     keys.add(e.code)
   })
+  const flightTap = flightGesture()
   let tap = false
   listenRealm('keyup', (e) => keys.delete(e.code))
-  listenRealm('blur', () => keys.clear())
+  listenRealm('blur', () => {
+    keys.clear()
+    flightTap.reset()
+  })
   function look(dx, dy) {
     yaw -= (dx * 0.004 * preferences.sensitivity) / 100
     tilt = clamp(
@@ -453,7 +461,10 @@ export async function explore() {
     t += dt
     clock.value = t
     folk.begin(dt, { x, y: body.y, z })
-    if (document.querySelector('dialog[open]') || chat.id) keys.clear()
+    if (document.querySelector('dialog[open]') || chat.id) {
+      keys.clear()
+      flightTap.reset()
+    }
     if (!firstPerson() && !sky3 && tilt < -0.24) tilt = min(-0.24, tilt + dt * 4)
     const lightPhase=daylight.step(dt)
     dark=lightPhase.night>.55

@@ -1,4 +1,5 @@
 import { lights } from '../../render/lighting-cycle.js'
+import { flightGesture, flightVelocity } from '../../shared/flight-gesture.js'
 import { districtVisibility } from './maps/visibility.js'
 import { lobby } from './maps/skyline.js'
 import {
@@ -219,14 +220,19 @@ export async function explore() {
   const keys = new Set(),
     body = {}
   const ask = get('#ask')
-  let tap = false
+  const flightTap = flightGesture()
+  let tap = false,
+    toggleFlight = false,
+    flying = false,
+    flyY = 0
   let crossing = null
   const veil = document.createElement('div')
   veil.className = 'door-veil'
   ui.append(veil)
   function clearInput() {
     keys.clear()
-    tap = false
+    tap = toggleFlight = false
+    flightTap.reset()
   }
   function hint(message) {
     notice.textContent = message
@@ -581,7 +587,10 @@ export async function explore() {
         e.preventDefault()
         return menu(true)
       }
-      if (e.code === 'Space') tap = true
+      if (e.code === 'Space') {
+        if (flightTap.press(performance.now())) toggleFlight = true
+        else tap = true
+      }
       if (e.code === 'KeyF') interact()
     }
     keys.add(e.code)
@@ -631,16 +640,29 @@ export async function explore() {
     if (!firstPerson() && tilt < -0.88) tilt = min(-0.88, tilt + dt * 4)
     const moving =
       ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => keys.has(k)) || !!stick.x || !!stick.y
-    const wet = nav.inside ? 0 : swimDepth(nav.height(x, z))
+    if (crossing || nav.inside) flying = false
+    const wet = nav.inside || flying ? 0 : swimDepth(nav.height(x, z))
     const swing = strikes.move(dt, {
-      on: !crossing && wet < 0.4,
+      on: !crossing && !flying && wet < 0.4,
       x,
       y: body.y,
       z,
       yaw,
-      air: lift > 0,
+      air: lift > 0 || flying,
       moving,
     })
+    if (toggleFlight && !crossing && !swing.held && !nav.inside) {
+      flying = !flying
+      if (flying) {
+        flyY = nav.height(x, z) + lift
+        velocity = 12
+        hint('Hold Space to climb or C to descend')
+      } else {
+        velocity = 0
+        hint('Landing')
+      }
+    }
+    toggleFlight = false
     const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || sprinting()
     const forward = swing.held ? 0 : clamp(keys.has('KeyW') - keys.has('KeyS') + stick.y, -1, 1),
       right = swing.held ? 0 : clamp(keys.has('KeyD') - keys.has('KeyA') + stick.x, -1, 1)
@@ -649,20 +671,37 @@ export async function explore() {
     const a = x,
       b = z
     body.sprint = damp(body.sprint, run && (forward || right) ? 1 : 0, 12, dt)
-    const pace = T.MathUtils.lerp(4.35 + 4.65 * body.sprint, 2.65 + 2.55 * body.sprint, wet)
+    const pace = flying
+      ? 24 + 18 * body.sprint
+      : T.MathUtils.lerp(4.35 + 4.65 * body.sprint, 2.65 + 2.55 * body.sprint, wet)
     const step = (pace * dt) / max(1, hypot(forward, right))
     const dx = (right * cz - forward * sx) * step + swing.x,
       dz = (-forward * cz - right * sx) * step + swing.z
     if (crossing) moveDoor()
-    else if (dx || dz) [x, z] = nav.move(x, z, dx, dz)
+    else if (flying) {
+      x = clamp(x + dx, -620, 620)
+      z = clamp(z + dz, -620, 620)
+    } else if (dx || dz) [x, z] = nav.move(x, z, dx, dz)
     const base = nav.height(x, z)
     const depth = nav.inside ? 0 : Math.max(0, sea - base)
-    const afloat = nav.inside ? 0 : swimDepth(base)
-    if (!crossing && tap && !lift && !swing.held) velocity = afloat > 0.5 ? 4.4 : 7.2
-    tap = false
-    velocity -= 18 * dt
-    lift = max(0, lift + velocity * dt)
-    if (!lift) velocity = 0
+    const afloat = nav.inside || flying ? 0 : swimDepth(base)
+    if (flying) {
+      const climb = Number(keys.has('Space')) - Number(keys.has('KeyC'))
+      velocity = flightVelocity(velocity, climb, dt)
+      flyY = clamp(flyY + velocity * dt, base, 260)
+      lift = flyY - base
+      if (climb < 0 && lift <= 0.05) {
+        flying = false
+        lift = velocity = 0
+      }
+      tap = false
+    } else {
+      if (!crossing && tap && !lift && !swing.held) velocity = afloat > 0.5 ? 4.4 : 7.2
+      tap = false
+      velocity -= 18 * dt
+      lift = max(0, lift + velocity * dt)
+      if (!lift) velocity = 0
+    }
     const deep = nav.below && z < lip - 12
     const indoors = nav.room || deep
     district.visible = !indoors || !!nav.room?.tower || !!nav.room?.up
@@ -702,8 +741,9 @@ export async function explore() {
         x,
         y,
         z,
-        air: min(lift * 4, 1),
+        air: flying ? 1 : min(lift * 4, 1),
         altitude: lift,
+        flying,
         run: body.sprint * body.gait,
       }),
       t,

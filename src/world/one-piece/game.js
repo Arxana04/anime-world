@@ -1,4 +1,5 @@
 import { environmentClock } from '../../render/lighting-cycle.js'
+import { flightGesture, flightVelocity } from '../../shared/flight-gesture.js'
 import { stageParty } from '../../entry/party.js'
 import { lightLevels } from '../../render/daylight.ts'
 import { impact, reactions } from '../../render/reactions.ts'
@@ -652,8 +653,12 @@ export async function sail() {
     menu.hidden = true
     refresh()
   }
+  const flightTap = flightGesture()
+  let flying = false,
+    flyY = 0
   const reset = () => {
     pressed.clear()
+    flightTap.reset()
   }
   const chat = conversation(root, reset, () => !travel.hidden)
   function chartPosition() {
@@ -730,6 +735,29 @@ export async function sail() {
   const jumpButton = find('#sea-jump')
   function leap() {
     if (encounter) return
+    if (
+      menu.hidden &&
+      !overview &&
+      !room &&
+      ride === null &&
+      !lift &&
+      !exitWater &&
+      !boat &&
+      !chat.active &&
+      !threshold.busy &&
+      flightTap.press(performance.now())
+    ) {
+      flying = !flying
+      if (flying) {
+        flyY = swim ? floatAt(p.x, p.z) - 1.13 : streetHeight(p.x, p.z) + jump
+        swim = null
+        vy = 12
+      } else {
+        vy = 0
+      }
+      return
+    }
+    if (flying) return
     if (swim && !overview && climb(p)) return climbAshore(climb(p))
     if (boat?.merry && menu.hidden && !overview) {
       const over = voyage.overboard()
@@ -771,7 +799,7 @@ export async function sail() {
     if (activatesControl(e)) return
     if (document.querySelector('dialog[open]')) return
     if (chat.key(e)) return
-    if (e.code === 'KeyC' && !e.repeat) boat?.merry ? voyage.look() : viewSwitch.onclick()
+    if (e.code === 'KeyC' && !e.repeat && !flying) boat?.merry ? voyage.look() : viewSwitch.onclick()
     if (e.code === 'KeyF' && !e.repeat) board()
     if (e.code === 'Space' && menu.hidden) {
       e.preventDefault()
@@ -991,7 +1019,7 @@ export async function sail() {
       facing = null
     const fighting =
       ride === null &&
-      !(room || boat || swim || lift || exitWater || overview || chat.active || threshold.busy) &&
+      !(room || boat || swim || lift || exitWater || overview || chat.active || threshold.busy || flying) &&
       menu.hidden
     if (!fighting) strikes.rest(dt)
     liftView(lift, camera)
@@ -1095,6 +1123,26 @@ export async function sail() {
           launch.rotation.z =
             0.032 * Math.sin(clock.value * 2.42) - boat.bank * (0.08 + 0.1 * boat.pace)
           camera.position.set(p.x, 1.88 + launch.position.y, p.z)
+        } else if (flying) {
+          const pace = (key('ShiftLeft') || key('ShiftRight') || sprinting() ? 42 : 24) * dt
+          const d = direction
+            .set(key('KeyD') - key('KeyA') + stick.x, key('KeyW') - key('KeyS') + stick.y)
+            .clampLength(0, 1)
+            .multiplyScalar(pace)
+          const dx = d.x * a - d.y * b,
+            dz = -d.x * b - d.y * a
+          p.x = stop ? T.MathUtils.clamp(p.x + dx, 500, 1020) : T.MathUtils.clamp(p.x + dx, -380, 380)
+          p.z = T.MathUtils.clamp(p.z + dz, -420, 420)
+          const climb = key('Space') - key('KeyC')
+          vy = flightVelocity(vy, climb, dt)
+          const base = streetHeight(p.x, p.z)
+          flyY = T.MathUtils.clamp(flyY + vy * dt, base, 260)
+          jump = flyY - base
+          if (climb < 0 && jump <= 0.05) {
+            flying = false
+            jump = vy = 0
+          }
+          camera.position.set(p.x, 1.69 + base + jump, p.z)
         } else {
           const dx = direction.x * a - direction.y * b,
             dz = -direction.x * b - direction.y * a
@@ -1370,6 +1418,7 @@ export async function sail() {
       body.reins = boat ? 1 : 0
       body.pace = boat?.pace ?? 0
       body.bank = boat?.bank ?? 0
+      body.flying = flying
       if (facing !== null) body.yaw = facing
       follow(chase, boom, body, yaw, lift ? 0.04 : pitch, dt, room, vehicle, threshold.passage)
       avatar(current, body, clock.value)

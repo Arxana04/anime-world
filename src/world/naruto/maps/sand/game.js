@@ -1,4 +1,5 @@
 import { environmentClock } from '../../../../render/lighting-cycle.js'
+import { flightGesture, flightVelocity } from '../../../../shared/flight-gesture.js'
 import { combat as attacks } from '../../../../shared/combat/controller.js'
 import { bystanders } from '../../../../shared/combat/bystanders.js'
 import { eyeView, firstPerson } from '../../../../shared/view.js'
@@ -698,7 +699,7 @@ export async function start() {
       mission.save()
       notify('Health restored')
     }
-    if (e.code === 'KeyC') {
+    if (e.code === 'KeyC' && !flying) {
       data.checkpoint = destinations
         .map(([, tz, tx = 0], i) => ({ i, d: Math.hypot(tx - x, tz - z) }))
         .sort((a, b) => a.d - b.d)[0].i
@@ -708,8 +709,15 @@ export async function start() {
           : 'Session checkpoint only',
       )
     }
-    if (e.code === 'Space' && !world.room(x, y, z) && y === sample(x, z, y)) v = 10
+    if (e.code === 'Space' && !world.room(x, y, z)) {
+      if (flightTap.press(performance.now()) && !drone && !journey && !interior && !terrace && !sparring && !intro) {
+        flying = !flying
+        v = flying ? 12 : 0
+      } else if (!flying && y === sample(x, z, y)) v = 10
+    }
   }
+  const flightTap = flightGesture()
+  let flying = false
   const daylight=environmentClock(8)
   let time = 48
   let engaged = false
@@ -925,6 +933,7 @@ export async function start() {
         !terrace &&
         !room &&
         !work.active &&
+        !flying &&
         y < relief(x, z) + 3 &&
         !(data.stage === 4 && Math.hypot(x - 35, z - 362) < 6),
       x,
@@ -943,21 +952,39 @@ export async function start() {
     }
     surf = momentum(surf, dt, x, z, yaw, f > 0 && keys.has('KeyL') && !terrace)
     trail(x, y, z, surf)
-    if (step && (s || f)) {
-      const dx = (step + surf * dt) * (s * Math.cos(yaw) - f * Math.sin(yaw))
-      const dz = -(step + surf * dt) * (f * Math.cos(yaw) + s * Math.sin(yaw))
-      if (terrace) {
-        if (Math.hypot(x + dx, z + dz - dome.z) < 6.5) {
-          x += dx
-          z += dz
-        }
-      } else ({ x, y, z } = advance(x, z, y, dx, dz, data.stage === 4, blocked, sample))
-    }
-    if (!terrace) v -= 20 * dt
-    y += v * dt
-    if (y <= sample(x, z, y)) {
-      y = sample(x, z, y)
-      v = 0
+    if (flying) {
+      const pace = (running ? 42 : 24) * dt
+      const len = Math.max(1, Math.hypot(s, f))
+      const dx = ((s * Math.cos(yaw) - f * Math.sin(yaw)) * pace) / len
+      const dz = (-(f * Math.cos(yaw) + s * Math.sin(yaw)) * pace) / len
+      x = Math.max(-520, Math.min(520, x + dx))
+      z = Math.max(-520, Math.min(520, z + dz))
+      const climb = Number(keys.has('Space')) - Number(keys.has('KeyC'))
+      v = flightVelocity(v, climb, dt)
+      const floor = sample(x, z, y)
+      y = Math.max(floor, Math.min(240, y + v * dt))
+      if (climb < 0 && y <= floor + 0.05) {
+        y = floor
+        v = 0
+        flying = false
+      }
+    } else {
+      if (step && (s || f)) {
+        const dx = (step + surf * dt) * (s * Math.cos(yaw) - f * Math.sin(yaw))
+        const dz = -(step + surf * dt) * (f * Math.cos(yaw) + s * Math.sin(yaw))
+        if (terrace) {
+          if (Math.hypot(x + dx, z + dz - dome.z) < 6.5) {
+            x += dx
+            z += dz
+          }
+        } else ({ x, y, z } = advance(x, z, y, dx, dz, data.stage === 4, blocked, sample))
+      }
+      if (!terrace) v -= 20 * dt
+      y += v * dt
+      if (y <= sample(x, z, y)) {
+        y = sample(x, z, y)
+        v = 0
+      }
     }
     follow(dt, x, y, z, yaw, pitch, v, false)
     strikes.pose(dt, hero.actor, hero.rig, camera)

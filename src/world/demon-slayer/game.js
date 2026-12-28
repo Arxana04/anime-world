@@ -1,4 +1,5 @@
 import { environmentClock } from '../../render/lighting-cycle.js'
+import { flightGesture, flightVelocity } from '../../shared/flight-gesture.js'
 import { stageParty } from '../../entry/party.js'
 import { screeObstacle } from './maps/scree.js'
 import { aimBoom, glideBoom, lensRadius, settleBoom, traceBoom, shoulderLift } from '../../render/boom.ts'
@@ -319,6 +320,10 @@ export async function explore() {
     daylight.set(nightNow?'day':'night',true)
     lightLabel()
   }
+  const flightTap = flightGesture()
+  let toggleFlight = false,
+    flying = false,
+    spaceHeld = false
   listenRealm('keydown', (e) => {
     if (activatesControl(e)) return
     if (document.querySelector('dialog[open]')) return
@@ -349,12 +354,21 @@ export async function explore() {
     if (e.code === 'Space') {
       if (e.repeat) return
       e.preventDefault()
+      spaceHeld = true
+      if (flightTap.press(performance.now())) toggleFlight = true
     }
     if (panel.hidden) keys.add(e.code)
   })
   // A quick tap can end before the next frame reads it. The frame clears Space.
-  listenRealm('keyup', (e) => e.code !== 'Space' && keys.delete(e.code))
-  listenRealm('blur', () => keys.clear())
+  listenRealm('keyup', (e) => {
+    if (e.code === 'Space') spaceHeld = false
+    else keys.delete(e.code)
+  })
+  listenRealm('blur', () => {
+    keys.clear()
+    spaceHeld = toggleFlight = false
+    flightTap.reset()
+  })
   touchControls({ canvas, turn: (dx, dy) => !busy() && look(dx, dy), still: () => busy() })
   keyButton(dress(ui.querySelector('#valley-jump'), 'jump', 'jump'), ['Space'])
   canvas.onpointerdown = (e) => {
@@ -438,12 +452,13 @@ export async function explore() {
         !duel.state &&
         !drill.state &&
         !house &&
+        !flying &&
         swimming(x, z) < 0.2,
       x,
       y: body.y,
       z,
       yaw,
-      air: lift > 0,
+      air: lift > 0 || flying,
       moving: ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => keys.has(k)) || !!stick.x || !!stick.y,
     })
     const run = !drill.carrying && (keys.has('ShiftLeft') || keys.has('ShiftRight') || sprinting())
@@ -452,7 +467,9 @@ export async function explore() {
     const onSteps = surface?.at != null
     const wetFeet = room || crossing ? 0 : swimming(x, z)
     body.sprint += ((run && (forward || right) ? 1 : 0) - body.sprint) * (1 - Math.exp(-dt * 12))
-    const pace = drill.carrying
+    const pace = flying
+      ? 24 + 18 * body.sprint
+      : drill.carrying
       ? 2.46
       : onSteps
         ? run
@@ -480,7 +497,17 @@ export async function explore() {
       b = z,
       deck = 0
     if (!swing.held) crossing ??= thresholdAt(dx, dz)
-    if (crossing) {
+    if (toggleFlight && !act && !swing.held && !crossing && !room && !duel.state && !chat.id && !drill.carrying) {
+      flying = !flying
+      velocity = flying ? 12 : 0
+      keys.delete('Space')
+    }
+    toggleFlight = false
+    if (room || crossing || duel.state || chat.id || drill.carrying) flying = false
+    if (flying) {
+      x = clamp(x + dx, -320, 320)
+      z = clamp(z + dz, -320, 320)
+    } else if (crossing) {
       const d = crossing
       const wasInside = !!room
       const step = portalStep(d, wasInside, x, z, dx, dz)
@@ -538,9 +565,23 @@ export async function explore() {
       if (dx && !collides(x + dx * scale, z)) x += dx * scale
       if (dz && !collides(x, z + dz * scale)) z += dz * scale
     }
-    if (keys.delete('Space') && !act && !swing.held && !crossing && surface?.at == null && lift === 0) {
-      const watered = !room && !drill.carrying && !duel.state && splashOrClimb(wetFeet, dx, dz)
-      if (!watered && wetFeet < 0.2) velocity = room ? 5 : 7.2
+    if (flying) {
+      keys.delete('Space')
+      const climb = Number(spaceHeld) - Number(keys.has('KeyC'))
+      velocity = flightVelocity(velocity, climb, dt)
+      lift = clamp(lift + velocity * dt, 0, 260)
+      if (climb < 0 && lift <= 0.05) {
+        flying = false
+        lift = velocity = 0
+      }
+    } else {
+      if (keys.delete('Space') && !act && !swing.held && !crossing && surface?.at == null && lift === 0) {
+        const watered = !room && !drill.carrying && !duel.state && splashOrClimb(wetFeet, dx, dz)
+        if (!watered && wetFeet < 0.2) velocity = room ? 5 : 7.2
+      }
+      velocity -= 18 * dt
+      lift = Math.max(0, lift + velocity * dt)
+      if (!lift) velocity = 0
     }
     let moment = null
     if (act) {
@@ -551,9 +592,6 @@ export async function explore() {
       if (moment.done) act = null
     }
     if (swing.held) body.yaw = swing.yaw
-    velocity -= 18 * dt
-    lift = Math.max(0, lift + velocity * dt)
-    if (!lift) velocity = 0
     const swim = room || crossing ? 0 : swimming(x, z)
     body.swim = moment ? 0 : swim
     body.mantle = moment?.mantle
@@ -590,8 +628,9 @@ export async function explore() {
         x,
         y,
         z,
-        air: Math.min(lift * 4, 1),
+        air: flying ? 1 : Math.min(lift * 4, 1),
         altitude: lift,
+        flying,
         run: body.sprint * body.gait,
       }),
       t,
@@ -805,7 +844,17 @@ export async function explore() {
           night,
           shower,
           () => {
-            if (crossing) {
+            if (toggleFlight && !act && !swing.held && !crossing && !room && !duel.state && !chat.id && !drill.carrying) {
+      flying = !flying
+      velocity = flying ? 12 : 0
+      keys.delete('Space')
+    }
+    toggleFlight = false
+    if (room || crossing || duel.state || chat.id || drill.carrying) flying = false
+    if (flying) {
+      x = clamp(x + dx, -320, 320)
+      z = clamp(z + dz, -320, 320)
+    } else if (crossing) {
               const door = crossing
               renderDoor(camera, scene, door, t, night, (outside) => {
                 architecture(t, night, door, shower, outside.position)

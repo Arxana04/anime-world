@@ -1,4 +1,5 @@
 import { activatesControl, listenRealm } from '../../../shared/realm-life.js'
+import { flightGesture, flightVelocity } from '../../../shared/flight-gesture.js'
 import { preferences } from '../../../entry/settings.js'
 import { captureMouse } from '../../../entry/cursor.js'
 import { dress, moreMenu, plain, sprinting, stick, touchControls } from '../../../entry/touch.js'
@@ -67,9 +68,26 @@ export function controls(
   const soak = immersion()
   const { motion } = motor
   let cut = 0
+  const flightTap = flightGesture()
+  let flying = false,
+    flyVy = 0
   function hop() {
     if (guidedWalk || soaring || threshold.busy || map.modal.open || get('wardrobe').open) return
     if (update.combat?.held) return
+    if (flightTap.press(performance.now()) && !interior) {
+      flying = !flying
+      if (flying) {
+        if (auto) walk(false)
+        if (elevated) show(2)
+        rooftop = null
+        motor.reset()
+        flyVy = 12
+      } else {
+        flyVy = 0
+      }
+      return
+    }
+    if (flying) return
     if (auto) walk(false)
     if (elevated) show(2)
     if (!interior && !rooftop && !motion.air && !soaring && throughWater()) return
@@ -168,6 +186,8 @@ export function controls(
     motor.reset()
     soaring = null
     rooftop = null
+    flying = false
+    flyVy = 0
     if (!interior) return
     enter(null)
     interior = null
@@ -348,6 +368,7 @@ export function controls(
   listenRealm('blur', () => {
     keys.clear()
     drag = null
+    flightTap.reset()
   })
   canvas.addEventListener('pointerdown', (e) => {
     // A hidden mouse already belongs to the canvas, and capturing it throws.
@@ -395,9 +416,9 @@ export function controls(
   const state = () => ({
     interior,
     roof: rooftop,
-    jump: !!soaring || motion.air,
+    jump: !!soaring || motion.air || flying,
     guided: !!soaring,
-    roaming: !(threshold.busy || interior || rooftop || guidedWalk || soaring || auto || elevated || motion.air),
+    roaming: !(threshold.busy || interior || rooftop || guidedWalk || soaring || auto || elevated || motion.air || flying),
     elevated,
     cut,
     motion,
@@ -420,7 +441,7 @@ export function controls(
     const swing = update.combat?.move(dt, {
       on:
         !threshold.busy &&
-        !(interior || guidedWalk || soaring || auto || elevated || visitors.speaking) &&
+        !(interior || guidedWalk || soaring || auto || elevated || visitors.speaking || flying) &&
         rooftop !== summit &&
         !inside() &&
         !(motion.water?.depth > 0.45) &&
@@ -444,7 +465,7 @@ export function controls(
       swinging = false
     }
     get('jump').hidden = !!(auto || soaring || elevated)
-    get('jump').disabled = motion.air
+    get('jump').disabled = !flying && motion.air
     get('drop').hidden = !rooftop || rooftop === summit || !!soaring || motion.air
     get('leap').hidden =
       !!(interior || inside() || guidedWalk || auto || elevated || soaring || motion.air) ||
@@ -453,6 +474,25 @@ export function controls(
       if (guidedWalk.step(dt)) guidedWalk = null
       pos.y = eye + groundLevel(pos.x, pos.z)
       get('place').value = residence.name
+    } else if (flying) {
+      const sprint = pressed('ShiftLeft', 'ShiftRight') || Number(sprinting())
+      const pace = (sprint ? 42 : 24) * dt
+      const yaw = camera.rotation.y
+      const len = Math.max(1, Math.hypot(forward, right))
+      const dx = ((right * Math.cos(yaw) - forward * Math.sin(yaw)) * pace) / len
+      const dz = ((-forward * Math.cos(yaw) - right * Math.sin(yaw)) * pace) / len
+      pos.x = clamp(pos.x + dx, -320, 320)
+      pos.z = clamp(pos.z + dz, -320, 320)
+      const climb = Number(keys.has('Space')) - Number(keys.has('KeyC'))
+      flyVy = flightVelocity(flyVy, climb, dt)
+      const floor = eye + groundLevel(pos.x, pos.z)
+      pos.y = clamp(pos.y + flyVy * dt, floor, eye + 240)
+      if (climb < 0 && pos.y <= floor + 0.05) {
+        pos.y = floor
+        flyVy = 0
+        flying = false
+      }
+      if (get('place').value !== 'In flight') get('place').value = 'In flight'
     } else if (soaring) soaring(dt)
     else if (crossThreshold(dt)) target = null
     else if (forward || right || motion.air || motion.vx || motion.vz || motion.land > 0) {

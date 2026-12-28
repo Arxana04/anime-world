@@ -1,4 +1,5 @@
 import { environmentClock } from '../../render/lighting-cycle.js'
+import { flightGesture, flightVelocity } from '../../shared/flight-gesture.js'
 import { detailSurface, localLighting } from '../../render/detail.js'
 import * as T from 'three/webgpu'
 import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
@@ -285,13 +286,22 @@ export async function explore() {
     if (e.code === 'Space') e.preventDefault()
     if (!e.repeat) {
       if (e.code === 'KeyM') return menu(true)
-      if (e.code === 'Space') tap = true
+      if (e.code === 'Space') {
+        if (flightTap.press(performance.now())) toggleFlight = true
+        else tap = true
+      }
     }
     keys.add(e.code)
   })
-  let tap = false
+  const flightTap = flightGesture()
+  let tap = false,
+    toggleFlight = false,
+    flying = false
   listenRealm('keyup', (e) => keys.delete(e.code))
-  listenRealm('blur', () => keys.clear())
+  listenRealm('blur', () => {
+    keys.clear()
+    flightTap.reset()
+  })
   function look(dx, dy) {
     yaw -= (dx * 0.004 * preferences.sensitivity) / 100
     tilt = clamp(
@@ -350,14 +360,23 @@ export async function explore() {
     const moving =
       ['KeyW', 'KeyA', 'KeyS', 'KeyD'].some((k) => keys.has(k)) || !!stick.x || !!stick.y
     const swing = strikes.move(dt, {
-      on: panel.hidden,
+      on: panel.hidden && !flying,
       x,
       y,
       z,
       yaw,
-      air: aloft,
+      air: aloft || flying,
       moving,
     })
+    if (toggleFlight && !swing.held) {
+      flying = !flying
+      if (flying) {
+        aloft = true
+        aboard = -1
+        velocity = 12
+      } else velocity = 0
+    }
+    toggleFlight = false
     const run = keys.has('ShiftLeft') || keys.has('ShiftRight') || sprinting()
     const forward = swing.held ? 0 : clamp(keys.has('KeyW') - keys.has('KeyS') + stick.y, -1, 1),
       right = swing.held ? 0 : clamp(keys.has('KeyD') - keys.has('KeyA') + stick.x, -1, 1)
@@ -366,18 +385,20 @@ export async function explore() {
     const a = x,
       b = z
     body.sprint = damp(body.sprint, run && (forward || right) ? 1 : 0, 12, dt)
-    const step = ((4.35 + 4.65 * body.sprint) * dt) / max(1, hypot(forward, right))
+    const pace = flying ? 24 + 18 * body.sprint : 4.35 + 4.65 * body.sprint
+    const step = (pace * dt) / max(1, hypot(forward, right))
     const dx = (right * cz - forward * sx) * step + swing.x,
       dz = (-forward * cz - right * sx) * step + swing.z
     const from = under(x, z, y) ?? y
     const flat = hypot(dx, dz)
     const next = flat ? under(x + dx, z + dz, y) : null
-    const up = next === null || aloft ? 0 : clamp(next - from, -0.4, 0.4)
+    const up = next === null || aloft || flying ? 0 : clamp(next - from, -0.4, 0.4)
     const k = up ? flat / hypot(flat, up) : 1
     // A step that starts inside something may always leave it, though never
     // off the edge of a deck.
     const stuck = blocked(x, z, y)
     const fits = (u, v) => {
+      if (flying) return Math.hypot(u, v) < 420
       if (!stuck && blocked(u, v, y)) return false
       if (aloft) return true
       // Rails hold everybody who is on their feet, a body's width from the
@@ -388,12 +409,23 @@ export async function explore() {
     }
     if (dx && fits(x + dx * k, z)) x += dx * k
     if (dz && fits(x, z + dz * k)) z += dz * k
-    if (tap && !swing.held && !aloft) {
+    if (!flying && tap && !swing.held && !aloft) {
       velocity = 7.2
       aloft = true
     }
+    tap = false
     const old = y
-    if (aloft) {
+    if (flying) {
+      const climb = Number(keys.has('Space')) - Number(keys.has('KeyC'))
+      velocity = flightVelocity(velocity, climb, dt)
+      const floor = under(x, z, max(old, y) + 0.2)
+      y = clamp(y + velocity * dt, floor ?? -120, 220)
+      if (climb < 0 && floor !== null && y <= floor + 0.05) {
+        y = floor
+        velocity = 0
+        flying = aloft = false
+      }
+    } else if (aloft) {
       velocity = max(-32, velocity - 18 * dt)
       y += velocity * dt
       // Look from the old height, so a fast fall cannot pass through a deck.
@@ -420,7 +452,7 @@ export async function explore() {
       light3.shift(again)
       laps++
     }
-    if (y < safe.y - 26) rescue()
+    if (y < safe.y - 26 && !flying) rescue()
     const lift = aloft ? max(0.02, y - (under(x, z, y) ?? y - 4)) : 0
     const len = hypot(x - a, z - again - b)
     if (len > 0.00001 && !swing.held) body.yaw = atan2(x - a, z - again - b)
@@ -441,6 +473,7 @@ export async function explore() {
         x,
         y,
         z,
+        flying,
         air: min(lift * 4, 1),
         altitude: lift,
         run: body.sprint * body.gait,
