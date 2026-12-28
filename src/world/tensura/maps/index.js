@@ -3,7 +3,7 @@ import {region} from '../../province.js'
 import {relief,rockColor} from './highlands.js'
 import {people} from '../character/residents.js'
 import {capital} from './federation.js'
-import {gateGroves} from './planting.js'
+import {streetGroves} from './planting.js'
 import {cave,forest,labyrinth,dragon} from './wilds.js'
 import {stronghold,foundry,trade,emporium} from './neighbours.js'
 export const stops=[
@@ -46,6 +46,6 @@ trade(p.site(-256,256));stronghold(p.site(0,256));stronghold(p.site(256,-256),tr
 labyrinth(p.site(256,0));emporium(p.site(256,256));dragon(p.site(128,-128))
 // Three excluded willows each free one pair of draws in the seeded scatter.
 p.forest(1043)
-gateGroves(p)
+streetGroves(p)
 export const world=region(p,{id:'tempest',realm:'tensura',title:'Tensura',number:'13',people,stops,sky:0x3b9be4,fog:0xb3d6db,density:.00282,portal:{x:11,z:79,yaw:-Math.PI/2},
  links:[[0,-65,'Council passage to the labyrinth','dungeon',5.11],[82,44,'Through the rose door','dungeon',4],[256,32,'Return to the colosseum','arch'],[256,-1,'Return to the council','hall',5],[-256,-274,'Visit the dragon shrine','dragon'],[128,-143,'Return to the crystal gallery','seal']]})

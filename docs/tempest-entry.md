@@ -58,3 +58,7 @@ The first row of trees brushed the shop awnings. The ten trees now stand at x ±
 The map-wide follow-up moved the Falmuth trees into the centre of the alleys, reduced the sanctuary and gate crowns, and kept the nearest orchard row clear of the balconies. Three wild willows grew into the outer corners of Blumund. A rectangular exclusion follows the homes. Three extra sampling attempts preserve the rest of the seeded positions. The final count is 611 trees. In the ignored study folder, `audit.json` records no submerged trees or trunk intersections with other ground-level solids. The near and distant probes in `all-canopies.json` and `distant.json` found no sampled vertices above 1.9 m inside the remaining collision volumes. These are still geometry samples. They cannot rule out clipping between vertices, in the wind, or against decorations without collision.
 
 All 57 checks passed in `test/tempest-entry.test.js`, `test/province.test.js`, `test/roam.test.js` and `test/realm-rules.test.js`. ESLint passed for the Tensura maps and new test.
+
+## Last street comparison
+
+The daytime pond view in `references/tempest-more` showed a single strip of exposed stair paving with an abrupt transition into lawn. Add low lamps beyond the two stair corners and flowering margins at (−60,−53 ± 5.5). In the Falmuth arrival view the alley trees are entirely behind the houses. Keep them, and try two pairs of small street trees in the gaps between lamps at x ±10, z 266 and 277. Check the resulting crowns before retaining them. These foreground plantings are inferred.

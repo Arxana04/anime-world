@@ -245,6 +245,10 @@ function westPark(city,p){
  // Steps reach below the free water surface to leave a swim exit.
  const landing=city.at(-55,-53)
  for(let i=0;i<15;i++)landing.block('ashlar',ivory,-.91*i,-11,0,.93,11-.422*i,7.12).deck=true
+ for(const d of sides){
+   lantern(landing,.12,d*3.78,2.15)
+   p.meadow(landing.x-5,landing.z+d*5.5,11.6,2.84,98,[0xf3c054,0xfff7dc,0xd8accc],1.3)
+ }
  for(let j=0;j<24;j++){
    const a=j*PI/12
    const shore=-89+31*Math.cos(a),z=-47+40*Math.sin(a)
