@@ -149,7 +149,7 @@ try {
       await page.keyboard.press('ArrowLeft')
       await page.keyboard.press('Enter')
     }
-    await page.locator('#launch').waitFor({ state: 'detached' })
+    await page.locator('#launch').waitFor({ state: 'detached', timeout: filmWait })
     assert.equal(await page.locator('#hud').getAttribute('data-transition'), 'wake/true')
     assert.equal(await page.locator('#party').isVisible(), false)
     const slot = touch ? 'female' : 'male'

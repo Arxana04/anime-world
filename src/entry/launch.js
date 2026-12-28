@@ -220,7 +220,7 @@ function choose(leaf, preview) {
       return
     }
     if (e.key === 'Escape' && main.hidden) browse(false)
-    else if (e.key === 'Enter' && !active.includes(e.target) && !row.contains(e.target)) {
+    else if (e.key === 'Enter' && !active.includes(e.target) && (!row.contains(e.target) || buttons.includes(e.target))) {
       e.preventDefault()
       if (main.hidden) browse(false)
       else enter()
