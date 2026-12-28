@@ -226,6 +226,18 @@ function stall(w, x, z, angle, color) {
   w.physics.add(x, z, 5.12, 3.5, 3.57, angle, 2.48)
   w.footprint(x, z, 4.7, 2.2, angle)
 }
+export function fountainCollision(physics) {
+  // Match every circular fountain tier so walking, jumping and flying stop
+  // cleanly against the plinth, basin rim, pedestals, bowls and finial.
+  physics.addDisk(0, 0, 3.5, 0.26, -1, 'fountain')
+  physics.addDisk(0, 0, 2.95, 0.83, -1, 'fountain')
+  physics.addRing(0, 0, 2.69, 3.13, 0.98, -1, 'fountain')
+  physics.addDisk(0, 0, 0.54, 2.34, 0.76, 'fountain')
+  physics.addDisk(0, 0, 1.48, 2.67, 2.01, 'fountain')
+  physics.addDisk(0, 0, 0.34, 4.0, 2.42, 'fountain')
+  physics.addDisk(0, 0, 0.92, 4.34, 3.67, 'fountain')
+  physics.addDisk(0, 0, 0.37, 4.88, 4.14, 'fountain')
+}
 export function plaza(w) {
   const f = w.batch.frame()
   for (const x of [-8.02, 8.02])
@@ -246,6 +258,9 @@ export function plaza(w) {
     }
   f.part('tube', 0, 0.12, 0, 7, 0.28, 7, stone, 7)
   f.part('tube', 0, 0.5, 0, 5.9, 0.66, 5.9, 0xac9a87, 7)
+  // Wet mossy-stone liner beneath the clear fountain water so its depth tint
+  // matches the shaded West Canal bed instead of bright dry limestone.
+  f.part('tube', 0, 0.825, 0, 5.56, 0.02, 5.56, 0x45534c, 7)
 
   for (let i = 0; i < 24; i++) {
     const a = (i * PI) / 12
@@ -256,6 +271,7 @@ export function plaza(w) {
     f.part('taper', 0, h + 0.55, 0, d * 0.54, 1.58, d * 0.54, stone, 7)
     f.part('taper', 0, h + 1.29, 0, d * 1.44, 0.56, d * 1.44, 0xd9c7a7, 7, 0, PI)
     f.part('tube', 0, h + 1.6, 0, d * 1.48, 0.12, d * 1.48, stone, 7)
+    f.part('tube', 0, h + 1.658, 0, d * 1.4, 0.012, d * 1.4, 0x45534c, 7)
     for (let j = 0; j < 18; j++) {
       const a = (j * TAU) / 18
       f.part(
@@ -273,7 +289,7 @@ export function plaza(w) {
     }
   }
   f.part('sphere', 0, 4.51, 0, 0.74, 0.74, 0.74, 0xc7974c, 10)
-  w.physics.add(0, 0, 5.86, 5.86, 1.4)
+  fountainCollision(w.physics)
   w.footprint(0, 0, 5.6, 5.6)
   for (const s of [-1, 1]) {
     for (let j = 0; j < 5; j++)

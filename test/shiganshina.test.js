@@ -8,6 +8,7 @@ import { hoist } from '../src/world/attack-on-titan/maps/world/hoist.js'
 import { bridges } from '../src/world/attack-on-titan/maps/world/layout.js'
 import { footbridge, deckY } from '../src/world/attack-on-titan/maps/world/crossing.js'
 import { embankment } from '../src/world/attack-on-titan/maps/world/terrain.js'
+import { fountainCollision } from '../src/world/attack-on-titan/maps/world/props.js'
 import { inCanal,waterline,canalBed } from '../src/world/attack-on-titan/maps/world/hydraulics.js'
 import { stops, people, links, portal } from '../src/world/attack-on-titan/maps/plan.js'
 import { emerge } from '../src/shared/emerge.js'
@@ -139,4 +140,49 @@ test('warehouse service stair, turn, sloped roof and ridge form one walk both wa
  walk(190,0,1)
  assert.ok(m.body.z>-91)
  assert.equal(m.body.y,0)
+})
+
+test('market fountain blocks walking, jumping and flying through every circular tier',()=>{
+ const {m,walk,physics}=route()
+ fountainCollision(physics)
+ // Ground approach from all four cardinal directions and diagonals stops on the plinth outside the rim.
+ for(const [dx,dz] of [[0,-1],[0,1],[1,0],[-1,0],[1,-1],[-1,-1]]){
+   const len=Math.hypot(dx,dz)
+   const ux=dx/len, uz=dz/len
+   m.place(-ux*6,-uz*6,0,0)
+   walk(180,ux,uz,{run:1})
+   const dist=Math.hypot(m.body.x,m.body.z)
+   assert.ok(dist>3.3 && dist<3.55,`expected stop on plinth outside circular rim, got ${dist.toFixed(3)}`)
+   assert.equal(m.body.y,0.26)
+ }
+ // Jump from the plaza or plinth while sprinting straight toward the center: cannot pass through.
+ for(const start of [4.2,3.6]){
+   m.place(0,start,0,0)
+   for(let i=0;i<220;i++)m.move(1/60,{dx:0,dz:-1,run:1,jump:i===15,rise:0,swing:{x:0,z:0}})
+   assert.ok(m.body.z>1.65,`expected jump to stop against middle bowl/pedestal, got z=${m.body.z.toFixed(3)}`)
+   assert.ok(m.body.y<=0.985,`expected rim or basin floor support, got y=${m.body.y.toFixed(3)}`)
+ }
+ // Flying horizontally into every tier stops outside its circular collider.
+ for(const [y,minR] of [[0.5,3.4],[1.8,1.75],[3.2,1.05],[4.4,0.6]]){
+   m.place(0,5,0,0)
+   m.body.flying=true
+   m.body.y=y
+   walk(180,0,-1,{run:0})
+   assert.ok(m.body.z>minR,`flying at y=${y} passed through fountain to z=${m.body.z.toFixed(3)}`)
+ }
+ // Flying near a bowl lip steps onto its upper surface instead of passing through the stonework.
+ for(const [y,expectedTop,minR] of [[2.3,2.67,1.05],[4.0,4.34,0.6]]){
+   m.place(0,5,0,0)
+   m.body.flying=true
+   m.body.y=y
+   walk(180,0,-1,{run:0})
+   assert.equal(m.body.y,expectedTop)
+   assert.ok(m.body.z>minR,`flying at y=${y} passed through upper tier to z=${m.body.z.toFixed(3)}`)
+ }
+ // Flying cleanly above the finial passes over the fountain.
+ m.place(0,5,0,0)
+ m.body.flying=true
+ m.body.y=5.2
+ walk(120,0,-1,{run:0})
+ assert.ok(m.body.z<-5)
 })

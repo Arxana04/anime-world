@@ -19,10 +19,12 @@ function field(p, basin) {
   const field = layers.reduce((a, b) => a.add(b))
   return basin ? field.mul(0.19) : field
 }
-function basinColor({ sky, sun, lightColor }, h) {
-  const { positionWorld: point, vec2, vec3, smoothstep, mix } = N
+function basinSpouts() {
+  const { positionWorld: point, vec2, vec4, smoothstep } = N
   const p = point.xz
-  // The lower and upper tier each have nine equally spaced impacts.
+  // The lower and upper tier each have nine equally spaced spout impacts.
+  // Wells and the top finial bowl pass hasSpouts = 0 so they stay calm.
+  const active = N.attribute('hasSpouts', 'float')
   const angle = N.atan(p.x, p.y)
     .add(PI / 9)
     .mod(TAU / 9)
@@ -34,31 +36,13 @@ function basinColor({ sky, sun, lightColor }, h) {
     .mul(-3.75)
     .exp()
     .mul(smoothstep(2.7, 3.7, point.y).oneMinus())
+    .mul(active)
   const rings = r.mul(51).sub(time.mul(16)).add(time.mul(3.7).sin().mul(1.3)).cos()
   const tiny = r.mul(91).sub(time.mul(27)).cos()
-  const slope = h.yz.add(
-    impact
-      .div(r.max(0.001))
-      .mul(fall)
-      .mul(rings.mul(0.32).add(tiny.mul(0.17))),
-  )
-  const n = vec3(slope.x.negate(), 1, slope.y.negate()).normalize()
-  const eye = N.cameraPosition.sub(point).normalize()
-  const ray = N.reflect(eye.negate(), n)
-  const blend = n.dot(eye).saturate().oneMinus().pow(4).mul(0.83).add(0.295).saturate()
-  const reflection = sky.mul(ray.y.max(0).mul(0.84).add(0.43))
-  const scatter = p.x
-    .mul(3)
-    .add(p.y.mul(4.2).add(time).sin())
-    .add(h.y.mul(18))
-    .sin()
-    .mul(0.23)
-    .add(p.y.mul(1.3).add(h.z.mul(13)).sin().mul(0.23))
-    .add(0.46)
-  const tint = mix(vec3(0.017, 0.118, 0.148), vec3(0.074, 0.38, 0.346), scatter)
-    .mul(1.2)
-    .mul(night.mul(0.9).oneMinus())
-  const glint = lightColor.mul(ray.dot(sun).saturate().pow(413)).mul(4)
+  const slope = impact
+    .div(r.max(0.001))
+    .mul(fall)
+    .mul(rings.mul(0.32).add(tiny.mul(0.17)))
   const foam = fall
     .mul(
       rings
@@ -68,18 +52,19 @@ function basinColor({ sky, sun, lightColor }, h) {
         .add(smoothstep(0.03, 0.15, r).oneMinus().mul(0.67)),
     )
     .saturate()
-  return mix(
-    mix(tint, reflection, blend).add(glint),
-    vec3(0.84, 1, 1).mul(night.mul(0.84).oneMinus()),
-    foam,
-  )
+  return vec4(slope, 0, foam)
 }
 function liquidMaterial(uniforms, basin, mirror = null) {
-  const m = new T.MeshBasicNodeMaterial({ transparent: !basin, depthWrite: true })
+  const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: true })
   const p = N.positionLocal.xz.add(N.modelPosition.xz)
   m.positionNode = N.positionLocal.add(N.vec3(0, field(p, basin).x, 0))
   const wave = field(N.positionWorld.xz, basin)
-  m.colorNode = basin ? basinColor(uniforms, wave) : canalColor(uniforms, wave, mirror)
+  m.colorNode = canalColor(
+    uniforms,
+    wave,
+    mirror,
+    basin ? { edge: N.attribute('edgeDist', 'float'), spouts: basinSpouts() } : null,
+  )
   return m
 }
 function jets(group) {
@@ -259,13 +244,23 @@ export function water(w) {
     sheet.geometry.setDrawRange(row * start, row * (end - start))
     return true
   }
-  for (const [x, z, r, y] of [
-    [0, 0, 2.78, 0.87],
-    [0, 0, 1.42, 2.674],
-    [0, 0, 0.88, 4.337],
+  for (const [x, z, r, y, spouts = 0] of [
+    [0, 0, 2.78, 0.87, 1],
+    [0, 0, 1.42, 2.674, 1],
+    [0, 0, 0.88, 4.337, 0],
     ...w.wells,
   ]) {
-    mesh(liquid, new T.RingGeometry(0.001, r, 72, 20).rotateX(-PI / 2), pool, x, y, z)
+    const geo = new T.RingGeometry(0.001, r, 72, 20).rotateX(-PI / 2)
+    const pos = geo.attributes.position
+    const edgeDist = new Float32Array(pos.count)
+    const hasSpouts = new Float32Array(pos.count)
+    for (let i = 0; i < pos.count; i++) {
+      edgeDist[i] = Math.max(0, r - Math.hypot(pos.getX(i), pos.getZ(i)))
+      hasSpouts[i] = spouts
+    }
+    geo.setAttribute('edgeDist', new T.BufferAttribute(edgeDist, 1))
+    geo.setAttribute('hasSpouts', new T.BufferAttribute(hasSpouts, 1))
+    mesh(liquid, geo, pool, x, y, z)
   }
   const splash = jets(liquid)
   w.water = uniforms

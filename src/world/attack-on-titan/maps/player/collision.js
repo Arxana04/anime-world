@@ -1,6 +1,6 @@
 import { canalBed, inCanal } from '../world/hydraulics.js'
 import { grove } from '../world/groves.js'
-import { abs, max, cos, sin, floor, clamp } from '../core/math.js'
+import { abs, max, cos, sin, floor, clamp, hypot } from '../core/math.js'
 import { stairs as st, lift, fieldHeight, north, radius, R } from '../world/layout.js'
 const unit = 10
 const key = (x, z) => floor(x / unit) * 10000 + floor(z / unit)
@@ -44,6 +44,23 @@ export class Collision {
       }
     return obj
   }
+  addDisk(x, z, radius, top, base = -1, tag = '') {
+    const obj = { x, z, a: radius, b: radius, top, base, c: 1, s: 0, tag, on: true, round: true }
+    const u = radius + 1
+    for (let i = floor((x - u) / unit); i <= floor((x + u) / unit); i++)
+      for (let j = floor((z - u) / unit); j <= floor((z + u) / unit); j++) {
+        const id = i * 10000 + j
+        if (!this.grid.has(id)) this.grid.set(id, [])
+        this.grid.get(id).push(obj)
+      }
+    return obj
+  }
+  addRing(x, z, inner, outer, top, base = -1, tag = '') {
+    const obj = this.addDisk(x, z, outer, top, base, tag)
+    obj.inner = inner
+    obj.ring = true
+    return obj
+  }
   addRoof(x, z, width, depth, peak, pitch, angle, base, flat = 0) {
     const b = this.add(x, z, width, depth, peak, angle, base, 'roof')
     b.pitch = pitch
@@ -61,8 +78,14 @@ export class Collision {
     for (const b of this.grid.get(key(x, z)) || []) {
       if (!b.on || b.top <= v || b.base > y + 0.36) continue
       const dx = x - b.x,
-        dz = z - b.z,
-        u = dx * b.c - dz * b.s
+        dz = z - b.z
+      if (b.round) {
+        const r = hypot(dx, dz)
+        if (r >= b.a + 0.045 || (b.ring && r <= b.inner - 0.045)) continue
+        v = b.top
+        continue
+      }
+      const u = dx * b.c - dz * b.s
       if (abs(u) >= b.a + 0.045 || abs(dx * b.s + dz * b.c) >= b.b + 0.045) continue
       const top = surfaceY(b, u)
       if (top > v && top <= y + 0.36) {
@@ -77,12 +100,22 @@ export class Collision {
     let limit = overhead ? Infinity : -Infinity
     for (const b of this.nearby(x,z)) {
       if (!b.on || (overhead ? b.base <= y + 0.36 || b.base >= limit : b.base > y + 0.36 || b.top <= limit)) continue
-      const dx=x-b.x, dz=z-b.z, u=dx*b.c-dz*b.s, v=dx*b.s+dz*b.c
-      const a=max(0,abs(u)-b.a), d=max(0,abs(v)-b.b)
-      if(a*a+d*d>pad*pad) continue
+      const dx = x - b.x,
+        dz = z - b.z
+      if (b.round) {
+        const r = hypot(dx, dz)
+        if (r > b.a + pad || (b.ring && r < b.inner - pad)) continue
+        limit = overhead ? b.base : max(limit, b.top)
+        continue
+      }
+      const u = dx * b.c - dz * b.s,
+        v = dx * b.s + dz * b.c
+      const a = max(0, abs(u) - b.a),
+        d = max(0, abs(v) - b.b)
+      if (a * a + d * d > pad * pad) continue
       // Hold on the centre of the tread or pitch, not the next step under the toe.
-      if(!overhead && b.tag==='stair' && a>0.04 && b.top<=y+0.44)continue
-      limit=overhead ? b.base : max(limit,surfaceY(b,u))
+      if (!overhead && b.tag === 'stair' && a > 0.04 && b.top <= y + 0.44) continue
+      limit = overhead ? b.base : max(limit, surfaceY(b, u))
     }
     return limit
   }

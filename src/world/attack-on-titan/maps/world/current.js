@@ -112,26 +112,34 @@ export function disturbances(w, liquid) {
 
 // Mirror and ordinary views share the same flow, refraction, edge and wake
 // calculation. Only views near the canal include the planar render pass.
+// Basins (fountain tiers and wells) pass { edge, spouts } so they reuse the
+// exact same canal water surface without hardcoded canal bank bounds.
 export function canalColor(
   { clock: t, dark, sun, sky, lightColor, current, wakes, live },
   wave,
   mirror,
+  basin = null,
 ) {
   const { vec2, vec3, vec4, mix, smoothstep, min, max, positionWorld: point } = N
   const p = point.xz
   const view = N.cameraPosition.sub(point)
   const dist = view.length()
   const eye = view.normalize()
-  const bank = p.x.add(32).abs().negate().add(4.73)
-  function hull(x, z) {
-    const d = p.sub(vec2(x, z)).abs().sub(vec2(1.24, 3.45))
-    return d.max(vec2(0)).length().add(max(d.x, d.y).min(0))
+  let edge
+  if (basin) {
+    edge = basin.edge
+  } else {
+    const bank = p.x.add(32).abs().negate().add(4.73)
+    function hull(x, z) {
+      const d = p.sub(vec2(x, z)).abs().sub(vec2(1.24, 3.45))
+      return d.max(vec2(0)).length().add(max(d.x, d.y).min(0))
+    }
+    const side = min(
+      min(hull(-32.92, 52), hull(-31.08, -16)),
+      min(hull(-31.08, -58), hull(-32.92, -109)),
+    )
+    edge = min(side, bank).max(0)
   }
-  const side = min(
-    min(hull(-32.92, 52), hull(-31.08, -16)),
-    min(hull(-31.08, -58), hull(-32.92, -109)),
-  )
-  const edge = min(side, bank).max(0)
   const fine = smoothstep(9, 55, dist).oneMinus()
   const flow = (uv) => N.texture(current, uv)
   const micro = flow(p.mul(vec2(0.16, 0.21)).add(vec2(0.008, -0.048).mul(t)))
@@ -139,32 +147,34 @@ export function canalColor(
     p.yx.mul(vec2(0.29, -0.34)).add(micro.rg.mul(0.038)).add(vec2(-0.024, 0.009).mul(t)),
   )
   const ripple = micro.rg.add(cross.gr).sub(1)
-  const wake = N.Fn(() => {
-    const data = vec4(0).toVar()
-    N.Loop(8, ({ i }) => {
-      const w = wakes.element(i)
-      const age = t.sub(w.z)
-      N.If(age.greaterThanEqual(0).and(age.lessThan(2)).and(w.w.greaterThan(0)), () => {
-        const delta = p.sub(w.xy).sub(vec2(0, age.mul(0.17)))
-        const d = delta.length()
-        const front = d.sub(0.16).sub(age.mul(1.82))
-        const amp = w.w.mul(smoothstep(0.04, 2, age).oneMinus()).mul(front.abs().mul(-4).exp())
-        const band = front.mul(24).cos()
-        const slope = delta
-          .div(d.max(0.025))
-          .mul(amp)
-          .mul(band.mul(0.34).add(front.mul(41).add(age.mul(5)).sin().mul(0.15)))
-        const crest = amp.mul(smoothstep(0.18, 0.96, band)).mul(micro.a.add(0.54))
-        const churn = amp
-          .mul(micro.b.add(0.33))
-          .add(
-            w.w.mul(smoothstep(0, 0.65, age).oneMinus()).mul(smoothstep(0.12, 0.66, d).oneMinus()),
-          )
-        data.addAssign(vec4(slope, crest, churn))
-      })
-    })
-    return data
-  })()
+  const wake = basin
+    ? basin.spouts
+    : N.Fn(() => {
+        const data = vec4(0).toVar()
+        N.Loop(8, ({ i }) => {
+          const w = wakes.element(i)
+          const age = t.sub(w.z)
+          N.If(age.greaterThanEqual(0).and(age.lessThan(2)).and(w.w.greaterThan(0)), () => {
+            const delta = p.sub(w.xy).sub(vec2(0, age.mul(0.17)))
+            const d = delta.length()
+            const front = d.sub(0.16).sub(age.mul(1.82))
+            const amp = w.w.mul(smoothstep(0.04, 2, age).oneMinus()).mul(front.abs().mul(-4).exp())
+            const band = front.mul(24).cos()
+            const slope = delta
+              .div(d.max(0.025))
+              .mul(amp)
+              .mul(band.mul(0.34).add(front.mul(41).add(age.mul(5)).sin().mul(0.15)))
+            const crest = amp.mul(smoothstep(0.18, 0.96, band)).mul(micro.a.add(0.54))
+            const churn = amp
+              .mul(micro.b.add(0.33))
+              .add(
+                w.w.mul(smoothstep(0, 0.65, age).oneMinus()).mul(smoothstep(0.12, 0.66, d).oneMinus()),
+              )
+            data.addAssign(vec4(slope, crest, churn))
+          })
+        })
+        return data
+      })()
   const slope = wave.yz.mul(0.66).add(ripple.mul(0.067).mul(fine)).add(wake.xy)
   const n = vec3(slope.x.negate(), 1, slope.y.negate()).normalize()
   const ray = N.reflect(eye.negate(), n)
@@ -189,7 +199,7 @@ export function canalColor(
   const b = flow(bed.yx.mul(0.143).add(vec2(-0.015, -0.013).mul(t)))
   const caustic = min(a.b, b.b).add(max(a.b, b.b).mul(0.27)).pow(1.1)
   const light = dark.mul(0.92).oneMinus()
-  const ao = mix(0.37, 1, smoothstep(0, 1.45, edge))
+  const ao = mix(0.37, 1, smoothstep(0, basin ? 0.35 : 1.45, edge))
   const shade = mix(0.55, 1, smoothstep(-0.08, 1.1, sun.y))
   const tint = mix(vec3(0.008, 0.145, 0.143), vec3(0.008, 0.074, 0.09), smoothstep(1, 1.67, path))
   const body = tint
@@ -199,7 +209,8 @@ export function canalColor(
     .mul(ao)
   const shine = ray.dot(sun).saturate()
   const glint = lightColor.mul(shine.pow(850).mul(4.6).add(shine.pow(100).mul(0.24))).mul(light)
-  const lace = smoothstep(0.01, 0.22, edge.add(micro.a.sub(0.5).mul(-0.23)).add(wave.x)).oneMinus()
+  const laceRange = basin ? 0.16 : 0.22
+  const lace = smoothstep(0.01, laceRange, edge.add(micro.a.sub(0.5).mul(-0.23)).add(wave.x)).oneMinus()
   const foam = lace
     .mul(micro.b.mul(0.54).add(cross.b.mul(0.31)).add(0.055))
     .add(wake.w.mul(cross.b.mul(0.66).add(0.51)))
