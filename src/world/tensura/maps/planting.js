@@ -92,12 +92,17 @@ export function woodlandEdges(site,p){
  },85)
 }
 
-// Plant these last so adding shade to the gate leaves every old seed intact.
-export function gateGroves(p){
+// Plant these last so adding shade to the streets leaves every old seed intact.
+export function streetGroves(p){
  for(const d of sides){
    const verge=p.site(d*18.5,84.75)
    verge.tree(0,0,d===1?'willow':'oak',.86)
    forestFloor(verge,.86,d)
    p.meadow(verge.x,verge.z,4.8,3.2,60,[0xffeaac,0xffad76,0xffffea],1.22)
+ }
+ for(const d of sides)for(const z of [266,277]){
+   const bed=p.site(10*d,z)
+   bed.tree(0,0,'oak',.63)
+   streetBed(bed,z)
  }
 }

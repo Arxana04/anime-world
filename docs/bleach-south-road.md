@@ -72,3 +72,23 @@ The coordinator recorded a daylight WebGPU route on Apple Metal 3 at 2560 × 144
 | Back 1 | 16.7 | 33.3 | 33.5 | 152 / 1403 | 358 | 2,519,787 | 969 |
 | Out 2 | 16.7 | 33.3 | 33.4 | 135 / 1417 | 340 | 2,484,549 | 981 |
 | Back 2 | 16.7 | 33.4 | 50.0 | 303 / 1250 | 358 | 2,519,787 | 405 |
+| With wall culling, out 1 | 16.7 | 16.8 | 33.4 | 61 / 1497 | 233 | 1,639,289 | 935 |
+| Back 1 | 50.0 | 83.3 | 133.3 | 491 / 525 | 253 | 1,649,879 | 925 |
+| Out 2 | 33.4 | 66.6 | 83.3 | 584 / 678 | 231 | 1,620,965 | 942 |
+| Back 2 | 16.7 | 33.4 | 50.1 | 419 / 1136 | 253 | 1,649,879 | 378 |
+
+Chrome 160.0.8195.19. Both runs reached every endpoint without browser errors. The final return submitted 34.5% fewer triangles and 105 fewer draws than before. Frame times varied substantially despite similar counts. The 133.3 ms stall on the first return and 66.6 ms p95 on the second outbound leg preclude a sustained frame-budget claim. The cause is undetermined. Heap fell after the second trip in each run, which is insufficient evidence to rule out leaks. The private logs and images are in references/bleach-road-perf and references/bleach-road-run2.
+
+## Matched daylight views with wall culling
+
+Checked the new 2560 × 1440 stills under references/bleach-road-wall against the earlier five views. The gate and roofs visible between the trees remained in place. No new gaps were evident in these captures. The aerial camera still passes through branches.
+
+| Camera (x, z) | Draws | Triangles | Median ms | p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Arrival (0, 993.2) | 252 | 1,648,727 | 16.7 | 33.3 |
+| North (0, 745) | 208 | 1,286,901 | 16.7 | 33.3 |
+| South (0, 745) | 75 | 382,037 | 16.7 | 33.4 |
+| Flight (−8, 844), y 10 | 215 | 1,355,193 | 16.7 | 33.4 |
+| Return (0, 993.2) | 252 | 1,648,727 | 16.7 | 33.4 |
+
+The reverse view drew under one quarter of the landing geometry yet had similar frame times. These measurements alone cannot isolate a rendering bottleneck.
