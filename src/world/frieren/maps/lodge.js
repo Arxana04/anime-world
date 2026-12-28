@@ -1,4 +1,4 @@
-import {PI,sides,beam,iron,timber,ivory,brass,casement,oakDoor,gableLanding,shelves} from '../../province-craft.js'
+import {PI,sides,beam,iron,ivory,brass,casement,oakDoor,gableLanding,shelves} from '../../province-craft.js'
 
 const wood=0x8c5b37, stone=0xaca393, trim=0x4c3329, frost=0xeaf2ff
 // A timber gallery on stone footings. The balcony and the roof are separate

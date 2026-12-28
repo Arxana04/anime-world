@@ -1,4 +1,4 @@
-import {sides,PI,iron,ivory,brass,moving,beam,pavement,disc} from '../../province-craft.js'
+import {sides,PI,iron,ivory,moving,beam,pavement,disc} from '../../province-craft.js'
 export const glass=0x467faa,white=0xf0f1e7
 const nickel=0xa7b7c1
 export function windows(k,w,h,levels,bays,z=0,y=0,skin='facade',tint=glass){

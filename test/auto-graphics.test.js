@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { URLSearchParams } from 'node:url'
 import { realms, passageURL } from '../src/shared/realm-path.js'
 import { expeditions, expeditionURL } from '../src/shared/expeditions.js'
 import {
@@ -58,7 +59,7 @@ test('Live color and reflection settings never pollute the saved selection', () 
     jjkReflections:false, subtitles:135, mouseLook:false,
   }
   const choice = pick(values, 'auto')
-  const before = structuredClone(choice)
+  const before = globalThis.structuredClone(choice)
   let record
   const storage = { getItem: () => record, setItem: (key, value) => { record = value } }
   for (const id of ['castle', 'bleach', 'jjk', 'titan', 'water', 'enies', 'castle']) {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { URLSearchParams } from 'node:url'
 import { expeditionPath, expeditions, expeditionURL, inProvince } from '../src/shared/expeditions.js'
 import { realmFromQuery, realms } from '../src/shared/realm-path.js'
 
