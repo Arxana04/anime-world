@@ -19,6 +19,7 @@ export function forecourt(x,z,i,h){
    else part(s*4.92,15.47,3.47,.61,4.26,2.93)
    const depth=i===3?1.96:1.71
    part(10.7*s,15.35,i===3?6.5:6.34,depth,i===3?1.35:.83)
+   if(i!==3&&i!==5)part(12.06*s,15.35,.257,.257,.485+(4.86+i*.35)*.65)
    if(i===3)part(10.7*s,15.35,6.8,2.29,3.79,3.15)
    if(i===4)for(let j=0;j<10;j++){
       const y=5+j*3.26
@@ -47,7 +48,7 @@ function forecourtBed(k,s,i){
  k.box('ashlar',i===2?steel:silver,x,0,z,6.34,.438,1.71)
  k.box('plain',0x2f2628,x,.438,z,6.08,.064,1.53)
  hedge(k,rand,x,z,5.96,1.27,.51,.54)
- if(i!==5)streetTree(k,rand,x+s*1.36,.512,z,4.86+i*.35,i===4?[0x552b27,0x873624,0xb13f21,0xe6753e,0xffb953]:undefined)
+ if(i!==5)streetTree(k,rand,x+s*1.36,.485,z,4.86+i*.35,i===4?[0x552b27,0x873624,0xb13f21,0xe6753e,0xffb953]:undefined)
  for(let j=-2;j<=2;j++)k.box('metal',steel,x+j*1.178,.036,z+.871,.754,.157,.051)
  k.box('daylight',i===2?gold:0xeac895,x,.287,z+.873,6.27,.047,.046)
 }
@@ -265,7 +266,11 @@ export function address(k,i,h,name,accent) {
  if(i!==3){
    k.box('glass',[0x50769a,0x7095a4,0x454c60,0,0x768687,0x60818e][i],0,5,0,32,h-5,28,base)
    for(const s of sides){
-      k.box('metal',materials[i],15.731*s,4.835,0,.593,h-4.751,28.355)
+      for(const edge of sides)k.box('metal',materials[i],15.929*s,4.835,13.822*edge,.423,h-4.751,.712)
+      if (i!==0) for(let n=-3;n<=3;n++) {
+        k.box('metal',i===1||i===4?materials[i]:steel,16.074*s,5,3.662*n,.233,h-4.87,.145)
+        if (i===2 || i===5) k.box('daylight',i===2?gold:emerald,s*16.201,5,3.662*n,.04,h-5,.052)
+      }
       k.box('metal',steel,0,4.793,13.899*s,32,.316,.594,base)
    }
    k.sign(0,h-2.17,-14.138,10.219,2.233,...name,accent,PI,i===1?'clinic':'ink')
@@ -289,7 +294,7 @@ export function address(k,i,h,name,accent) {
       ][i],accent,0,['enamel','clinic','bronze','','','subway'][i])
     }
     if(i!==3)forecourtBed(k,s,i)
-    for(let j=0;j<5;j++)k.box('timber',0x71472f,s*15.39,.1,j*5-10,.22,4.51,.39)
+    if(i!==1)for(let j=0;j<5;j++)k.box('timber',0x71472f,s*15.39,.1,j*5-10,.22,4.51,.39)
  }
  k.box('paving',i===2?0x5e5551:0x88939b,0,.004,15.241,4.17,.021,2.419)
  for(let j=-8;j<=8;j++)k.box('metal',silver,j*.235,.025,15.238,.032,.013,2.227)

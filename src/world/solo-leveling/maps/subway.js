@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import { beam, disc } from '../../province-craft.js'
-import { put, solid, platformLevel as floor } from './plan.js'
+import { put, solid, inSubway, stairwell, platformLevel as floor } from './plan.js'
 
 const green=0x16865c, gold=0xe9b335, gray=0x9ca8b3, silver=0xb2c1cc, white=0xe1e2d9, ink=0x1c2a34
 const base={base:true}
@@ -33,6 +33,21 @@ solid(22,-115.241,9.252,.13,-.44,-2.148)
 for(let i=-5;i<=5;i++){
   solid(22+i*2.622,-115,.376,13.84,-.44,-.691)
   solid(22+i*2.622,-112.45,.181,7.627,-.44,-.72)
+}
+
+// A surface ray from underground must pass through this one opening. Test
+// the whole stair cut, including the thickness of the deck, to keep the
+// skyline visible up the stairs even while the traveler is below ground.
+export function streetOcclusion(){
+ const cut = new T.Box3(new T.Vector3(19.9,-.52,-108.1),new T.Vector3(24.1,.1,-95.9))
+ const frustum = new T.Frustum(), clip = new T.Matrix4()
+ return camera=>{
+   const { x,y,z }=camera.position
+   if (y>=-.52 || !inSubway(x,z) || stairwell(x,z)) return false
+   clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+   frustum.setFromProjectionMatrix(clip,camera.coordinateSystem,camera.reversedDepth)
+   return !frustum.intersectsBox(cut)
+ }
 }
 
 export function stationRoof(){

@@ -51,7 +51,12 @@ export function tunnelLevel(x){
   if (x>=54) return vaultLevel
   return platformLevel - (Math.min(6,x-40)+max(0,x-48)) * (1.6/6)
 }
+export const sideShops=[]
 export function areaName({x,y,z}){
+  if (y>=0 && y<3.12)for(const room of sideShops) {
+    const step = (x-room.face)*room.s
+    if (step>0 && step<room.depth && abs(z-room.z)<room.width/2) return room.title
+  }
   if(y<-.44 && inSubway(x,z)){
     if(x>=54)return z<-121?'Signal Room':'Platform Zero'
     return x>38?'Hapjeong · Service Tunnel':'Hapjeong · Line 2'

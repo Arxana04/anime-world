@@ -193,7 +193,10 @@ export function fixedVisibility(scene, reflectionHeight) {
       reflection.setFromProjectionMatrix(clip.multiply(flip),camera.coordinateSystem,camera.reversedDepth)
     }
     for (const { mesh, bounds } of items) {
-      if (planes.intersectsBox(bounds)||reflection?.intersectsBox(bounds)) mesh.layers.enable(0)
+      // Opaque room boundaries can hide the surface without invalidating
+      // the cached shadow map. Layer 2 remains available to the sun.
+      const inView = !mesh.userData.cameraHidden && planes.intersectsBox(bounds)
+      if (inView || reflection?.intersectsBox(bounds)) mesh.layers.enable(0)
       else mesh.layers.disable(0)
     }
   }

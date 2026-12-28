@@ -1,5 +1,7 @@
 import { put, solid, rng, gates, hanBridges, deckHeight } from './plan.js'
 import { address, forecourt } from './addresses.js'
+import { storeLot, shops, storefront } from './storefronts.js'
+import { ward, wardWalls } from './ward.js'
 import { vehicle } from './vehicle.js'
 const { PI } = Math
 const steel = 0x273044,
@@ -15,16 +17,6 @@ const offices = [
   [66, 22, '야시장', 'NIGHT MARKET', 0xff6287],
   [-66, 66, '한강 아파트', 'RIVERSIDE RESIDENCES', 0xad97ff],
   [66, -66, '합정역', 'HAPJEONG STATION', 0x68e4af],
-]
-const shops = [
-  ['약국', 'PHARMACY'],
-  ['서점', 'BOOKS'],
-  ['카페', 'COFFEE'],
-  ['분식', 'DINER'],
-  ['편의점', '24 HOURS'],
-  ['노래방', 'KARAOKE'],
-  ['미용실', 'HAIR'],
-  ['호텔', 'HOTEL'],
 ]
 function skyline(k, w, d, h, accent, name) {
   k.box('glass', 0x546482, 0, 5, 0, w, h - 5, d, base)
@@ -70,6 +62,7 @@ function hall([x, z, jp, name, accent], i) {
   if (i !== 3) roof(x, z, w, d, h)
   solid(x, z + 15.2, 14, 3, 4.68, 4.26)
   forecourt(x,z,i,h)
+  if (i === 1) ward(x,z)
   for (let n = -4; n <= 4; n++) solid(x + n * 3.35, z, 0.21, d, 5, 4.7)
   for (const s of [-1, 1]) {
     solid(x + 15.75 * s, z, 0.5, d, 5)
@@ -78,7 +71,8 @@ function hall([x, z, jp, name, accent], i) {
   put(x, z, (k) => {
     address(k,i,h,[jp,name],accent)
     if(i!==3)crown(k,w,d,h)
-    k.box('paving', 0x69788f, 0, -0.08, 0, w, 0.11, d)
+    k.box('paving', i===1 ? 0xc5d0d2 : 0x69788f, 0, -0.08, 0, w, 0.11, d)
+    if(i === 1) wardWalls(k)
     k.box('plaster', 0x8595a6, 0, 0, -13.75, w, 5, 0.5)
     k.box('metal', steel, 0, 1.88, -13.4, 11, 2.29, 0.18)
     k.sign(0, 3, -13.29, 10.9, 2.17, jp, name, accent)
@@ -91,30 +85,22 @@ function hall([x, z, jp, name, accent], i) {
       k.box('metal', steel, 9 * s, 0, 13.78, 14, 5, 0.44)
     }
   })
+  if(i === 1) return
   for (const s of [-1, 1])
     for (let j = 0; j < 3; j++) {
       const a = x + s * 8,
         b = z + 7 - j * 7
-      const bed = i === 1,
-        ticket = i === 5,
+      const ticket = i === 5,
         shop = i === 3
       solid(
         a,
         b,
-        bed ? 5 : ticket ? 6.4 : 8,
-        bed ? 3 : ticket ? 1.3 : 2.4,
+        ticket ? 6.4 : 8,
+        ticket ? 1.3 : 2.4,
         shop ? 3.35 : ticket ? 2.82 : 1.48,
       )
       put(a, b, (k) => {
-        if (bed) {
-          for (const e of [-1, 1])
-            for (const f of [-1, 1])
-              k.box('metal', steel, 2.13 * e, 0.03, 1.24 * f, 0.13, 0.62, 0.13)
-          k.box('plain', white, 0, 0.6, 0, 5, 0.41, 3)
-          k.box('cloth', 0x35767d, 0.52, 1.01, 0, 3.76, 0.13, 3)
-          k.box('cloth', white, -1.86, 1.015, 0, 0.95, 0.22, 2.55)
-          k.box('metal', steel, -2.35, 1.01, 0, 0.09, 0.51, 2.98)
-        } else if (ticket) {
+        if (ticket) {
           for (let q = -1; q <= 1; q++) {
             k.box('metal', steel, q * 2.16, 0.03, 0, 2.09, 2.77, 1.28)
             k.box('daylight', cyan, q * 2.16, 1.23, 0.66, 1.35, 0.77, 0.04)
@@ -167,54 +153,12 @@ for (const s of [-1, 1])
         w = 24 + rng() * 7,
         d = 24 + rng() * 6
       const accent = [0x82bbff, 0xe8ae64, 0xff4873, 0x77e4c3][Math.floor(4 * rng())]
-      const name = shops[Math.floor(8 * rng())]
-      solid(x, z, w, d, h)
+      const lot = storeLot(x,z,w,d,h,Math.floor(shops.length*rng()))
+      const name = shops[lot.kind]
       roof(x, z, w, d, h)
       put(x, z, (k) => {
         skyline(k, w, d, h, accent, name)
-        k.box('metal', steel, 0, -0.13, 0, w, 5.13, d)
-        for (const turn of [0, (-s * PI) / 2])
-          k.at(0, 0, 0, turn, () => {
-            const u = turn ? d : w,
-              v = (turn ? w : d) / 2
-            for (let p = -3; p <= 3; p++) {
-              k.box('metal', 0x3d5267, (p * u) / 7, 0.17, v + 0.024, u / 7 - 0.15, 3.04, 0.09)
-              k.box(
-                'daylight',
-                p % 2 ? accent : gold,
-                (p * u) / 7,
-                2.74,
-                v + 0.079,
-                u / 7 - 0.31,
-                0.13,
-                0.05,
-              )
-            }
-            k.box('metal', steel, 0, 3.08, v + 0.54, u, 1.42, 1.15, base)
-            for (let p = -1; p <= 1; p++)
-              k.sign(
-                (p * u) / 3,
-                3.79,
-                v + 1.13,
-                u / 3 - 0.24,
-                1.37,
-                p ? name[0] : name[1],
-                '',
-                accent,
-              )
-            k.box('metal', steel, -u * 0.35, 5, v + 0.74, 1.91, 7.74, 1.31, base)
-            for (let a = 0; a < 4; a++)
-              k.sign(
-                -u * 0.35,
-                11.73 - a * 1.88,
-                v + 1.42,
-                1.84,
-                1.82,
-                (name[0] + '서울')[a] || '가',
-                '',
-                accent,
-              )
-          })
+        storefront(k,lot)
       })
     }
 for (let i = -3; i <= 3; i++) {
@@ -442,7 +386,7 @@ for (const [u, v] of [
 // Parked taxis and emergency vans. The chassis, axle and lamp covers are
 // merged into their street block to avoid per-vehicle draw calls.
 vehicle(-4.34, 17, 0, true, white)
-vehicle(4.45, 19, PI, false, 0xd57e27)
+vehicle(4.45, 18.15, PI, false, 0xd57e27)
 vehicle(11, -4.9, 0, true, white)
 for (const a of [-132, -88, -44, 44, 88, 132])
   for (const b of [-113, -70, -24, 27, 61]) {

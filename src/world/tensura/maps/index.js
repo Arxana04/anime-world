@@ -1,3 +1,4 @@
+import {lakeBank} from './promenade.js'
 import {province} from '../../province-plan.js'
 import {region} from '../../province.js'
 import {relief,rockColor} from './highlands.js'
@@ -34,7 +35,7 @@ export const stops=[
  ['eurazania','Eurazania',256,287,0,-.15],
  ['dragon','Forgotten Dragon City',128,-100,0,-.158],
 ]
-const p=province({seed:73,excavate:relief,tint:rockColor,fieldColor:0x83a750,rough:15,pads:[[0,0,4,148],[-256,0,4,59,0x638a47],[-256,-256,11,66,0x79927b],[0,-256,25,59,0x8c7d65],[-256,256,5,61],[0,256,9,63],[256,-256,18,65],[256,0,5,56,0x769d73],[256,256,5,64,0xbb985a],[128,-128,32,47,0x6f978b]],
+const p=province({seed:73,coastline:lakeBank,excavate:relief,tint:rockColor,fieldColor:0x83a750,rough:15,pads:[[0,0,4,148],[-256,0,4,59,0x638a47],[-256,-256,11,66,0x79927b],[0,-256,25,59,0x8c7d65],[-256,256,5,61],[0,256,9,63],[256,-256,18,65],[256,0,5,56,0x769d73],[256,256,5,64,0xbb985a],[128,-128,32,47,0x6f978b]],
  pools:[[138,187,51,49],[-89,-47,22,29],[-180,-96,47,42]],trails:[[-256,18,256,18],[-256,-234,256,-234],[-256,279,256,279],[0,0,256,-256],...[-256,0,256].map(x=>[x,-260,x,289])],
  climate:(x,z)=>{
    // The square corners of Blumund's outer blocks extend past the round pad.

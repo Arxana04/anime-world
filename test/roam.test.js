@@ -182,6 +182,13 @@ test('Tight static bounds preserve shadow casters behind the lens and activate a
       assert.equal(mesh.layers.isEnabled(0), side > 0)
       assert.ok(mesh.layers.isEnabled(2))
       assert.ok(mobile.layers.isEnabled(0))
+      mesh.userData.cameraHidden = true
+      cull(camera)
+      assert.ok(!mesh.layers.isEnabled(0))
+      assert.ok(mesh.layers.isEnabled(2))
+      mesh.userData.cameraHidden = false
+      cull(camera)
+      assert.equal(mesh.layers.isEnabled(0), side > 0)
     }
   }
 })

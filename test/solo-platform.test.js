@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Mesh, Raycaster, Vector3 } from 'three/webgpu'
+import { Mesh, PerspectiveCamera, Raycaster, Vector3, WebGLCoordinateSystem, WebGPUCoordinateSystem } from 'three/webgpu'
 import { roamMotion } from '../src/shared/roam-motion.js'
 import { Builder } from '../src/world/jujutsu-kaisen/maps/fitout.js'
 import { world } from '../src/world/solo-leveling/maps/index.js'
 import { platformLevel, vaultLevel, tunnelLevel, inSubway } from '../src/world/solo-leveling/maps/plan.js'
-import { hapjeong, stationRoof } from '../src/world/solo-leveling/maps/subway.js'
+import { hapjeong, stationRoof, streetOcclusion } from '../src/world/solo-leveling/maps/subway.js'
 import { platformZero, sundial } from '../src/world/solo-leveling/maps/platform-zero.js'
 
 function move(motion,axis,goal,run=false){
@@ -101,4 +101,28 @@ test('the deck sits strictly below the street and both flights carry a continuou
   mesh.children[0].geometry.dispose()
   mesh.geometry.dispose()
   mesh.material.dispose()
+})
+
+test('the station cut keeps the skyline on a reverse look and restores street draws on ascent', () => {
+ const hidden = streetOcclusion()
+ for(const system of [WebGPUCoordinateSystem,WebGLCoordinateSystem]) {
+  const camera=new PerspectiveCamera(60,16/9,.06,1600)
+  camera.coordinateSystem=system
+  camera.updateProjectionMatrix()
+  const facing=(eye,target)=>{
+    camera.position.set(...eye)
+    camera.lookAt(...target)
+    camera.updateMatrixWorld()
+    return hidden(camera)
+  }
+  assert.equal(facing([22,1.6,-95],[22,-2,-102]),false)
+  assert.equal(facing([22,-1.1,-102],[22,-4,-117]),false)
+  assert.equal(facing([22,-3.74,-113],[22,-3.6,-117]),true)
+  assert.equal(facing([61,-6.9,-114],[80,-5,-114]),true)
+  assert.equal(facing([61,-6.9,-114],[22,2,-97]),false)
+  assert.equal(facing([22,-3.74,-113],[22,2,-96]),false)
+  assert.equal(facing([22,-.41,-111],[22,-1,-119]),false)
+  assert.equal(facing([22,1.7,-109],[22,0,-120]),false)
+  assert.equal(facing([87,-2,-110],[22,-2,-115]),false)
+ }
 })

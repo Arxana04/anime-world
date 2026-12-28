@@ -27,7 +27,9 @@ import {
   stairwell,inSubway,areaName,
 } from './plan.js'
 import './city.js'
-import { hapjeong, stationRoof } from './subway.js'
+import { boulevardTrees } from './avenues.js'
+import { shopWindows } from './storefronts.js'
+import { hapjeong, stationRoof, streetOcclusion } from './subway.js'
 import './breaches.js'
 const { PI, hypot } = Math
 const glow = N.vec3(0.42, 0.76, 1)
@@ -111,6 +113,12 @@ function surfaces(hasWindows, night, below=false) {
     // Bay positions are based on actual floor heights. Shadows of blinds and
     // office partitions alternate behind the curtain wall.
     const bay = N.vec2(p.x.add(p.z).div(1.95), p.y.sub(5).div(3))
+    // Interior frosted windows follow the local hour. The front dispensary
+    // signs and medical equipment stay lit throughout the night.
+    const dark = N.reference('value', 'float', night)
+    const window = is('facade')
+    const outside = N.mix(N.vec3(1.11,1.24,1.39),N.vec3(.018,.056,.14),dark)
+    const sill = N.smoothstep(1.39,3.6,p.y).mul(.83).add(.52)
     const cell = bay.fract()
     const lit = N.texture(grain(), bay.floor().add(0.5).div(256)).r
     const frame = N.smoothstep(0.026, 0.037, cell.x)
@@ -125,12 +133,14 @@ function surfaces(hasWindows, night, below=false) {
       .mul(relief.add(1))
       .mul(contact)
       .mul(N.mix(1, frame.mul(0.62).add(0.19), glass))
+      .mul(window.mul(-.88).add(1))
     m.emissiveNode = tint
       .mul(light.mul(2.1))
+      .add(outside.mul(sill).mul(window))
       .add(
         glassLight
           .mul(occupied)
-          .mul(N.reference('value', 'float', night).mul(0.68).add(0.24))
+          .mul(dark.mul(0.68).add(0.24))
           .add(glow.mul(fresnel.mul(0.35).add(0.028)))
           .mul(glass),
       )
@@ -178,16 +188,20 @@ function street(p, a, b) {
   const block = N.texture(grain(), p.mul(N.vec2(1.25, 2.5)).floor().add(0.5).div(256)).r
   const tile = N.color(0x666579).mul(block.mul(0.21).add(0.98).sub(seam.mul(0.43)))
   const ribs = curb.mul(13).fract().sub(0.5).abs()
-  const guide = N.smoothstep(0.14, 0.18, curb.sub(5.69).abs()).oneMinus()
+  const guide = N.smoothstep(0.14, 0.18, curb.sub(6.08).abs()).oneMinus()
   const concrete = N.mix(
     tile,
     N.color(0xe6ad45).mul(ribs.mul(0.83).add(0.67).sub(seam.mul(0.22))),
     guide,
   )
   const paint = N.smoothstep(0.024, 0.071, curb.sub(4.52).abs()).oneMinus()
-  const tar = N.mix(N.color(0x232838), N.color(0x96a2b4), paint)
+  const gutter = N.smoothstep(.118,.151,curb.sub(4.751).abs()).oneMinus()
+  const edge = N.smoothstep(.065,.099,curb.sub(4.89).abs()).oneMinus()
+  const aggregate = N.texture(grain(), p.mul(.107)).r
+  const tarmac = N.color(0x303640).mul(aggregate.mul(.52).add(.73)).mul(gutter.mul(-.17).add(1))
+  const tar = N.mix(tarmac, N.color(0x96a2b4), paint)
   const wet = N.smoothstep(0.32, 0.72, b.mul(0.76).add(a.mul(0.24)))
-  const lane = N.mix(tar, concrete, side).mul(wet.mul(-0.22).add(1))
+  const lane = N.mix(tar, concrete, side).mul(wet.mul(-0.22).add(1)).add(N.color(0x656878).mul(edge))
   // Corner lamps at (±5.37, ±9.07) and the cool spill of the tenant strips.
   const lamp = road.sub(N.vec2(5.37, 9.07)).length()
   const pool = N.smoothstep(0, 6.5, lamp).oneMinus()
@@ -254,6 +268,7 @@ function land(i, group) {
   ground.position.set(x, 0, z)
   ground.receiveShadow = true
   group.add(ground)
+  return ground
 }
 function ocean(scene, time) {
   const m = new T.MeshStandardNodeMaterial({
@@ -332,6 +347,8 @@ export function build(scene, clock, { night = { value: 1 } } = {}) {
     const k = tiles.get(id)
     k.at(x, y, z, 0, () => draw(k))
   }
+  const exterior = []
+  const hiddenByDeck = streetOcclusion()
   for (const [id,k] of tiles) {
     labels.signs.push(...k.signs)
     const material = id==='station' ? surfaces(false,night,true) : k.skin.includes(skins.glass) ? painter : stonework
@@ -339,11 +356,16 @@ export function build(scene, clock, { night = { value: 1 } } = {}) {
       ? surfaceGroups(k.build(), { material, groveMaterial }, ['material','groveMaterial'],
           skin => skin === skins.canopy ? 1 : 0)
       : new T.Mesh(k.build(), material)
+    if (id !== 'station') exterior.push(mesh)
     mesh.userData.fixedBatch = true
     mesh.castShadow = mesh.receiveShadow = true
     terrain.add(mesh)
   }
-  terrain.add(stationRoof())
+  const panes = shopWindows(night)
+  exterior.push(panes)
+  terrain.add(panes)
+  const canopy = stationRoof()
+  terrain.add(canopy)
   const underpass = new Builder()
   platformZero(underpass)
   const tunnel = new T.Mesh(underpass.build(), surfaces(false,night,true))
@@ -352,10 +374,12 @@ export function build(scene, clock, { night = { value: 1 } } = {}) {
   scene.add(tunnel)
   labels.signs.push(...underpass.signs)
   terrain.add(labels.placards(seoulLettering))
-  for (let i = 0; i < places.length; i++) land(i, terrain)
+  for (let i = 0; i < places.length; i++) exterior.push(land(i, terrain))
   const time = N.reference('value', 'float', clock)
   const water = ocean(scene, time)
-  const rings = portals.map(([x, z, c, dir]) => breach(terrain, x, z, c, dir, time))
+  const breaches = new T.Group()
+  terrain.add(breaches)
+  const rings = portals.map(([x, z, c, dir]) => breach(breaches, x, z, c, dir, time))
   const sky = atmosphere(scene)
   const air = weather(scene, time)
   // Only entirely fog-hidden batches can retire. Save bounds in world metres.
@@ -372,7 +396,9 @@ export function build(scene, clock, { night = { value: 1 } } = {}) {
       }
     })
     .filter(Boolean)
+  const hideBoulevard = boulevardTrees(terrain,groveMaterial)
   const updateGroves = islandGroves(terrain, groveMaterial)
+  let streetHidden = false
   return {
     solar: sundial(tunnel),
     update(t, dt, body, camera) {
@@ -384,8 +410,16 @@ export function build(scene, clock, { night = { value: 1 } } = {}) {
       water.position.x = body.x
       water.position.z = body.z
       sky(camera, body)
-      for (const spin of rings) spin(t, body)
+      const hidden = hiddenByDeck(camera)
+      if (streetHidden !== hidden) {
+        streetHidden = hidden
+        hideBoulevard(hidden)
+        for (const mesh of exterior) mesh.userData.cameraHidden = hidden
+        breaches.visible = water.visible = !hidden
+      }
+      if (!hidden) for (const spin of rings) spin(t, body)
       for (const q of ranges) q.mesh.visible = near(body, q.x, q.z, q.r2)
+      if (hidden) canopy.visible = false
       air(body)
     },
   }

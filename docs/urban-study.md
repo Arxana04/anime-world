@@ -109,3 +109,16 @@ Reviewed twice on 28 December 2026 in `references/detail/sidewalks`. Credits are
 
 Plan the ward around (22, −22), each bed inside 5 × 3 m, all amenities behind the walking line. Keep a 4 m clear middle aisle at each landmark entrance. The ticket and platform deck meets the original street at (22, −96). Move a vault column to x 69.08, leaving the signal door at x 71.6 open. Match the 24 divisions in the lock to the World Clock. In the city, keep existing block footprints, crosswalks and route coordinates. Check signs from two approaches, side elevations from the air, shop windows at pedestrian height, the ward, and a repeat after setting the clock to night.
 
+
+## Blue Gate side streets
+
+The first street-level capture in `references/city-baseline` showed two flat runs of blue metal over most of the lower half of the screen. The side view showed no depth behind the letters. The following street studies were viewed again at window scale on 28 December 2026. Publication dates are unknown unless noted, with publishers credited where no photographer is identified. Local comparison frames are in `references/detail/booklane`. These are real city references. Neither shop is claimed as a story location.
+
+| Study | View and use | Limits |
+| --- | --- | --- |
+| [Wonder Korea](https://www.wonderkorea.kr/en-us/articles/213), 1, and [Seoul Metropolitan Government](https://mediahub.seoul.go.kr/archives/2003132), 2 | Street-facing bookshops in low and high light. Wood shelving behind a small bright window, contrasting wall returns, setback door and deep lintel. | Different shop widths. Infer the stock room from the existing building footprints. |
+| [Korea travel blog, waimanalobeach](https://ameblo.jp/waimanalobeach/entry-12863950232.html), 5, and [Sangdo store page on Daangn](https://www.daangn.com/kr/local-profile/cu-%EC%83%81%EB%8F%84%ED%8F%AC%EC%8A%A4%EC%BD%94%EC%A0%90-f4aj8std6mh5/), 7 | Oblique and front views. Long light panels, closely spaced cooler doors and colorful shelves visible through the front. | Ignore branding. The number of aisles is a design choice. |
+| [Xiefuzi travel blog](https://vakantio.de/en/blog/xiefuzi-reise-blog/gangnam-style), 10, and [KoreaToDo](https://www.koreatodo.com/sinsadong-garosu-gil), 11 | Along and across a tree-lined street. High forks, repeated opening in paving at the curb, mixed narrow and spreading crowns. | Seasonal color and branch heights vary. |
+
+Retain the tower roof boxes and seeded heights at (±22, 22). Open the west street elevation at x ≈ −9.26 into a bookshop, and the east one at x ≈ 8.45 into a corner market. Both run 8.6 m into the building behind a 2.5 m clear door at z = 22. Keep the existing counters and landmarks elsewhere. Add layered windows and shelves behind the sealed side elevations. Build the same front, side, rear and soffit boundaries for movement and for the rendered shell. Keep shelving either side of a clear middle aisle. Use the same seeded layout for curb scenery, avoiding vehicle doors, the rail station, portal cordons and every landmark approach. Capture through each doorway, from the counter looking out, from across the road and after sunset. Check walking and sprinting, the wall, glass, ceiling and roof on both sides.
+
