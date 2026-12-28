@@ -72,7 +72,7 @@ try {
   }
   const act = (key) => '#companion .companion-body [data-action=' + key + ']'
   const menu = async () => {
-    await press('Backquote')
+    await press('KeyJ')
     await until('#companion[open]')
   }
   const close = async (id) => {

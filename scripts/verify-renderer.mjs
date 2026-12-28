@@ -170,7 +170,7 @@ try {
         origin = await page.evaluate(() => performance.timeOrigin)
       } else {
         assert.ok(origin !== null, 'Begin the route with a direct view')
-        await page.keyboard.press('Backquote')
+        await page.keyboard.press('KeyJ')
         await page.locator('#companion [data-action=gates]').click()
         await page.evaluate(() => {
           window.profileSample.frames.length = 0

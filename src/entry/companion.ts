@@ -7,7 +7,8 @@ import { openStudio } from './studio.ts'
 import { openCharacters } from './characters.js'
 import { activeAlly, allies } from '../shared/allies.js'
 import { depart, travelerSlot } from '../shared/realm-gate.js'
-import { realms } from '../shared/realm-path.js'
+import { realms, realmFromQuery } from '../shared/realm-path.js'
+import { clockKey, openWorldClock } from './world-clock.ts'
 import { chapters, chapter, skills, ringIds, errands } from '../story/quest.js'
 import { readCampaign } from '../story/record.ts'
 import './companion.css'
@@ -26,7 +27,7 @@ function currentGate(): Gate {
     if (data?.stop === '1') return 'enies'
     return ['rescue', 'boarding', 'voyage'].includes(data?.view ?? '') ? 'ocean' : 'water'
   }
-  return 'leaf'
+  return (realmFromQuery(new URLSearchParams(location.search)) ?? 'leaf') as Gate
 }
 
 function overview() {
@@ -220,7 +221,7 @@ function details(action: string) {
           ]
       return (
         title('Controls') +
-        `<ul>${[...rows, ...(touch ? [] : [['Traveler menu', 'Backquote'], ['Settings', 'Esc']])].map(([name, key]) => item(name, key)).join('')}</ul><button data-action="input">Control settings</button>`
+        `<ul>${[...rows, ...(touch ? [] : [['World clock', '~'], ['Traveler menu', 'J'], ['Settings', 'Esc']])].map(([name, key]) => item(name, key)).join('')}</ul><button data-action="input">Control settings</button>`
       )
     }
     case 'leave':
@@ -241,15 +242,15 @@ export function setupCompanion() {
   button.id = 'companion-toggle'
   button.setAttribute('aria-label', 'Traveler menu')
   button.setAttribute('aria-haspopup', 'dialog')
-  button.setAttribute('aria-keyshortcuts', 'Backquote')
-  button.title = 'Traveler menu (\u0060)'
+  button.setAttribute('aria-keyshortcuts', 'J')
+  button.title = 'Traveler menu (J)'
   button.innerHTML = badge('compass')
   const dialog = document.createElement('dialog')
   dialog.id = 'companion'
   dialog.setAttribute('aria-label', 'Traveler menu')
   dialog.innerHTML = `<div class="companion-rail">
       ${link('back', 'Back to game')}
-      <i></i>${link('camera', 'Photo mode') + link('settings', 'Settings')}<i></i>${link('leave', 'Return to title')}
+      <i></i>${link('clock', 'World clock', 'aria-label="World clock" title="World clock (~)"') + link('camera', 'Photo mode') + link('settings', 'Settings')}<i></i>${link('leave', 'Return to title')}
     </div><div class="companion-body"></div>`
   document.body.append(button, dialog)
   const panel = dialog.querySelector<HTMLElement>('.companion-body')!
@@ -310,6 +311,10 @@ export function setupCompanion() {
         close()
         openCharacters(!ui('#mission'))
         break
+      case 'clock':
+        close()
+        openWorldClock()
+        break
       case 'camera':
         close()
         openStudio()
@@ -337,7 +342,17 @@ export function setupCompanion() {
   window.addEventListener(
     'keydown',
     (e) => {
-      const toggle = e.code === 'Backquote' && !e.ctrlKey && !e.metaKey && !e.altKey
+      const toggle = e.code === 'KeyJ' && !e.ctrlKey && !e.metaKey && !e.altKey
+      if (clockKey(e) && (dialog.open || !ui(blockers)) &&
+          !(e.target as Element)?.closest?.('input,select,textarea,[contenteditable=true]')) {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (!e.repeat) {
+          if (dialog.open) close()
+          openWorldClock()
+        }
+        return
+      }
       if (dialog.open) {
         e.stopImmediatePropagation()
         if (toggle) {

@@ -184,7 +184,7 @@ export async function roam(world) {
   const built = world.build(scene, clock, { camera, renderer, sun, sunDir, night })
   const duel=built?.encounter?.(at=>impact(scene,at,'stone',true))
   const afterDark = ['ghoul','solo'].includes(world.id)
-  const initial = afterDark ? 19.6 : world.id==='chainsaw'?17.4:11.6
+  const initial = 11.6
   const sky=scene.children.find(o=>o.userData.realmSky)
   const daylight=lights(scene,renderer,sun,skyLight,sunDir,{night,initial,sky,afterDark})
   const climate=world.climateBands?.({sky,fog:scene.fog,night,sun,hemi:skyLight,clock})

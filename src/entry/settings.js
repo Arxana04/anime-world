@@ -137,7 +137,7 @@ const rows = [
     'Vertical field of view of the exploration camera.',
     (v) => explorationFov(v, realm, innerWidth / innerHeight) + '°',
   ],
-  ['display', 'timeOfDay', 'World time', 'Cycle follows the local clock. Choose a fixed light for exploring or photos.'],
+  ['display', 'timeOfDay', 'World time', 'Cycle starts by day. Press ~ to wait, or choose fixed light for new visits.'],
   ['display', 'vignette', 'Vignette', 'Gently darkens the screen corners.'],
   ['display', 'grain', 'Film grain', 'Fine grain that hides color banding in the sky.'],
   ['display', 'showFps', 'Performance overlay', 'Frame rate and frame time in the top corner.'],

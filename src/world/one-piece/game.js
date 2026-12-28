@@ -871,14 +871,15 @@ export async function sail() {
       .clampLength(0, 1)
       .multiplyScalar(distance)
   }
-  const daylight=environmentClock(11)
+  const daylight=environmentClock(8, hour => {
+    timeOffset=((hour+16)%24)*20-clock.value
+  })
   function draw(_now, dt) {
     seaDestination(encounter ? 'ocean' : stop ? 'enies' : 'water')
     clock.value += dt
     sight.unveil()
-    const localTime=clock.value+timeOffset
-    const lightPhase=daylight.step(dt,portHour(localTime))
-    const townTime=daylight.mode==='cycle'?localTime:((lightPhase.hour+16)%24)*20
+    const lightPhase=daylight.step(dt,portHour(clock.value+timeOffset))
+    const townTime=daylight.mode==='cycle'?clock.value+timeOffset:((lightPhase.hour+16)%24)*20
     const elevation=lightPhase.elevation
     const skyPhase=lightPhase.name
     if(canvas.dataset.light!==skyPhase) canvas.dataset.light=skyPhase

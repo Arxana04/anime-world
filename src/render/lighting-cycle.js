@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import * as N from 'three/tsl'
 import { worldTime } from '../shared/clock.js'
 import { preferences } from '../entry/settings.js'
+import { bindWorldClock } from '../entry/world-clock.ts'
 import { grain } from '../world/black-clover/maps/surface-nodes.js'
 
 const lunar = new T.Color(0x9bbdff)
@@ -14,9 +15,11 @@ const golden = new T.Color(0xffb16a)
 const rose = new T.Color(0xffcca1)
 const noon = new T.Color(0xfff4df)
 
-export function environmentClock(initial){
+export function environmentClock(initial,syncLocal){
  const url=new URLSearchParams(location.search)
- return worldTime(preferences,initial,url.get('time'))
+ const clock=worldTime(preferences,initial,url.get('time'),syncLocal)
+ bindWorldClock(clock)
+ return clock
 }
 
 // Keep each realm's cloud fields and sunlit colours. For night scenes the

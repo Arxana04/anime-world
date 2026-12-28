@@ -718,8 +718,8 @@ export async function start() {
   }
   const flightTap = flightGesture()
   let flying = false
-  const daylight=environmentClock(8)
   let time = 48
+  const daylight=environmentClock(8.2,hour => { time=((hour+19)%24)*15 })
   let engaged = false
   const frames = timeline(
     renderer,
@@ -737,10 +737,10 @@ export async function start() {
     particles.advance(dt)
     time = (time + dt) % dayLength
     const state=daylight.step(dt,(time/15+5)%24)
-    const hour=daylight.mode==='cycle'?time:165+30*state.twilight
+    const hour=time
     const name=state.name
     if (renderer.domElement.dataset.light!==name)renderer.domElement.dataset.light=name
-    storm = sky.tick(dt,t,hour,daylight.mode==='cycle'?undefined:state.twilight)
+    storm = sky.tick(dt,t,hour,state.twilight)
     blow(dt, storm, camera)
     raid.collapse.update(dt, x, z)
     if (preferences.steady) intro = 0
