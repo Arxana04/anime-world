@@ -2,7 +2,7 @@ import { lights } from '../../render/lighting-cycle.js'
 import './flight.css'
 import { landingSurfaces } from './maps/surfaces.js'
 import { fly, jumpGesture, takeOff, traverse } from './maps/flight.js'
-import { behindHill, visibleBeyondWall } from './maps/visibility.js'
+import { behindCityWall, behindHill, visibleBeyondWall } from './maps/visibility.js'
 import * as T from 'three/webgpu'
 import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
@@ -485,7 +485,7 @@ export async function explore() {
       hintFlight(town.near.message)
       greeted = town.near.id
     }
-    grove.step(t)
+    grove.step(t, camera.position)
     daylight.tick(dt)
     beam.value.copy(sunDir)
     sky.position.set(x, 0, z)
@@ -538,7 +538,8 @@ export async function explore() {
         }
         const shadowView = sun.shadow.getFrustum()
         for (const { object, box } of cells) {
-          if (frustum.intersectsBox(box) && !behindHill(camera.position, box)) object.layers.enable(0)
+          if (frustum.intersectsBox(box) && !behindHill(camera.position, box)
+              && !behindCityWall(camera.position, box)) object.layers.enable(0)
           else object.layers.disable(0)
           if (refresh && object.castShadow) {
             if (shadowView.intersectsBox(box)) object.layers.enable(2)

@@ -1,3 +1,4 @@
+import { pineAt } from './groves.js'
 import { put, solid, seed } from './plan.js'
 import { random } from '../../../shared/terrain-math.js'
 import { PI, cos, sin, dark, iron, sides, slab, shard, rod } from './depth.js'
@@ -12,6 +13,10 @@ function crown() {
     const h = 29 + 3.1 * sin(j * 0.44) + 2.9 * rand() - 0.029 * j * j
     const z = 616.2 + 1.9 * cos(j * 0.84) + rand() * 2
     const low = Math.abs(j) <= 2 ? 8 : 0
+    // Anchor each root in its own surveyed section, including the dips
+    // in the shelf where a smooth approximation would leave it floating.
+    if (j % 3 === 0) pineAt(x, h, z - 6.37, 4.7 + 2.19 * cos(j))
+    else put(x, z - 6.37, (k) => pad(k, 0, 0.11, 0, 1.94 + 0.81 * sin(j * 5.1), 1.5, 1.9, j, 5), h)
     section.push([
       [x, low, z],
       [x, h * 0.54, z - 1.67],
@@ -164,6 +169,22 @@ function commandMast(x, z) {
 
 export function coast() {
   crown()
+  for (const s of sides) {
+    for (const [i, [r, z]] of [
+      [12, 629],
+      [15.3, 649],
+      [13, 666],
+      [14.7, 688],
+      [27, 681],
+      [29, 657],
+      [33, 636],
+      [22, 623],
+    ].entries()) {
+      const x = s * r,
+        h = 5.72 + 1.41 * sin(i * 2.33 + s)
+      pineAt(x, 0, z, h)
+    }
+  }
   throat()
   commandMast(-31, 646)
   commandMast(29, 676)
@@ -216,42 +237,6 @@ export function coast() {
       })
     }
   }
-}
-
-// Salt-scorched shrubs along the top. Read the dark ridges between clusters.
-for (let i = -24; i <= 24; i++) {
-  const x = i * 3.09,
-    y = 30 + 3.1 * sin(i * 0.44) - 0.029 * i * i,
-    z = 611 + 1.9 * cos(i * 0.84)
-  put(x, z, (k) => {
-    const size = 2.13 + 1.44 * sin(i * 2.47)
-    k.lathe(
-      'plain',
-      i % 2 ? 0x528038 : 0x36572d,
-      0,
-      y - 2.1,
-      0,
-      [
-        [size, 0],
-        [size * 0.97, 2.21],
-        [0, 3.9],
-      ],
-      5,
-    )
-    k.lathe(
-      'plain',
-      0x758e39,
-      0.74,
-      y - 0.64,
-      0,
-      [
-        [1.69, 0],
-        [1.51, 1.12],
-        [0, 1.83],
-      ],
-      4,
-    )
-  })
 }
 
 // A fan of ash and cinder replaces the turf under the rock mouth. Emit
@@ -326,5 +311,25 @@ for (const side of sides) {
         4,
       )
     })
+  }
+}
+
+// Coastal pines have a broad leeward side and spaced, flattened crowns.
+// The lighter points sit above the shadowed lower line of each pad.
+function pad(k, x, y, z, w, h, d, id, n) {
+  const p = (i) => {
+    const a = (i * 2 * PI) / n,
+      r = 0.94 + 0.18 * sin(3 * a + id)
+    return [x + w * r * sin(a), y + 0.14 * h * sin(2 * a + id), z + d * r * cos(a)]
+  }
+  for (let i = 0; i < n; i++) {
+    const a = p(i),
+      b = p(i + 1)
+    k.face('plain', (i + id) % 3 ? 0x527c37 : 0x779239, [
+      a,
+      b,
+      [x - 0.25 * w, y + 0.68 * h, z + 0.12 * d],
+    ])
+    k.face('plain', i % 2 ? 0x284932 : 0x2d5938, [b, a, [x + 0.08 * w, y - 0.38 * h, z]])
   }
 }

@@ -3,6 +3,10 @@ import * as N from 'three/tsl'
 import { seoulLettering } from '../../shop-lettering.js'
 import { Builder } from '../../jujutsu-kaisen/maps/fitout.js'
 import { grain, skins } from '../../black-clover/maps/surface-nodes.js'
+import { surfaceGroups } from '../../roam-batches.js'
+import { canopyMaterial } from '../../canopy.js'
+import { platformZero, sundial } from './platform-zero.js'
+import { islandGroves } from './groves.js'
 import { breach } from './rift.js'
 import { climateBands, weather } from './climate.js'
 import { smooth } from '../../../shared/terrain-math.js'
@@ -20,16 +24,16 @@ import {
   draws,
   sea,
   portals,
-  stairwell,inSubway,
+  stairwell,inSubway,areaName,
 } from './plan.js'
 import './city.js'
-import './subway.js'
+import { hapjeong, stationRoof } from './subway.js'
 import './breaches.js'
 const { PI, hypot } = Math
 const glow = N.vec3(0.42, 0.76, 1)
 const haze = 0x435581
 
-function surfaces(hasWindows, night) {
+function surfaces(hasWindows, night, below=false) {
   const m = new T.MeshStandardNodeMaterial()
   const p = N.positionWorld
   const uv = N.uv()
@@ -63,6 +67,13 @@ function surfaces(hasWindows, night) {
     .add(grainB.sub(0.5).mul(0.21))
     .add(block.sub(0.5).mul(0.27).mul(joint))
     .sub(line.mul(0.48))
+  if(below){
+    const panels=uv.mul(N.vec2(3.5,5.8))
+    const cut=panels.fract().sub(.5).abs()
+    const lines=N.smoothstep(.445,.492,cut.x.max(cut.y)).mul(is('tile'))
+        .mul(N.smoothstep(.21,.72,N.fwidth(panels).length()).oneMinus())
+    relief=relief.sub(lines.mul(.39))
+  }
   if (!hasWindows) {
     // Carry the same bent bedding across neighbouring volcanic faces.
     // The second coordinate also has a slope on horizontal cavern floors.
@@ -127,6 +138,23 @@ function surfaces(hasWindows, night) {
   } else {
     m.colorNode = tint.mul(relief.add(1)).mul(contact)
     m.emissiveNode = tint.mul(light.mul(1.92)).add(tint.mul(0.105)).add(spill)
+  }
+  if(below) {
+    // Narrow turquoise spill from the service lights and radial falloff
+    // around the lock. Simulate reflected light without more shadow passes.
+    const hall=N.smoothstep(51,55,p.x)
+    const dist=N.vec3(p.x.sub(81),p.y.add(4.64),p.z.add(114)).length()
+    const halo=N.smoothstep(3.4,14,dist).oneMinus()
+    const aisle=p.z.add(114).abs()
+    const stripe=N.smoothstep(0,1.97,aisle.sub(1.64).abs()).oneMinus()
+    const lines=p.x.sub(57.2).div(7.08).add(.5).fract().sub(.5).mul(7.08)
+    const lamp=N.vec3(lines, p.y.add(5.7), aisle.sub(4.2))
+    const wash=N.float(1).div(lamp.dot(lamp).mul(.27).add(1))
+    const atlasLight=N.smoothstep(2.15,5.64,p.x.sub(22).abs()).mul(.084)
+    const ceramic=N.mix(N.float(.28).add(atlasLight),N.float(.15),N.smoothstep(34,40,p.x))
+    const pool=N.mix(ceramic,wash.mul(.61).add(stripe.mul(.11)).add(halo.mul(.73)),hall)
+    const under=N.smoothstep(.04,.83,p.y.negate())
+    m.emissiveNode=m.emissiveNode.add(N.vec3(.39,.76,1).mul(pool).mul(tint.add(.046)).mul(under))
   }
   m.roughnessNode = N.float(0.87)
     .sub(glass.mul(0.66))
@@ -236,7 +264,7 @@ function ocean(scene, time) {
   })
   const p = N.positionWorld.xz
   // The continuous sea plane cannot show through below-street platforms.
-  m.maskNode=p.x.sub(22).abs().greaterThan(17).or(p.y.add(110).abs().greaterThan(16))
+  m.maskNode=p.x.sub(44).abs().greaterThan(40).or(p.y.add(112).abs().greaterThan(18))
   const a = N.texture(grain(), p.mul(0.056).add(time.mul(0.017))).r
   const b = N.texture(grain(), p.mul(N.vec2(0.019, 0.087)).sub(time.mul(0.023))).r
   const ripple = a.mul(0.6).add(b.mul(0.4))
@@ -293,23 +321,36 @@ function near(body, x, z, r2) {
 export function build(scene, clock, { night = { value: 1 } } = {}) {
   const terrain = new T.Group()
   scene.add(terrain)
+  const groveMaterial = canopyMaterial(night)
   const painter = surfaces(true, night),
     stonework = surfaces(false),
     tiles = new Map(),
     labels = new Builder()
   for (const [x, z, y, draw] of draws) {
-    const id = Math.floor(x / 52) * 3000 + Math.floor(z / 52)
+    const id = draw===hapjeong ? 'station' : Math.floor(x / 52) * 3000 + Math.floor(z / 52)
     if (!tiles.has(id)) tiles.set(id, new Builder())
     const k = tiles.get(id)
     k.at(x, y, z, 0, () => draw(k))
   }
-  for (const k of tiles.values()) {
+  for (const [id,k] of tiles) {
     labels.signs.push(...k.signs)
-    const mesh = new T.Mesh(k.build(), k.skin.includes(skins.glass) ? painter : stonework)
+    const material = id==='station' ? surfaces(false,night,true) : k.skin.includes(skins.glass) ? painter : stonework
+    const mesh = k.skin.includes(skins.canopy)
+      ? surfaceGroups(k.build(), { material, groveMaterial }, ['material','groveMaterial'],
+          skin => skin === skins.canopy ? 1 : 0)
+      : new T.Mesh(k.build(), material)
     mesh.userData.fixedBatch = true
     mesh.castShadow = mesh.receiveShadow = true
     terrain.add(mesh)
   }
+  terrain.add(stationRoof())
+  const underpass = new Builder()
+  platformZero(underpass)
+  const tunnel = new T.Mesh(underpass.build(), surfaces(false,night,true))
+  tunnel.receiveShadow=true
+  tunnel.userData.fixedBatch=true
+  scene.add(tunnel)
+  labels.signs.push(...underpass.signs)
   terrain.add(labels.placards(seoulLettering))
   for (let i = 0; i < places.length; i++) land(i, terrain)
   const time = N.reference('value', 'float', clock)
@@ -331,8 +372,15 @@ export function build(scene, clock, { night = { value: 1 } } = {}) {
       }
     })
     .filter(Boolean)
+  const updateGroves = islandGroves(terrain, groveMaterial)
   return {
+    solar: sundial(tunnel),
     update(t, dt, body, camera) {
+      updateGroves(body, camera)
+      // Behind a solid roof everywhere except the station cut. Keep the
+      // far arch visible all the way from the platform, including on exit.
+      tunnel.visible = (body.y < -.25 || camera.position.y < 0) && near(body,46,-114,75*75)
+      scene.userData.sunless = body.y < -2 && camera.position.y < 0 && inSubway(body.x,body.z)
       water.position.x = body.x
       water.position.z = body.z
       sky(camera, body)
@@ -357,6 +405,7 @@ export const world = {
   people,
   build,
   climateBands,
+  areaName,
   floor,
   obstacle,
   ceiling,

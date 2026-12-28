@@ -74,3 +74,38 @@ The initial 08 public entrances are in `references/urban8-public-a` and `urban8-
 * [Think of Seoul, September 2019](https://thinkofseoul.blogspot.com/2019/09/how-to-go-to-lab-5gam-131label-from.html) shows the view out towards a Hapjeong crosswalk. Allow an open corner and tactile paving beside the stair.
 * [Honknow Blog, 30 October 2025](https://www.honknowblog.com/entry/2025/10/30/110739) against [ACGNLA, from the sidewalk](https://www.acgnla.com/zx/dm/14894.html). The live kiosk has a metal top and the film study shows a red cap. Take the red cap and the live rail and hedge spacing.
 * [Kumi, corner concept](https://twitter.com/D_Kumii/status/1578038335599087617) confirms the steep returns and a secondary light building set at the side. Compare the arch, compact lettering and proportions of the windows. [Ponpokonwes, across the balcony](https://ponpokonwes.com/archives/89333806.html) supports pale handrails, pale slabs and compact condensers high on the wall. This is a repeated source, not another view.
+
+## Second walk, Hapjeong and Gangnam
+
+Follow-up to [#65](https://github.com/JayDev-27/anime-world/issues/65), 28 December 2026. Full street and overhead passes in `references/urban7-revisit` showed a mottled rectangle of overlapping pavement at the station roof, a row of empty hanging rods above the platform and solid featureless end walls. The subway stopped at a train with no dungeon access. Daylight also highlighted the blank sides and identical retail ground floors of several towers.
+
+All listed images were studied at thumbnail and enlarged scales on 28 December. Credits name the publisher if photographer or date is unknown. The contact sheets are in ignored `references/detail/hapjeongstudy` and `metrostudy`.
+
+| Source | View and evidence | Uncertainty |
+| --- | --- | --- |
+| [LERK, 21 November 2018](https://commons.wikimedia.org/wiki/File%3ASeoul-metro-Hapjeong-station-entrance-2-20181121-084458.jpg), entrance 2, and [Wikitree, exit 4](https://www.wikitree.co.kr/articles/921969) | Head-on canopy ribs and wayfinding pylon. Cream wall tile, dark sign, Line 2 green and Line 6 ochre, exit number on the right. | These are different exits. Use the first for materials only. |
+| [이경준, 31 August 2009](https://commons.wikimedia.org/wiki/File%3A%ED%95%A9%EC%A0%95%EC%97%AD_%EC%8A%B9%EA%B0%95%EC%9E%A5.jpg) and [LERK, 21 November 2018](https://commons.wikimedia.org/wiki/File%3ASeoul-metro-238-Hapjeong-station-platform-20181121-084030.jpg) | Along the two platforms. Full height glazed screen doors, strong ceiling strips, warning line, tactile path and a separate line identifier. | The game compresses both levels into one island. |
+| [박준한, Railway Economy](https://www.redaily.co.kr/news/articleView.html?idxno=2524), concourse, and [Asan Best exit guide](https://asanbestent.com/info) | Green column casings, line bands, suspended yellow and black guides above the landings. | These are interchange details, not exact positions for a smaller plan. |
+| [FtWeezerd, entrance still](https://x.com/SoloLevelingGuy/status/1877050903267623140) and [Alpha Coders, stair view](https://wall.alphacoders.com/big.php?i=1347905) | The street cut reads as a simple high contrast threshold. Cool practical strips lead down into a dim, tiled side passage with exposed conduits. | Unofficial captures. Use the lighting relationship only. |
+| [Thrillophilia, Gangnam](https://www.thrillophilia.com/destinations/seoul/places-to-visit) and [Wikimedia Commons, Gangnam bus stop](https://commons.wikimedia.org/wiki/File%3AGangnam_Station_Bus_Stop.jpg) | Wide street-level views. Window bays continue around most tower corners. Canopies, trees, bus shelters and freestanding lights break the line at walking height. | Buildings and seasons vary. |
+
+### Original route plan
+
+The city uses a 44 m street pitch. Stay within the existing 4 m stair opening at (22, −96). Keep the platform at −5.4 m. Set the top of the ceiling slab below the road, anchor signs, articulate tile seams and crowns, add light spill, glazing, utility cabinets, route symbols and a continuous tactile route. Split the east wall at (38, −114). A pair of low flights descends east behind the route sign, turns from white enamel to dark brick and reaches an abandoned underground hall at height −8.6 m. The original chamber runs from x 54 to 82 and z −128 to −100, with a fractured track bed, a luminous seal, an accessible side recess and a return along the same path. Separate overhead street collisions and water from the lower level. Preserve atlas stops and all portal pairs.
+
+Test the route in both directions under the city without using flight or the map. Raycast the roof, walls, props and bearings. Check the daylight street from above, the platform edge at standing height, the corridor from both directions, the side recess and the sweep back to the street. Check the same stops at night. On the skyline, preserve each footprint and height, articulate the glazing around corners and keep pedestrian paths clear.
+
+## Window and shoulder pass
+
+A second review of the Seoul street revealed gray panels that read as closed shops and full-height blank side piers on otherwise glazed towers. The hospital's existing six stations had little distinction from the desks in other buildings. The platform door into the signal room was aligned with a structural pillar.
+
+Reviewed twice on 28 December 2026 in `references/detail/sidewalks`. Credits are to the publisher when the photographer or publication day was unavailable.
+
+| View | Observation and limit |
+| --- | --- |
+| [Coffee Bean Korea, front elevation](https://www.coffeebeankorea.com/store/store_mobile_popup.asp?StoreNo=277) and [Trend Traveller, 26 June 2018, street corner](https://trend-traveller.com/2018/06/26/retail-notes-from-seoul-a-new-era-of-beauty-retail-boots-chicor-lalavla-olive-young/) | Continuous windows, structural uprights, window graphics and a deeper shop jamb. Use varied generic businesses, without store trademarks. |
+| [Kyunghyang Shinmun, 5 October 2023, Gangnam crossing](https://www.khan.co.kr/article/202310051500001) and [sylphy97delightful, pedestrian refuge](https://ameblo.jp/sylphy97delightful/entry-12908622408.html) | Contrasting rounded and square towers, deep street trees, outward lamp arms, tactile paving and a shade canopy. True lens and lane widths unknown. |
+| [Arum Journal, 23 January 2024, side of a ward](https://arumjournal.com/2024/01/23/solo-leveling-episode-3-review-from-loser-to-player/) and [The Cinemaholic, inside a room](https://thecinemaholic.com/solo-leveling-episode-3-recap/) | Off-white plastic railings, warm inserts, a low table, padded bedding and side lighting. Establish an original six-bed ward within the existing footprint. |
+
+Plan the ward around (22, −22), each bed inside 5 × 3 m, all amenities behind the walking line. Keep a 4 m clear middle aisle at each landmark entrance. The ticket and platform deck meets the original street at (22, −96). Move a vault column to x 69.08, leaving the signal door at x 71.6 open. Match the 24 divisions in the lock to the World Clock. In the city, keep existing block footprints, crosswalks and route coordinates. Check signs from two approaches, side elevations from the air, shop windows at pedestrian height, the ward, and a repeat after setting the clock to night.
+

@@ -24,7 +24,7 @@ function paint(ctx,{line,small,stripe,style},tokyo) {
  const seed=line.codePointAt(0)+stripe
  const stock=tokyo?['ink','coffee','red','ivory','paper','mint']:['enamel','blue','mint','red','white','ink']
  const service=small&&/EXIT|EMERGENCY|GATE|RETURN|RESTRICTED|ALARM|FLOOR|PLATFORM|TRACK/.test(small)
- const [paper,ink,edge]=custom??(service?stocks.ink:stock.length?stocks[stock[seed%stock.length]]:stocks.ivory)
+ const [paper,ink,edge]=custom??(service ? stocks.ink : stocks[stock[seed%stock.length]])
  const accent=custom?edge:'#'+stripe.toString(16).padStart(6,'0')
  ctx.fillStyle=paper
  ctx.fillRect(0,0,512,128)

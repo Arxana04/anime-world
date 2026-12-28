@@ -1,3 +1,6 @@
+import { skins } from '../../black-clover/maps/surface-nodes.js'
+import { fireworks } from './lantern-festival.js'
+import { poolSurface } from './swim-club.js'
 import * as T from 'three/webgpu'
 import * as N from 'three/tsl'
 import { tokyoLettering } from '../../shop-lettering.js'
@@ -57,6 +60,11 @@ export const world = {
   title: 'Chainsaw Man',
   number: '08',
   half: 360,
+  areaName({x,y,z}){
+    if(y>14 && Math.abs(x+44)<15.3 && Math.abs(z+88)<10.3) return 'School · Rooftop Pool'
+    if(Math.abs(x+133)<16 && z>157 && z<206 && y<10) return 'Riverside Lantern Festival'
+    if(Math.abs(x+144)<5 && Math.abs(z+137)<4.5 && y<4) return 'Forester’s Cabin'
+  },
   stops,
   portal,
   people,
@@ -66,11 +74,11 @@ export const world = {
   ceiling,
   drawMap: plan.drawMap,
   obstacle: plan.obstacle,
-  sky: 0xc89484,
-  fog: 0x8b7981,
+  sky: 0xa9d2e4,
+  fog: 0xb0c8d2,
   density: 0.0084,
   climateBands,
-  sun: 0xffbe8e,
+  sun: 0xffeccd,
   power: 2.13,
   ambient: 1.53,
   build,
@@ -138,12 +146,12 @@ function textures(scene, clock,night) {
     .mul(0.64)
     .add(noise(q.mul(2.64)).mul(0.36))
   const edge = N.smoothstep(0.01, 0.52, dir.y)
-  const sunset = N.mix(N.color(0xfeb37f), N.color(0x33435c), edge)
-  const clouds = N.smoothstep(0.26, 0.83, puff).mul(N.smoothstep(0.01, 0.27, dir.y))
-  const sun = dir.dot(N.vec3(0.36, 0.17, -0.917).normalize()).max(0)
-  sky.colorNode = N.mix(sunset, N.color(0x785764), clouds).add(
-    N.vec3(1, 0.49, 0.21).mul(sun.pow(10).mul(0.5).add(sun.pow(780).mul(1.72))),
-  )
+  // The shared solar cycle adds the sun disk, dusk and stars. A second
+  // baked sun here would remain visible in the north at noon.
+  const zenith = N.mix(N.color(0xd4e7ec), N.color(0x4388c5), edge)
+  const high = N.smoothstep(.4,.77,puff).mul(N.smoothstep(0.01, 0.24, dir.y))
+  const clouds = N.mix(N.color(0xadc3d9), N.color(0xfff9e8), N.smoothstep(.42,.71,puff))
+  sky.colorNode = N.mix(zenith, clouds, high)
   const dome = new T.Mesh(new T.SphereGeometry(630, 32, 24), sky)
   dome.userData.realmSky=true
   dome.renderOrder = 6
@@ -170,6 +178,7 @@ function textures(scene, clock,night) {
   river.position.y = -1.8
   river.receiveShadow = true
   scene.add(river)
+  poolSurface(scene,line,night)
   return { map, dome, river }
 }
 function railway(scene, material) {
@@ -198,6 +207,12 @@ function railway(scene, material) {
 // Keep the shower outside when looking down the threshold from inside.
 // Exterior awnings still count as outdoors to the camera and HUD.
 export function sheltered(x, z, y = Infinity) {
+  if (Number.isFinite(y)) {
+    if (y>6.1)return false
+    if (Math.abs(x+133)<4.62&&Math.abs(z-176)<4.62&&y<5.686)return true
+    if (y<2.339&&Math.abs(Math.abs(x+133)-7.09)<1.9&&[199,192.65,186.3,165.53].some(c=>Math.abs(z-c)<2.67))return true
+  }
+  if (Math.abs(x+144)<5.45&&Math.abs(z+137)<5.12)return true
   if (y < deck.bottom && atDeck(x, z)) return true
   if (Math.abs(x - paths.shrine.x) < 11.1 && Math.abs(z - paths.shrine.z + 4) < 7.1) return true
   if (Math.abs(z - 133) <= 2.36) return true
@@ -209,7 +224,7 @@ export function sheltered(x, z, y = Infinity) {
   }
   return false
 }
-function rain(scene) {
+function rain(scene,night) {
   const rand = random(8117),
     points = []
   for (let i = 0; i < 1550; i++) {
@@ -238,7 +253,8 @@ function rain(scene) {
   streaks.frustumCulled = false
   scene.add(streaks)
   return (t, body) => {
-    material.opacity=.19*(1-clearing(body.x, body.z))
+    const rainStreet=Math.max(0,1-Math.hypot(body.x+44,body.z-8)/39)
+    material.opacity=(.056+.134*Math.max(rainStreet,night.value))*(1-clearing(body.x, body.z))
     streaks.visible = material.opacity>.001 && !sheltered(body.x, body.z, body.y)
     anchor.value.set(body.x - 22, body.y - 4, body.z - 22)
     phase.value = (t * 13) % 24
@@ -257,8 +273,16 @@ function windows(night){
 }
 function build(scene, clock, {night}) {
   const palette=streetMaterials(night)
-  const materials = {smooth:palette.smooth, detailed:palette.detailed, glass:windows(night),get rock(){return palette.rock}},
+  const materials = {smooth:palette.smooth, detailed:palette.detailed, glass:windows(night),get rock(){return palette.rock},get leaves(){return palette.leaves}},
     labels = new Builder()
+  // Lantern paper, stove doors and warning lamps have warm light of their
+  // own. The same skin on cool glass should still follow the sky at night.
+  const tint = N.attribute('color', 'vec3')
+  const warm = N.smoothstep(.24, .63, tint.r.sub(tint.b))
+  const lamp = N.step(N.abs(N.attribute('skin', 'float').sub(skins.daylight)), .5)
+  const glow = tint.mul(warm.mul(lamp).mul(N.reference('value', 'float', night)).mul(2.07))
+  for (const mat of [materials.smooth, materials.detailed])
+    mat.emissiveNode = mat.emissiveNode.add(glow)
   const parts = district(() => {}, true)
   for (const kit of parts.values()) {
     labels.signs.push(...kit.signs)
@@ -271,15 +295,17 @@ function build(scene, clock, {night}) {
   const signs = labels.placards(tokyoLettering)
   scene.add(signs)
   const { map, dome, river } = textures(scene, clock,night)
+  const festivalLights=fireworks(scene)
   const clearingView = doorField(scene,clock,night,ground,plan.obstacle)
   const train = railway(scene, materials.detailed),
-    streaks = rain(scene)
+    streaks = rain(scene,night)
   return {
     update(t, dt, body, camera) {
       // Loop beyond the navigation area, fully obscured by coastal fog.
       train.position.set(((t * 17 + 444) % 880) - 440, 7.82, 133)
       streaks(t, body)
       clearingView(body)
+      festivalLights(t,body)
       dome.position.copy(camera.position)
       river.position.x = camera.position.x
       river.position.z = camera.position.z

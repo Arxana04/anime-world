@@ -44,3 +44,35 @@ export function behindHill(eye, box) {
   }
   return true
 }
+
+// From outside the ring, the near intersections of a convex box's rays
+// with the city wall form a continuous arc. Its two angular extremes come
+// from footprint corners. Require every corner to cross solid stone in
+// the same quadrant, leaving clearance around openings and tangencies.
+// This is only a lens test. Never suppress a shadow or reflection layer.
+export function behindCityWall(eye, box) {
+  if (eye.y <= 0 || eye.y >= wall.high || box.max.y >= wall.high) return false
+  const radius2 = wall.r * wall.r
+  const outside = eye.x * eye.x + eye.z * eye.z - radius2
+  if (outside < wall.r * 16) return false
+  let quadrant
+  for (let i = 0; i < 4; i++) {
+    const dx = (i & 1 ? box.max.x : box.min.x) - eye.x
+    const dz = (i & 2 ? box.max.z : box.min.z) - eye.z
+    const along = -(eye.x * dx + eye.z * dz)
+    if (along <= 0) return false
+    const length2 = dx * dx + dz * dz
+    const disc = along * along - length2 * outside
+    if (disc <= length2 * wall.r * 2) return false
+    const t = (along - Math.sqrt(disc)) / length2
+    // Do not cull the wall itself or anything in front of it.
+    if (t >= 1 || (1-t)**2 * length2 < 64) return false
+    const x = eye.x + t * dx
+    const z = eye.z + t * dz
+    if (Math.min(Math.abs(x), Math.abs(z)) < gapHalf + 4) return false
+    const side = (x > 0 ? 1 : 0) + (z > 0 ? 2 : 0)
+    if (i && side !== quadrant) return false
+    quadrant = side
+  }
+  return true
+}

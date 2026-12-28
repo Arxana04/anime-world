@@ -12,6 +12,16 @@ const metal=(k,c,...dims)=>k.box('metal',c,...dims,base)
 const lit=(k,c,...dims)=>k.box('daylight',c,...dims,base)
 
 export const cafes=[[0,0],[-88,88]]
+// Fill the gaps between shops, leaving crossings, portals and landmark
+// approaches clear. Use one position list for both roots and collision.
+const beds=[[-50,-3.52],[-38,-3.52],[-56,-3.52],[-32,-3.52],
+ [-55,15.4],[-33,15.4],[13.23,-6.5],[-13.23,-6.5],
+ [-100.5,81],[-75.5,81],[77,14.65],[99,14.65]]
+for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+  if((Math.abs(i)+Math.abs(j))%2===0 || (i===-1&&j===0))continue
+  const s=(i+j+8)%4===1?1:-1
+  beds.push([i*44,j*44+17.89*s])
+}
 export function gardens(scene,clock){
  const leaf=foliage(clock)
  const pot=[]
@@ -35,6 +45,11 @@ export function gardens(scene,clock){
    for(const s of [-1,1])for(let i=0;i<5;i++)rows.push([x+s*(9+i*1.39),z+2.55,.42,i*1.91,.78+.12*i])
  }
  plant(bush(914,1),rows)
+ const rng=random(9153)
+ const avenue=beds.map(([x,z])=>[x,z,.37,rng()*Math.PI*2,.483+.125*rng()])
+ plant(broadleaf('beech',321,1,[0x174739,0x477d49,0xbac561]),avenue.slice(0,12))
+ plant(broadleaf('beech',1645,2,[0x204735,0x598542,0xcbbe57]),avenue.slice(12))
+ plant(bush(924,1),avenue.map(([x,z,y,r])=>[x,z,y,r,.66]))
 }
 export function sideStreet(k,half,side,seed,accent,h,label){
   const shop=seed%4, trim=shop===1?0x724532:0x20243a
@@ -112,6 +127,28 @@ function counterSign(k){
  for(const s of [-1,1])timber(k,0xb47841,s*.34,0,.221,.062,1.3,.076)
 }
 export function pavement(plan){
+ for(const [x,z] of beds){
+   const b=plan.site(x,z)
+   b.box(0,0,1.625,1.47,.5)
+   b.box(0,0,.47,.47,5.75)
+   b.draw(k=>{
+     k.box('brick',0x81584b,0,0,0,1.53,.394,1.4)
+     k.box('ashlar',0xb4a993,0,.39,0,1.625,.11,1.47,base)
+     k.box('plain',0x45352b,0,.496,0,1.419,.018,1.27,base)
+   })
+ }
+ // A westbound blade from the café forecourt points to the unmarked rooms.
+ const blade=plan.site(-8.05,11.57)
+ blade.box(0,0,.145,.145,3.36)
+ blade.box(0,0,3.17,.15,3.24,2.31)
+ blade.draw(k=>{
+   metal(k,ink,0,0,0,.145,3.36,.145)
+   metal(k,ink,0,2.31,0,3.17,.93,.15)
+   for(const y of [.09,.26,2.19,3.28])metal(k,brass,0,y,0,.183,.054,.18)
+   metal(k,ink,0,0,0,.241,.31,.23)
+   k.sign(0,2.77,.083,3.11,.88,'←  灯り横丁','LANTERN ALLEY     36 m',amber)
+   k.sign(0,2.77,-.083,3.11,.88,'灯り横丁  →','LANTERN ALLEY     36 m',amber,Math.PI)
+ })
  for(const [x,z] of cafes) {
    const b=plan.site(x,z)
    for(const s of [-1,1]){

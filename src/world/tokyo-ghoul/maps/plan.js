@@ -24,7 +24,8 @@ export const stops = [
  ['seaside','Seaside Promenade',22,324,Math.PI,-.07,.16],
  ['approach','Bay Promenade',154,193,Math.PI,-.09],
  ['bridge','Rainbow Crossing',0,266,-Math.PI/2,-.15,10],
- ['overlook','Skyline Walk',-128,264,.63,.103,10]
+ ['overlook','Skyline Walk',-128,264,.63,.103,10],
+ ['lanterns','Lantern Alley',-44,19,0,-.1]
 ]
 export { people } from '../character/residents.js'
 export const links = [

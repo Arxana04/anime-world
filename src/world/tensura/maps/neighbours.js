@@ -1,5 +1,6 @@
 import {hipRoof} from '../../streetscape.js'
 import {citadel} from './sanctuaries.js'
+import {streetBed} from './planting.js'
 import {basilica,caravan,foundryRoad} from './districts.js'
 import {arch,banner,brass,casement,column,disc,iron,ivory,lantern,pavement,shop,sides,spire,PI,ring,circle} from '../../province-craft.js'
 const violet=0x544780
@@ -79,7 +80,7 @@ export function stronghold(site,holy=false){
        const aisle=site.at(s*15,1+j*10)
        aisle.disk(0,0,.8,10)
        aisle.draw(k=>column(k,0,0,0,.78,10))
-       aisle.tree(s*6,0,'blush',1.2)
+       aisle.tree(s*6,0,'blush',.95)
      }else shop(site.at(s*18,5+j*11,0,-s*PI/2),{roof,wood:true,wall:0xe6ca9e,w:10.61,levels:2+j%2})
    }
  }
@@ -107,7 +108,10 @@ export function emporium(site){
        k.box('ashlar',0x9b5731,0,13,0,4.22,1.4,4.22)
        k.hip('tile',0xb74631,0,14.41,0,4.7,4.7,4)
      })
-     site.tree(26*s,11*i,'amber',1.28)
+     // Between the colonnade and the shop fronts at 22.095 m.
+     const bed=site.at(s*17.24,[-2,6.5,19.6][i])
+     bed.tree(0,0,'amber',.86)
+     streetBed(bed,i+1)
    }
    for(let i=0;i<3;i++)site.block('ashlar',i%2?0xb16d43:ochre,s*19,i*4.01,-21,29-5*i,4.11,22-4*i)
  }

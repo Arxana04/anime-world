@@ -1,6 +1,7 @@
+import { roadside } from './south-road.js'
 import * as T from 'three/webgpu'
 import { neighbourhoods } from './arch.js'
-import { backdrop, districtFences, districtHouses, districtWells, districts, gates, ground } from './plan.js'
+import { backdrop, districtFences, districtHouses, districtWells, districts, gates, ground, south } from './plan.js'
 
 const { cos, sin } = Math
 const plasterTones = [0xeae3d4, 0xe4dac7, 0xdcd1bc, 0xf0e9db]
@@ -237,6 +238,8 @@ export function houses(scene, material) {
       })
     })
   }
+
+  roadside(blocks, south)
 
   // Approach lanterns outside the 4 great Seireitei gates
   for (const g of gates) {

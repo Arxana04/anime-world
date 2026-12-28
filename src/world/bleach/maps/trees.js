@@ -1,10 +1,10 @@
 import { cellKey } from './arch.js'
 import * as T from 'three/webgpu'
 import { unlitSurface } from '../../../render/materials.js'
-import { Plant, cut, golden } from '../../black-clover/maps/trees.js'
+import { Plant, cut, golden, broadleaf } from '../../black-clover/maps/trees.js'
 import { foliage } from '../../black-clover/maps/surface-nodes.js'
 import { random } from '../../../shared/terrain-math.js'
-import { backdrop, blocked, districts, gates, ground, hill, prison, wall } from './plan.js'
+import { backdrop, blocked, districts, gates, ground, hill, prison, south, wall } from './plan.js'
 
 const { cos, sin, hypot, PI, max, min } = Math
 const V = (x, y, z) => new T.Vector3(x, y, z)
@@ -238,6 +238,7 @@ export function trees(scene, clock) {
     pineHero: [],
     pineFar: [],
     bamboo: [],
+    oak: [],
   }
   const petalCenters = []
 
@@ -339,6 +340,12 @@ export function trees(scene, clock) {
     push(placements.pineFar, x, z, 1.3 + rnd() * 0.85)
   }
 
+  const verge = { pineHero: [], sakuraHero: [] }
+  for (const { x, z, kind, scale, yaw } of south.trees) {
+    push(verge[kind] ?? placements[kind], x, z, scale, yaw)
+    if (kind === 'sakuraHero') petalCenters.push([x, ground(x, z) + 5.2 * scale, z])
+  }
+
   const meshes = []
   const dummy = new T.Object3D()
   const addCell = (name, geo, list, mat, castShadow) => {
@@ -360,6 +367,7 @@ export function trees(scene, clock) {
     im.boundingBox.expandByScalar(1) // Allow wind displacement beyond the resting crown.
     scene.add(im)
     meshes.push(im)
+    return im
   }
 
   const addBatch = (name, geo, list, mat, castShadow) => {
@@ -371,6 +379,29 @@ export function trees(scene, clock) {
   addBatch('Rukongai sakura', sakuraFar, placements.sakuraFar, leafMatFar, false)
   addBatch('Black pines', pineHero, placements.pineHero, leafMat, true)
   addBatch('Outer pines', pineFar, placements.pineFar, leafMatFar, false)
+  const oak = broadleaf('oak', 653, 2, [0x315231, 0x719042, 0xbcd456])
+  addBatch('South road broadleaf', oak, placements.oak, leafMatFar, false)
+
+  // Keep each tree rooted at one matrix. Each cell has conservative bounds
+  // for both crowns, so the culler never tests a stale silhouette. The far
+  // shapes are already used by yard trees and need no extra allocations.
+  const rows = []
+  for (const [name, near, far] of [
+    ['pineHero', pineHero, pineFar],
+    ['sakuraHero', sakuraHero, sakuraFar],
+  ]) {
+    const groups = Map.groupBy(verge[name], (p) => cellKey(p.x, p.z, 96))
+    for (const group of groups.values()) {
+      const mesh = addCell('South road ' + name, near, group, leafMat, true)
+      const bounds = mesh.boundingBox.clone()
+      mesh.geometry = far
+      mesh.computeBoundingBox()
+      mesh.boundingBox.expandByScalar(1).union(bounds)
+      mesh.boundingSphere = mesh.boundingBox.getBoundingSphere(new T.Sphere())
+      mesh.geometry = near
+      rows.push({ mesh, near, far })
+    }
+  }
   addBatch('Bamboo groves', bambooGeo, placements.bamboo, leafMat, true)
 
   // Gentle instanced drifting sakura petals in the breeze
@@ -408,7 +439,16 @@ export function trees(scene, clock) {
   return {
     meshes,
     trees: meshes.filter((object) => object !== petalMesh),
-    step(t) {
+    step(t, eye) {
+      if (eye) {
+        for (const { mesh, near, far } of rows) {
+          const distance = mesh.boundingBox.distanceToPoint(eye)
+          // A return trip switches back before the camera reaches the
+          // detailed row. The 32 m gap keeps a hovering lens stable.
+          if (distance > 224) mesh.geometry = far
+          else if (distance < 192) mesh.geometry = near
+        }
+      }
       if (!petalMesh) return
       for (let i = 0; i < petalData.length; i++) {
         const p = petalData[i]

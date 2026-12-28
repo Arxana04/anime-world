@@ -67,6 +67,7 @@ export const skins = {
   daylight: 12,
   facade: 13,
   rock: 14,
+  canopy: 15,
 }
 const count = Object.keys(skins).length
 /** One material for every building, so a whole street is a few draws. */

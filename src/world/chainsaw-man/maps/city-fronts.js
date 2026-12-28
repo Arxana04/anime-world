@@ -159,7 +159,7 @@ function depot(k,f,w){
 
 export function streetFront(k,block,type,w,f,n) {
  const h=4.95+3.25*n
- if(type!=='warehouse')block(w*.2,-f*.28,w*.35,f*.58,h+2.01,h)
+ if(type!=='warehouse' && type!=='school')block(w*.2,-f*.28,w*.35,f*.58,h+2.01,h)
  for(const s of sides){
    if(type==='school'){
      block(s*2.303,f+1.89,.271,.268,3.25)

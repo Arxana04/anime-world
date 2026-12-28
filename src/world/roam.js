@@ -579,6 +579,7 @@ export async function roam(world) {
     built?.update?.(t, dt, body, camera)
     duel?.update(t,dt,body,!panel.hidden||!!document.querySelector('dialog[open]'))
     const timeOfDay=daylight.tick(dt)
+    built?.solar?.(timeOfDay.hour)
     climate?.(body,timeOfDay)
     beam.value.copy(sunDir)
     cull(camera)
@@ -589,7 +590,9 @@ export async function roam(world) {
     const action = ride || duel?.active() ? '' : plain(challenge?'F · '+challenge:link ? 'F · ' + link.label : near ? 'F · Talk to ' + near.name : '')
     ask.hidden = !action
     if (ask.textContent !== action) ask.textContent = action
-    const name = max(Math.abs(x), Math.abs(z)) > half ? world.outside ?? 'Open sea' : nearest()[1]
+    const name = max(Math.abs(x), Math.abs(z)) > half
+      ? world.outside ?? 'Open sea'
+      : world.areaName?.(body) ?? nearest()[1]
     if (title.textContent !== name) title.textContent = name
     explore.update({
       x,

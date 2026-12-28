@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import * as N from 'three/tsl'
+import { canopyMaterial } from './canopy.js'
 import { skins, masonry, grain, relief } from './black-clover/maps/surface-nodes.js'
 
 // Plain paint, metal and luminous panels have zero relief, grain, brick
@@ -76,47 +77,66 @@ function cliff() {
 }
 export function streetMaterials(night) {
   const detailed = masonry(night),smooth = enamel(night)
-  let glass, rock
-  return { detailed, smooth, get glass(){ return glass ??= curtainWall(night) },get rock(){ return rock ??= cliff() } }
+  let glass, rock, leaves
+  return {
+    detailed, smooth,
+    get glass(){ return glass ??= curtainWall(night) },
+    get rock(){ return rock ??= cliff() },
+    get leaves(){ return leaves ??= canopyMaterial(night) },
+  }
 }
 
-// Partition complete triangles in the index only. No extra vertices, texture
-// atlases or silhouette changes. Small mixed props stay in one draw.
+// Partition complete triangles in the index only. No extra vertices,
+// texture atlases or silhouette changes. Omit empty material groups.
+export function surfaceGroups(geo, materials, labels, slotFor) {
+  const index = geo.index.array
+  const skin = geo.attributes.skin.array
+  const groups = new Uint8Array(index.length / 3)
+  const count = labels.map(() => 0)
+  for (let i = 0; i < index.length; i += 3) {
+    const slot = slotFor(skin[index[i]])
+    groups[i / 3] = slot
+    count[slot] += 3
+  }
+  const single = count.indexOf(index.length)
+  if (single >= 0) return new T.Mesh(geo, materials[labels[single]])
+  const selected = [], cursor = []
+  let offset = 0
+  for (let slot = 0; slot < count.length; slot++) {
+    if (!count[slot]) continue
+    geo.addGroup(offset, count[slot], selected.length)
+    selected.push(materials[labels[slot]])
+    cursor[slot] = offset
+    offset += count[slot]
+  }
+  const original = index.slice()
+  for (let i = 0; i < original.length; i += 3) {
+    const slot = groups[i / 3]
+    const to = cursor[slot]
+    index[to] = original[i]
+    index[to + 1] = original[i + 1]
+    index[to + 2] = original[i + 2]
+    cursor[slot] += 3
+  }
+  return new T.Mesh(geo, selected)
+}
+
+const streetLabels = ['smooth', 'detailed', 'glass', 'rock', 'leaves']
+function streetSlot(s) {
+  if (s === skins.canopy) return 4
+  if (s === skins.rock) return 3
+  if (s === skins.facade) return 2
+  return s === skins.plain || s === skins.metal || s === skins.daylight ? 0 : 1
+}
+
+// Small mixed props stay in one draw.
 export function streetMesh(kit, materials) {
   const geo = kit.build()
   const { detailed, smooth } = materials
   const index = geo.index.array
   const skin = geo.attributes.skin.array
-  if (skin.includes(skins.facade) || skin.includes(skins.rock)) {
-    // Keep only active groups. A typed array partition avoids three dynamic
-    // arrays of boxed indices while compiling a district.
-    const groups=new Uint8Array(index.length/3)
-    const count=[0,0,0,0]
-    for(let i=0;i<index.length;i+=3){
-      const s=skin[index[i]]
-      const slot=s===skins.rock?3:s===skins.facade?2:s===skins.plain||s===skins.metal||s===skins.daylight?0:1
-      groups[i/3]=slot
-      count[slot]+=3
-    }
-    const selected=[],cursor=[]
-    let offset=0
-    for(let slot=0;slot<count.length;slot++){
-      if(!count[slot])continue
-      geo.addGroup(offset,count[slot],selected.length)
-      selected.push(materials[['smooth','detailed','glass','rock'][slot]])
-      cursor[slot]=offset
-      offset+=count[slot]
-    }
-    const original=index.slice()
-    for(let i=0;i<original.length;i+=3){
-      const group=groups[i/3]
-      const to=cursor[group]
-      index[to]=original[i]
-      index[to+1]=original[i+1]
-      index[to+2]=original[i+2]
-      cursor[group]+=3
-    }
-    return new T.Mesh(geo,selected)
+  if (skin.includes(skins.facade) || skin.includes(skins.rock) || skin.includes(skins.canopy)) {
+    return surfaceGroups(geo, materials, streetLabels, streetSlot)
   }
   const simple = (index, i) => {
     const a = skin[index[i]]

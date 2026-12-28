@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
 import * as N from 'three/tsl'
 import { random, smooth } from '../../../shared/terrain-math.js'
-import { places, region, seed, ceiling } from './plan.js'
+import { places, region, seed, ceiling, inSubway } from './plan.js'
 
 // Local colour is applied to the current hour's light, including the bounced
 // ground light on the traveler. Nothing accumulates from the last visit.
@@ -23,20 +23,23 @@ const ash = light(0x8e3b36, 0.009, 0xff9758, 0xffba8a, 0xc64022, 0.8, 0.97, 0.68
 const jeju = light(0x85bec6, 0.0067, 0xffedcd, 0xa8d8fa, 0x7d845c, 1.12, 1.02, 0.2)
 const brood = light(0x36141d, 0.0094, 0xff802d, 0xffb084, 0x9e2b16, 0.44, 0.83, 0.39)
 const base = [city, vault, snow, ash, jeju]
+const concourse=light(0xb4d9e3,.005,0xc3efff,0xeafdff,0xb8cad4,.33,1.39,0)
+const underpass=light(0x215375,.012,0x95e5ff,0xbad9ff,0x708b9c,.29,1.48,0)
 
 export function climateBands({ fog, sun, hemi }) {
   const density = fog.density
   const haze = new T.Color()
-  return ({ x, z }, { night }) => {
+  return ({ x, y, z }, { night }) => {
     const i = region(x, z)
     const [u, v, r] = places[i]
     const weight = 1 - smooth(Math.hypot(x - u, z - v), r + 26, r + 106)
     fog.density = density
     if (!weight) return
-    const f = i === 1 ? 1 - smooth(z, -54, -36) : i === 4 ? 1 - smooth(z, 609, 627) : 0
-    const next = i === 1 ? throne : brood
-    const a = base[i]
-    const mood = i === 0 ? night * 0.72 : 1
+    const metro=i===0 && y<-.24 && inSubway(x,z)
+    const f = metro ? smooth(x,33,50) : i === 1 ? 1 - smooth(z, -54, -36) : i === 4 ? 1 - smooth(z, 609, 627) : 0
+    const next = metro ? underpass : i === 1 ? throne : brood
+    const a = metro ? concourse : base[i]
+    const mood = metro ? smooth(-y,.25,4.6) : i === 0 ? night * 0.72 : 1
     const factor = weight * mood
     const blend = (out, key, strength) =>
       out.lerp(haze.copy(a[key]).lerp(next[key], f), factor * strength)
@@ -48,7 +51,7 @@ export function climateBands({ fog, sun, hemi }) {
         .multiplyScalar(1 - (i === 2 || i === 4 ? 0.66 : 0.16) * night),
       factor,
     )
-    fog.density += (mix('density') - density) * weight
+    fog.density += (mix('density') - density) * (metro ? factor : weight)
     sun.intensity *= 1 + (mix('power') - 1) * factor
     hemi.intensity *= 1 + (mix('ambient') - 1) * factor
     blend(sun.color, 'key', 0.82)

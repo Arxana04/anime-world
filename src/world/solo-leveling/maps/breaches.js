@@ -2,10 +2,12 @@ import { random } from '../../../shared/terrain-math.js'
 import { ruin, burningWard } from './emberward.js'
 import { coast } from './jeju.js'
 import { shard, rod } from './depth.js'
+import { chartRoom } from './chart-room.js'
 import { courts } from './trials.js'
 import { mine, mineDoor } from './mana-mine.js'
 import { put, solid, seed, floor, places, portals } from './plan.js'
-import { spruce, highPass } from './winter.js'
+import { highPass } from './winter.js'
+import { spruceAt } from './groves.js'
 import { vault, resin, brood } from './hive.js'
 const { PI, sin, cos, hypot } = Math
 const cyan = 0x4ecffb,
@@ -221,6 +223,8 @@ function hall(x, z, w, d, h, c, closed = false) {
   solid(x, z, w + 1, d + 1, h + 1.1, h)
   const nest = x === 0
   const cut = !nest && !closed
+  const unbroken = (side) => nest || side < 0
+  if (closed && !nest) chartRoom(x + w / 2, z, h, d)
   if (cut) mineDoor(x + w * 0.5, z, h, d)
   if (nest) vault(z, w, h, d, closed ? 0x982127 : 0x963426)
   else for (let n = -2; n <= 2; n++) solid(x, z + (n * d) / 5, w, 1.2, h, h - 0.653)
@@ -229,7 +233,7 @@ function hall(x, z, w, d, h, c, closed = false) {
     k.box(nest ? 'slate' : 'paving', nest ? 0x392730 : 0x403a54, 0, -0.26, 0, w, 0.282, d)
     k.box('rubble', ink, 0, h, 0, w + 1, 1.1, d + 1, base)
     for (const s of [-1, 1]) {
-      if (!cut || s < 0) k.box('ashlar', rock, w * 0.5 * s, 0, 0, 1.38, h, d)
+      if (unbroken(s)) k.box('ashlar', rock, w * 0.5 * s, 0, 0, 1.38, h, d)
       if (nest) {
         k.at((s * w) / 2, 0, 0, 0, () => basalt(k, h, d, -s))
         resin(k, d, s)
@@ -250,7 +254,7 @@ function hall(x, z, w, d, h, c, closed = false) {
           k.box('metal', ink, s * 2.31, 0.025, v, 0.38, 0.015, 0.38, { yaw: PI / 4 })
           k.box('daylight', c, s * 2.31, 0.041, v, 0.15, 0.012, 0.15, { yaw: PI / 4 })
         }
-        if (!cut || s < 0) k.box('daylight', c, s * w * 0.5 - s * 0.75, 0.7, 0, 0.16, 0.15, d)
+        if (unbroken(s)) k.box('daylight', c, s * w * 0.5 - s * 0.75, 0.7, 0, 0.16, 0.15, d)
         k.box('metal', ink, s * 3.1, 0.023, 0, 0.47, 0.014, d)
         k.box('daylight', c, s * 3.1, 0.038, 0, 0.084, 0.015, d)
       }
@@ -267,7 +271,7 @@ function hall(x, z, w, d, h, c, closed = false) {
   })
   if (closed) solid(x, z - d / 2, 12, 1.3, h)
   for (const s of [-1, 1]) {
-    if (!cut || s < 0) solid(x + w * 0.5 * s, z, 1.38, d, h)
+    if (unbroken(s)) solid(x + w * 0.5 * s, z, 1.38, d, h)
     if (x === 0)
       for (let i = 0; i < 12; i++)
         for (let j = 0; j < 5; j++) {
@@ -452,8 +456,7 @@ for (let i = 0; i < 217; i++) {
   const h = 6 + rng() * 11,
     y = floor(x, z)
   if (Math.abs(x - 576) < 10 && Math.abs(z - 52) < 16) continue
-  solid(x, z, 0.73, 0.73, y + h)
-  put(x, z, (k) => spruce(k, h, i, Math.abs(x - 600) > 46 || z < -66), y)
+  spruceAt(x, y, z, h)
 }
 for (const s of [-1, 1]) {
   for (let j = 0; j < 9; j++) crystal(600 + s * (7 + rng() * 2), 84 - 16 * j, 2.5 + rng() * 2, cyan)
@@ -590,30 +593,29 @@ for (const s of [-1, 1])
       )
       for (const side of [-1, 1]) {
         k.box('metal', 0x2b3636, 0, 0.04, 2.81 * side, 6.64, 0.17, 0.082)
-        for (const v of [-2.78, -1.36, 0, 1.36, 2.78])
-          k.box('metal', 0x879a7e, side * 3.3, 0, v, 0.085, 2.36, 0.079)
+        // Use a flush seam on the tent canvas. This frees the geometry
+        // from the hidden sides of the straps for the foreground pines.
+        const pane = (skin, color, depth, h, center, width, rise) => {
+          const a = side * depth,
+            b = center - width / 2,
+            e = b + width
+          const face = [
+            [a, h, b],
+            [a, h, e],
+            [a, h + rise, e],
+            [a, h + rise, b],
+          ]
+          k.face(skin, color, side > 0 ? face.reverse() : face)
+        }
+        for (const v of [-2.78, -1.36, 0, 1.36, 2.78]) pane('metal', 0x879a7e, 3.319, 0, v, 0.079, 2.36)
         for (const v of [-1.96, 0, 1.96]) {
-          // A recessed window is visible from one side of the canvas.
-          // Flat panes leave room in the mesh budget for the volcanic coast.
-          const pane = (skin, color, depth, h, shift, width, rise) => {
-            const a = side * depth,
-              b = v + shift - width / 2,
-              e = b + width
-            const face = [
-              [a, h, b],
-              [a, h, e],
-              [a, h + rise, e],
-              [a, h + rise, b],
-            ]
-            k.face(skin, color, side > 0 ? face.reverse() : face)
-          }
-          pane('cloth', ink, 3.31, 0.86, 0, 1.08, 0.78)
-          pane('daylight', i % 3 === 0 ? 0x70beb6 : 0xa67442, 3.34, 0.91, 0, 0.97, 0.66)
-          pane('cloth', 0x243937, 3.37, 0.91, 0, 0.053, 0.66)
-          pane('cloth', 0x243937, 3.39, 1.19, 0, 1, 0.05)
+          pane('cloth', ink, 3.31, 0.86, v, 1.08, 0.78)
+          pane('daylight', i % 3 === 0 ? 0x70beb6 : 0xa67442, 3.34, 0.91, v, 0.97, 0.66)
+          pane('cloth', 0x243937, 3.37, 0.91, v, 0.053, 0.66)
+          pane('cloth', 0x243937, 3.39, 1.19, v, 1, 0.05)
         }
         k.box('metal', 0x2c383e, side * 3.31, 2.24, 0, 0.13, 0.11, 5.88)
-        k.box('cloth', 0xbbae7a, side * 3.33, 0.32, 0, 0.04, 0.077, 5.62)
+        pane('cloth', 0xbbae7a, 3.33, 0.32, 0, 5.62, 0.077)
       }
     })
   }

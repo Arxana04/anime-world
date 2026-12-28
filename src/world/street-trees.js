@@ -1,21 +1,51 @@
+import { Color, Vector3 } from 'three/webgpu'
 import { beam } from './province-craft.js'
 
-// Uneven lobes and small folds on the silhouette, with dark leaves under
-// each whorl. These are opaque triangles in the existing district meshes.
+// Each whorl is closed, so a crown stays full when seen from a balcony.
+// Share the rim's normal and tint across adjacent triangles. A few pointed
+// tips extend beyond the main volume without another draw or material.
 const leaf=[0x1e3a2b,0x345438,0x547640,0x75944b,0x91ad59]
+const swatch=new Color()
 export function foliage(k,rand,x,y,z,r,h,season=leaf,steps=7) {
- const top=[x+r*.12,y+h*.79,z-r*.14],root=[x,y-h*.64,z]
- const edge=[]
- for(let i=0;i<steps;i++){
-   const a=2*Math.PI*i/steps
-   const l=r*(.76+rand()*.39)
-   edge.push([x+l*Math.sin(a),y+h*(rand()-.52)*.54,z+l*Math.cos(a)])
- }
- for(let i=0;i<steps;i++){
-   const a=edge[i],b=edge[(i+1)%steps]
-   k.face('plain',season[2+Math.floor(rand()*3)],[a,b,top])
-   k.face('plain',season[rand()>.4?1:0],[b,a,root])
- }
+  const edge=[],normals=[],tones=[]
+  for(let i=0;i<steps;i++){
+    const a=2*Math.PI*i/steps
+    const l=r*(.76+rand()*.39)
+    const height=h*(rand()-.52)*.54
+    const u=Math.sin(a),v=Math.cos(a)
+    edge.push([x+l*u,y+height,z+l*v])
+    normals.push(new Vector3(u,.18+height/h,v).transformDirection(k.m))
+  }
+  for(let i=0;i<steps;i++) {
+    // Retain the previous number of seeded samples so nearby trees and
+    // street furniture do not move when only the shading changes.
+    const t=rand()*.55+rand()*.45
+    tones.push(swatch.set(season[t>.78?3:t>.23?2:1]).clone())
+  }
+  const up=new Vector3(0,1,0).transformDirection(k.m)
+  const top=[x+r*.12,y+h*.79,z-r*.14],root=[x,y-h*.64,z]
+  function side(a,b,p,c,normal){
+    const offset=k.normal.length
+    k.face('canopy',c,[edge[a],edge[b],p])
+    normals[a].toArray(k.normal,offset)
+    normals[b].toArray(k.normal,offset+3)
+    normal.toArray(k.normal,offset+6)
+    tones[a].toArray(k.rgb,offset)
+    tones[b].toArray(k.rgb,offset+3)
+  }
+  const down=up.clone().negate()
+  for(let i=0;i<steps;i++){
+    const j=(i+1)%steps
+    side(i,j,top,season[4],up)
+    side(j,i,root,season[0],down)
+    if(r>.42&&i%3===1){
+      const a=edge[i],b=edge[j]
+      const point=[a[0]+(a[0]-x)*.38,a[1]-.14*h,a[2]+(a[2]-z)*.38]
+      const join=[a[0]*.67+b[0]*.33,a[1]*.67+b[1]*.33,a[2]*.67+b[2]*.33]
+      k.face('canopy',season[3],[a,point,join])
+      k.face('canopy',season[1],[a,join,point])
+    }
+  }
 }
 export function streetTree(k,rand,x,y,z,h,season=leaf) {
  const r=h*.019

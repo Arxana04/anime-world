@@ -1,3 +1,4 @@
+import { pineTree } from './greenery.js'
 import { random } from '../../../shared/terrain-math.js'
 const seaBed = -4.5,
   sea = -1.8
@@ -126,7 +127,7 @@ function land({ at, getKit }) {
     })
   }
 }
-function forest({ at, getKit, pillar, solid }) {
+function forest({ at, getKit, solid }) {
   const rng = random(8072)
   // Leave the seaward view, uphill trail and summit promenade open.
   for (let i = 0; i < 460; i++) {
@@ -142,66 +143,8 @@ function forest({ at, getKit, pillar, solid }) {
     )
       continue
     const h = 2.27 + rng() * 2.94
-    const color = [0x1e3935, 0x315142, 0x324535, 0x455436, 0x2d4939][i % 5]
-    solid(x, z, 0.35, 0.35, y + h)
-    at(x, z, () => {
-      pillar(0, y - 0.57, 0, 0.165, h + 0.26, wood, 'timber')
-      const k = getKit()
-      if (!k) return
-      const r = 0.83 + h * 0.166
-      k.lathe(
-        'plain',
-        color,
-        0,
-        y + h,
-        0,
-        [
-          [0, -0.86],
-          [r, -0.37],
-          [r * 0.75, 0.57],
-          [0, 1.21],
-        ],
-        6,
-      )
-      for (let j = 0; j < 3; j++) {
-        const angle = i + (j * tau) / 3,
-          shift = r * (0.787 + 0.19 * sin(i + j))
-        const top = y + h - 0.28 + 0.54 * cos(i * 2 + j * 3)
-        k.lathe(
-          'plain',
-          [0x385638, 0x52613c, 0x293d32][j],
-          sin(angle) * shift,
-          top,
-          cos(angle) * shift,
-          [
-            [0, -0.76],
-            [r * 0.88, -0.19],
-            [r * 0.71, 0.42],
-            [0, 0.85],
-          ],
-          6,
-        )
-        k.box('timber', wood, 0, top - 1.16, 0, 0.094, hypot(shift, 1.08), 0.117, {
-          rx: Math.atan2(shift, 1.08),
-          yaw: angle,
-        })
-      }
-      if (i % 2 === 0)
-        k.lathe(
-          'plain',
-          0x425a2c,
-          0,
-          y,
-          0,
-          [
-            [0.304, -0.58],
-            [1.049, 0.218],
-            [0.631, 0.56],
-            [0, 0.74],
-          ],
-          6,
-        )
-    })
+    solid(x,z,.35,.35,y+h)
+    at(x,z,()=>getKit()?.at(0,y,0,0,k=>pineTree(k,0,0,0,h+1.1,i+2082,'shore')))
   }
 }
 function tower({ at, wall, solid, box, lamp, sign, getKit, pillar }) {

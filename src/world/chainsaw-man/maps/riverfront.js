@@ -1,3 +1,6 @@
+import { forester } from './forester.js'
+import { festival } from './lantern-festival.js'
+import { pineTree } from './greenery.js'
 import { bridges, deck, ground } from './streets.js'
 import { coast } from './coast.js'
 import { gardens } from './gardens.js'
@@ -5,36 +8,18 @@ import { random } from '../../../shared/terrain-math.js'
 const black = 0x222839,
   stone = 0x737172,
   red = 0xab3323,
-  wood = 0x6d4128,
   gold = 0xbd7b2c
 export function riverfront({ at, wall, box, sign, lamp, pillar, paper, solid, getKit }) {
+  forester({ at, box, wall, solid, getKit })
+  festival({ at, wall, solid, box, getKit })
   coast({ at, wall, box, sign, lamp, pillar, solid, getKit })
   const rng = random(8004)
   function tree(x, z, s = 1) {
     const y = ground(x, z)
     if (y < 0) return
-    solid(x, z, 0.53, 0.53, 6 * s + y)
-    at(x, z, () => {
-      pillar(0, y - 0.24, 0, 0.251 * s, 4.85 * s, wood, 'timber')
-      for (let j = 0; j < 7; j++) {
-        const a = j * 2.4,
-          r = j === 0 ? 0 : 1.17 * s
-        getKit()?.lathe(
-          'plain',
-          [0x284837, 0x395035, 0x445439, 0x466145][j % 4],
-          Math.cos(a) * r,
-          y + (j ? 3.6 : 5) * s,
-          Math.sin(a) * r,
-          [
-            [0, -0.8 * s],
-            [1.42 * s, 0],
-            [1.12 * s, 1.35 * s],
-            [0, 2 * s],
-          ],
-          6,
-        )
-      }
-    })
+    const h = 6.82 * s
+    solid(x, z, 0.071 * h, 0.071 * h, h + y)
+    at(x, z, () => pineTree(getKit(), 0, y, 0, h, Math.round(x * 37 + z * 59), 'street'))
   }
   for (let i = -22; i <= 22; i++)
     at(i * 22, 133, () => {
@@ -121,7 +106,12 @@ export function riverfront({ at, wall, box, sign, lamp, pillar, paper, solid, ge
   })
   for (const s of [-1, 1])
     for (let j = 0; j < 30; j++) tree(s * (166 + rng() * 14), j * 11 - 127, 1 + rng())
-  for (let i = 0; i < 45; i++) tree(i * 7 - 154, -121 - rng() * 13, 1 + rng() * 0.73)
+  for (let i = 0; i < 45; i++) {
+    const x = i * 7 - 154,
+      z = -121 - rng() * 13,
+      s = 1 + rng() * 0.73
+    if (x > -132) tree(x, z, s)
+  }
   for (let i = 0; i < 39; i++) {
     const x = i * 7 - 142
     if ((x < -76 || x > 42) && Math.abs(x + 88) > 3 && Math.abs(x - 88) > 4)

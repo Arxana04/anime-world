@@ -117,7 +117,9 @@ export function basilica(site,holy){
    for(let j=0;j<4;j++){
      const plot=site.at(d*32.54,j*12.29+1.51,0,-d*PI/2)
      townHouse(plot,{w:11.44,d:9,wall:j%2?wall:0xe0c09f,levels:2+j%2,roof:tint,frame:holy?null:timber,shutters:slate})
-     plot.tree(4,8.73,holy?'blush':'oak',.9)
+     // Falmuth has a second shop row here. Centre the smaller trees in
+     // its 5.54 m alley, leaving the wider sanctuary approach full size.
+     plot.tree(4,holy?8.73:7.27,holy?'blush':'oak',holy?.78:.49)
    }
  }
  court.block('ashlar',wall,0,0,-13,24,14.53,.77)
@@ -195,7 +197,7 @@ export function caravan(site){
    })
    const farm=site.at(27*d,43)
    fenceLine(farm.at(0,6),11,2.05)
-   for(let j=0;j<7;j++)farm.tree(j*3.3-9.83,j%2?1:-4.3,'amber',.81)
+   for(let j=0;j<7;j++)farm.tree(j*3.3-9.83,j%2?1:-3.6,'amber',.81)
  }
  site2.disk(0,0,3.12,.56)
  site2.draw(k=>{

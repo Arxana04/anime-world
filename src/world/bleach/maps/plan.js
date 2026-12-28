@@ -1,3 +1,4 @@
+import { southRoad } from './south-road.js'
 // The Soul Society layout: pure data and rules, shared by the renderer, the
 // walker and the tests. One unit is one metre. East is +x, south is +z, north
 // is -z. The scale is compressed: the city wall is 440 m across its radius, so
@@ -438,6 +439,14 @@ for (const r of cityResidences) {
   const rear = gardenWall(r.w, r.d)
   barrier(r.x, r.z, r.yaw, 0, rear.z, rear.w, rear.depth, rear.height)
 }
+export const south = southRoad()
+for (const { x, z, kind, scale } of south.trees) {
+  const w = (kind === 'oak' ? 0.84 : 0.94) * scale
+  barrier(x, z, 0, 0, 0, w, w, (kind.startsWith('pine') ? 13 : 8) * scale)
+}
+for (const { x, z } of south.lanterns) barrier(x, z, 0, 0, 0, 1.42, 1.42, 3.1)
+for (const { x, z, length } of south.rails) barrier(x, z, 0, 0, 0, 0.34, length + 0.33, 1.19)
+for (const { x, z } of south.boards) barrier(x, z, -Math.sign(x) * 0.71, 0, 0, 3.32, 0.52, 3.8)
 const barriersNear = neighborhood(barriers)
 function barrierTop(x, z, pad) {
   let top = 0

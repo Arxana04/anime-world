@@ -38,13 +38,32 @@ export function deckHeight(z) {
 const fromSpan = (x) => Math.min(abs(x), abs(abs(x) - 88))
 const onDeck = (x, z) => abs(z - 110) <= 16 && fromSpan(x) <= 6
 export function stairwell(x,z){return x>20&&x<24&&z<-96&&z>-108}
-export function inSubway(x,z){return stairwell(x,z)||x>6&&x<38&&z<=-108&&z>-124}
+export const platformLevel = -5.4
+export const vaultLevel = -8.6
+export function inSubway(x,z){
+  if (x <= 38) return stairwell(x,z) || (x>6 && z<=-108 && z>-124)
+  if (x<54) return abs(z+114)<2.8
+  return x<82 && abs(z+114)<14
+}
+// Two 10-tread descents with a two-metre landing between them.
+export function tunnelLevel(x){
+  if (x<=40) return platformLevel
+  if (x>=54) return vaultLevel
+  return platformLevel - (Math.min(6,x-40)+max(0,x-48)) * (1.6/6)
+}
+export function areaName({x,y,z}){
+  if(y<-.44 && inSubway(x,z)){
+    if(x>=54)return z<-121?'Signal Room':'Platform Zero'
+    return x>38?'Hapjeong · Service Tunnel':'Hapjeong · Line 2'
+  }
+  if(x>-576&&x<-553&&z>-94&&z<-60&&y<11)return 'The Chart Room'
+}
 export function floor(x, z, y = Infinity) {
   if(stairwell(x,z)){
     const travel=-z-96
     return -.5*(Math.min(5.4,travel)+Math.max(0,travel-6.6))
   }
-  if(y<-.44&&inSubway(x,z))return -5.4
+  if(y<-.44&&inSubway(x,z))return tunnelLevel(x)
   if (onDeck(x, z) && y >= deckHeight(z) - 0.52) return deckHeight(z)
   if (abs(x) < 140 && z < 94 && z > -140) return 0
   const u = down(x / 4) * 4,
@@ -121,9 +140,14 @@ export function obstacle(x, z, pad = 0.32, feet = 0) {
     feet >= deckHeight(z) - 0.52
   )
     y = deckHeight(z) + 1.31
-  for (const b of grid.get(key(x, z)) ?? [])
+  const lower = feet < -.44 && x>=37.7 && inSubway(x,z)
+  for (const b of grid.get(key(x, z)) ?? []) {
+    // Buildings and lamp posts rise from the street, never through the
+    // utility tunnel. The stairwell retaining walls still extend below it.
+    if (lower && b.bottom === -Infinity) continue
     if (feet >= b.bottom && abs(x - b.x) < b.w / 2 + pad && abs(z - b.z) < b.d / 2 + pad)
       y = max(y, b.h)
+  }
   return y
 }
 export function ceiling(x, z, feet = 0) {

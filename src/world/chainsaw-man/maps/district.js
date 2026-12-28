@@ -1,3 +1,4 @@
+import { swimClub } from './swim-club.js'
 import { Builder } from '../../jujutsu-kaisen/maps/fitout.js'
 import { blocks, landmarks, shops, canopyWidth } from './streets.js'
 import { random } from '../../../shared/terrain-math.js'
@@ -163,7 +164,7 @@ export function district(solid, draw) {
       })
     }
     box(0, h + 4.5, 0, w + 0.65, 0.45, d + 0.66, stone)
-    if(type==='warehouse')return
+    if(type==='warehouse'||type==='school')return
     box(w * 0.2, h + 4.95, -d * 0.14, w * 0.35, 2.01, d * 0.29, stone)
     box(-w * 0.27, h + 4.95, 1, 0.1, lux ? 6 : 3, 0.1, black)
     lamp(-w * 0.27, h + (lux ? 10.95 : 7.95), 1, 0.23, 0.24, 0.23, 0xff3615)
@@ -497,6 +498,7 @@ export function district(solid, draw) {
       else {
         upper(w,d,n,type,color,true)
         streetFront(k,block,type,w,front,n)
+        if(type==='school') swimClub(k,block)
       }
       if (type === 'station') {
         for (const s of [-1, 1]) {

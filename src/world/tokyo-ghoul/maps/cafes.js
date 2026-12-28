@@ -124,7 +124,7 @@ export function cafe({draw,box},light){
    k.box('glass',butter,s*1.95,1.88,6.22,.29,.46,.21)
   }
   k.box('cloth',light?0x245450:0x661e26,0,3.02,6.58,4.59,.29,1.71,base)
-  k.sign(0,3.65,6.28,4.27,.91,light?':re':'あ ん て い く',light?'COFFEE  &  ROASTERY':'ANTEIKU   •   COFFEE',brass)
+  k.sign(0,3.81,6.28,4.27,.84,light?':re':'あ ん て い く',light?'COFFEE  &  ROASTERY':'ANTEIKU   •   COFFEE',brass)
   if(light){
    k.box('ashlar',0xc9b192,0,8.16,0,14.5,.34,12.6)
    for(let i=-13;i<=13;i++)bar(k,wood,i*.49,4.17,6.28,.074,3.64,.11)

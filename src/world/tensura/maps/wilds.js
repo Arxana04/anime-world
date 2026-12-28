@@ -1,5 +1,6 @@
 import {vault,dragonCourt} from './sanctuaries.js'
 import {geode} from './mineral.js'
+import {forestFloor,woodlandEdges} from './planting.js'
 import * as T from 'three/webgpu'
 import {PI,cos,sin,brass,sides,arch,column,ring,circle,pavement,lantern} from '../../province-craft.js'
 const jade=0x317b80,cyan=0x66e2fa
@@ -35,17 +36,15 @@ export function cave(site){
  geode(hall)
  focus(hall,5.64,0x4aeafa,1.72)
 }
-export function forest(site){
+export function forest(p){
+ const site=p.site(-256,0)
+ woodlandEdges(site,p)
  for(const s of sides)for(let i=0;i<11;i++){
-    const z=i*8-40
-    site.tree((6.8+4.3*(1+cos(i)))*s,z,i%2?'willow':'oak',1.68+.42*sin(i*2))
+    const z=i*8-40,x=(6.8+4.3*(1+cos(i)))*s,size=1.68+.42*sin(i*2)
+    site.tree(x,z,i%2?'willow':'oak',size)
+    forestFloor(site.at(x,z),size,s*(i+.5))
     site.tree((24+3*sin(i*3))*s,z,'oak',2.15)
     if(i%3===0)lantern(site,4.03*s,z,2.46)
-    for(let j=0;j<3;j++)site.draw(k=>{
-       const x=s*(4+j*.71)
-       k.lathe('timber',0xe5b98a,x,0,z+j*.42,[[.1,0],[.063,.31]],6)
-       k.lathe('plain',i%2?0xb85536:0xdd983a,x,.3,z+j*.42,[[.25,0],[.19,.14],[.03,.23]],8)
-    },85)
  }
  const stone=site.at(0,-17)
  stone.draw(k=>{

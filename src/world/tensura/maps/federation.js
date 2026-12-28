@@ -1,7 +1,8 @@
 import {assembly,archive} from './council.js'
 import {arena} from './arena.js'
+import {streetBed} from './planting.js'
 import {townHouse,hipRoof,fenceLine} from '../../streetscape.js'
-import {ivory,iron,brass,timber,PI,sides,casement,column,ring,disc,circle,lantern,banner,counter,pavement,shelves} from '../../province-craft.js'
+import {ivory,iron,brass,timber,PI,sides,beam,oakDoor,casement,column,ring,disc,circle,lantern,banner,counter,pavement,shelves} from '../../province-craft.js'
 const tile=0x298486,peacock=0x28688f,carmine=0xb34139
 function guild(palace){
  pavement(palace,0,0,32,23,0xc5b89d,.052)
@@ -62,6 +63,11 @@ function stall(site,palette,wares){
  counter(site,0,0,3.42)
  for(const s of sides)site.block('timber',timber,1.63*s,0,-.85,.12,2.86,.12)
  site.draw(k=>{
+   for(const s of sides){
+     beam(k,'timber',timber,[s*1.63,1.97,-.85],[s*1.63,2.32,.84],.068)
+     k.box('metal',brass,s*1.63,1.86,-.85,.157,.13,.157)
+   }
+   k.box('timber',timber,0,2.23,1.12,3.68,.105,.1)
    for(let j=0;j<8;j++){
      const x=(j-3.5)*.47
      k.box('cloth',j%2?a:ivory,x,2.52,.11,.47,.11,2.39,{rx:.23,base:true})
@@ -89,6 +95,17 @@ function entrance(city){
    tower.draw(k=>{
      for(const y of [.24,6.88,10.46])k.box('timber',timber,0,y,0,9.66,.48,10.42)
      for(let j=-2;j<=2;j++)casement(k,j*1.7,7.73,5.08,1.1,1.9,timber)
+     k.at(0,0,-5,PI,()=>{
+       oakDoor(k,0,.04,.1,1.92,2.87)
+       for(const s of sides){
+         k.box('timber',timber,s*4.31,0,.08,.38,10.67,.38)
+         casement(k,s*2.75,1.18,.11,1.16,1.54,timber,true)
+         beam(k,'timber',timber,[s*4.31,4.95,.23],[s*2.4,6.93,.23],.25)
+       }
+       for(let j=-2;j<=2;j++)casement(k,j*1.7,7.73,.08,1.1,1.9,timber)
+       k.box('timber',timber,0,3.36,.24,9.47,.24,.56)
+       k.box('tile',tile,0,3.67,.02,9.64,.15,1.24,{rx:.29,base:true})
+     })
    })
    gate.block('timber',timber,7.38*d,0,0,.73,10.8,9.12)
    gate.block('rubble',0xb7aa92,27*d,0,0,21.32,4,2.31)
@@ -99,14 +116,28 @@ function entrance(city){
  hipRoof(gate,17,9,9.64,3.7,tile,.26,'tile')
  gate.draw(k=>{
    k.sign(0,8.72,4.04,7.91,1.33,'JURA TEMPEST','FEDERATION  •  SOUTH',0x64d5c6)
-   for(let i=-3;i<=3;i++){
-      k.lathe('glass',0xf7c675,i*1.8,6.6,3,[[.23,0],[.42,.23],[.39,.69],[.19,.87]],9)
-      k.box('metal',brass,i*1.8,7.42,3,.06,.44,.06)
+   k.at(0,8.72,-4.04,PI,()=>k.sign(0,0,0,7.91,1.33,'SOUTH GATE','JURA TEMPEST',0x64d5c6))
+   for(const s of sides)for(let i=-3;i<=3;i++){
+      const x=i*1.8,z=3*s
+      k.lathe('glass',0xf7c675,x,6.6,z,[[.23,0],[.42,.23],[.39,.69],[.19,.87]],9)
+      k.box('metal',brass,x,7.42,z,.06,.44,.06)
+      k.lathe('metal',iron,x,6.53,z,[[0,0],[.25,0],[.26,.09]],9)
    }
  })
 }
 function festival(city){
  for(const side of sides){
+   // Mark the pedestrian edge with stone courses and recessed drain covers.
+   const curb=city.at(6.62*side,55)
+   curb.draw(k=>{
+     k.box('paving',0xb19c7c,0,-.08,0,.62,.118,64)
+     for(const d of sides)k.box('paving',ivory,d*.33,-.08,0,.11,.12,64)
+     for(let j=-2;j<=2;j++){
+       const z=j*13.92
+       k.box('plain',0x392f2b,0,.038,z,.43,.008,.81)
+       for(let n=-4;n<=4;n++)k.box('metal',iron,0,.046,z+n*.087,.45,.009,.037)
+     }
+   },120)
    for(let i=0;i<5;i++){
      const z=19+i*13.92
      const name=(side>0?['Herbalist','Bakery','Saffron','Smithy','Inn']:['Tailor','Tea house','Weavers','Pottery','Spice shop'])[i]
@@ -118,9 +149,14 @@ function festival(city){
        for(const d of sides)k.at(-4.91,4.21,7,d*PI/2,()=>k.sign(0,0,.057,1.6,1.22,name,'',0xf4d893))
        k.box('metal',brass,-4.91,4.31,7,.06,1,.073)
      },120)
-     stall(city.at(side*10.47,z+2,0,-side*PI/2),[side>0?0xc44b42:0x5c985b,0xeab549,0xa5446f],['Plums','Apples','Pears','Citrus','Herbs'][i])
-     lantern(city,side*8.03,z+4)
-     city.tree(side*12,z-3,i%2?'blush':'willow',.78)
+     // The eastern herb stall sits north of the portal's 5.9 m outer ring.
+     const portalSide=side>0&&i===4
+     stall(city.at(side*10.47,portalSide?73.15:z+2,0,-side*PI/2),[side>0?0xc44b42:0x5c985b,0xeab549,0xa5446f],['Plums','Apples','Pears','Citrus','Herbs'][i])
+     // At z=79 the camera looks west through both lamp rows from the portal.
+     lantern(city,side*8.03,i===4?85.1:z+4)
+     const bed=city.at(side*10,portalSide?68.3:z-4.08)
+     bed.tree(0,0,i%2?'blush':'willow',.745+.048*Math.sin(i*3.7+side))
+     streetBed(bed,i*2+side+1)
      banner(city,side*7.82,z,5.69,i%2?peacock:tile)
    }
  }
@@ -211,9 +247,11 @@ function westPark(city,p){
  for(let i=0;i<15;i++)landing.block('ashlar',ivory,-.91*i,-11,0,.93,11-.422*i,7.12).deck=true
  for(let j=0;j<24;j++){
    const a=j*PI/12
-   const x=-89+31*Math.cos(a),z=-47+40*Math.sin(a)
-   if(x>-63&&z<-28&&z>-66||x>-86&&z>-23)continue
-   city.tree(x,z,j%2?'willow':'oak',1.33+Math.sin(j*2)*.31)
+   const shore=-89+31*Math.cos(a),z=-47+40*Math.sin(a)
+   if(shore>-63&&z<-28&&z>-66||shore>-86&&z>-23)continue
+   // Pull the two eastern crowns back from the houses beside the stairs.
+   const x=Math.min(shore,-66)
+   city.tree(x,z,j%2?'willow':'oak',shore>-66?1:1.33+Math.sin(j*2)*.31)
    p.meadow(x,z,6,6,160,[0xdfe77d,0xeef3bf],1.12)
  }
  const field=city.at(74,-81)

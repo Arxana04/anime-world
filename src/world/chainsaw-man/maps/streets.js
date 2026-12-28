@@ -1,3 +1,5 @@
+import { hutFloor } from './forester.js'
+import { clubFloor, clubWater } from './swim-club.js'
 import { islandFloor, drawIslands } from './coast.js'
 import { random } from '../../../shared/terrain-math.js'
 
@@ -59,13 +61,18 @@ export const paths = {
 // Unqualified position queries select the upper surface. A swimmer
 // approaching below the slab stays on the river's lower layer.
 export function floor(x, z, y = Infinity) {
+  if(x<-138&&z<-131)return Math.max(ground(x,z),islandFloor(x,z),hutFloor(x,z))
+  if(x>=-59&&x<=-29&&z>=-102&&z<=-78) {
+    const local=clubFloor(x,z,y)
+    if(local!==-Infinity)return local
+  }
   if (y >= deck.bottom && atDeck(x, z)) return 0
   const path = z < 0 ? paths.cemetery : paths.shrine
   if (Math.abs(x - path.x) <= path.half && z >= path.z + path.start && z <= path.z + path.end)
     return path.level
   return Math.max(ground(x, z), islandFloor(x,z))
 }
-export const water = (x, z, y) => (floor(x, z, y) < -1.8 ? -1.8 : -Infinity)
+export const water = (x, z, y) => (floor(x, z, y) < -1.8 ? -1.8 : clubWater(x,z,y))
 export const landmarks = [
   [0, 0, 'bureau', '公 安 対 魔', 'PUBLIC SAFETY  /  SPECIAL DIVISION', 28, 20, 7],
   [-44, 0, 'cafe', '喫 茶   青 時 間', 'BLUE HOUR   •   COFFEE', 18, 18, 2],

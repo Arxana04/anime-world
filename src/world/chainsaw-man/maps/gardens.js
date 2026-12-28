@@ -1,3 +1,4 @@
+import { pineTree } from './greenery.js'
 import { random } from '../../../shared/terrain-math.js'
 import { paths, torii } from './streets.js'
 
@@ -122,27 +123,7 @@ export function gardens({ at, wall, box, sign, lamp, pillar, paper, solid, getKi
   function pine(x, z, size) {
     const tall = size * 5
     solid(frame.x + x, frame.z + z, 0.54 * size, 0.54 * size, tall)
-    pillar(x, 0, z, 0.26 * size, tall, 0x493428, 'timber')
-    for (let j = 0; j < 5; j++) {
-      const reach = j === 4 ? 0 : size * 0.88
-      const u = x + Math.cos(j * 2.4) * reach,
-        v = z + Math.sin(j * 2.4) * reach
-      const r = (2.35 - j * 0.16) * size
-      getKit()?.lathe(
-        'plain',
-        [0x243e38, 0x3a5335, 0x445734, 0x415b46, 0x657343][j],
-        u,
-        tall * (0.57 + j * 0.09),
-        v,
-        [
-          [0, 0],
-          [r * 0.98, 0.32 * size],
-          [r * 0.74, size],
-          [0, 1.48 * size],
-        ],
-        8,
-      )
-    }
+    pineTree(getKit(),x,0,z,tall*1.2,Math.round(x*253+z*317))
   }
   function grave(x, z, i, j) {
     const h = 1.21 + ((i * 3 + j + 6) % 4) * 0.087

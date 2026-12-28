@@ -1,3 +1,4 @@
+import {lanternAlley} from './lanterns.js'
 import {sideStreet,pavement} from './shopfronts.js'
 import {random} from '../../../shared/terrain-math.js'
 import {base,ink} from '../../jujutsu-kaisen/maps/fitout.js'
@@ -33,8 +34,8 @@ function shop({box,draw},rand,side,levels,edge){
  box(0,side*(d/2+.62),w-.33,1.38,3.47,3.14)
  if(chimney)box(w*.18,0,3.8,4.98,h+2.21,h)
  draw(k=>k.at(0,0,0,side>0?0:Math.PI,()=>{
-  const r=random(seed)
-  k.box(levels>6?'metal':'plaster',paint,0,0,0,w,h,d)
+  const glazing=[0x455b73,0x507186,0x52677e,0x53667b][seed%4]
+  k.box(levels>6?'metal':seed%4===1?'brick':'plaster',paint,0,0,0,w,h,d)
   const z=d/2
   const half=w/2
   sideStreet(k,half,edge*side,seed,color,h,brand)
@@ -45,14 +46,7 @@ function shop({box,draw},rand,side,levels,edge){
    k.at(0,0,0,j*Math.PI/2,()=>{
     for(let i=0;i<levels;i++){
      const y=i*3.18+4.64
-     const lit=Math.floor(r()*lamp.length)
-     const bright=r()>.5
-     k.face('metal',0x172235,[[-a+.67,y,b+.027],[a-.67,y,b+.027],[a-.67,y+1.92,b+.027],[-a+.67,y+1.92,b+.027]])
-     if(bright){
-      const x=(Math.floor(r()*3)-1)*(a-.67)*2/3
-      const dx=(a-.67)/3
-      k.face('daylight',lamp[lit],[[x-dx,y,b+.05],[x+dx,y,b+.05],[x+dx,y+1.92,b+.05],[x-dx,y+1.92,b+.05]])
-     }
+     k.face('facade',glazing,[[-a+.67,y,b+.027],[a-.67,y,b+.027],[a-.67,y+1.92,b+.027],[-a+.67,y+1.92,b+.027]])
     }
     for(let i=-2;i<=2;i++)k.box('metal',i%2?0x33374b:paint,i*(a-.67)/3,4.2,b+.066,i%2?.14:.25,h-4.18,.098)
    })
@@ -101,6 +95,10 @@ export function district(){
  for(let x=-176;x<=176;x+=44)for(let z=-176;z<=176;z+=44){
   const rand=random(7121+(x+176)*401+z)
   for(const side of [-1,1])light(plan.site(x+side*17.3,z+side*15.9),side)
+  if(x===-44&&z===0){
+   lanternAlley(plan)
+   continue
+  }
   if(landmarks.some(([u,v])=>x===u&&z===v))continue
   const downtown=Math.max(Math.abs(x),Math.abs(z))<140
   for(const side of [-1,1])for(const u of [-8.58,8.58]) {

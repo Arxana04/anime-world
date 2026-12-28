@@ -27,7 +27,14 @@ function illumination(signs){
  for(const {m,stripe,w} of signs){
    const e=m.elements
    if(e[13]<0 || w<2)continue
-   lamp(e[12]+e[8]*1.3,e[14]+e[10]*1.3,stripe,Math.min(15,6+w))
+   // Keep indoor shelf labels from illuminating the lane through a wall.
+   // Opposing shopfronts are six metres apart here instead of an avenue.
+   if(Math.abs(e[12]+44)<16 && e[14]>0 && e[14]<16){
+     if(Math.abs(e[12]+44)>3 || e[13]<3.5 || e[10]<-.9)continue
+     ctx.globalAlpha=.54
+     lamp(e[12]+e[8]*.58,e[14]+e[10]*.6,stripe,5.72)
+     ctx.globalAlpha=1
+   }else lamp(e[12]+e[8]*1.3,e[14]+e[10]*1.3,stripe,Math.min(15,6+w))
  }
  for(const [x,z,c] of [[0,7,0xff9942],[-88,95,0xfda670],[88,12,0x66bbff],[-88,-72,0xeb3249],[88,-77,0xfd3914]]){
    for(const s of [-1,1])lamp(x+s*4,z,c,11)
@@ -58,7 +65,8 @@ function coastline(){
  return geometry
 }
 
-export function nightscape(scene,clock,signs,camera,ferry){
+export function nightscape(scene,clock,signs,camera,ferry,night){
+ const dark=N.reference('value','float',night)
  const t=N.reference('value','float',clock)
  const p=N.positionWorld.xz
  const noise=uv=>N.texture(grain(),uv).r
@@ -108,7 +116,10 @@ export function nightscape(scene,clock,signs,camera,ferry){
  const fresnel=N.pow(N.abs(view.y).oneMinus(),3)
  const tint=lit(p).mul(.31).add(smear.mul(damp.mul(.28)).mul(salt.add(.32)))
  const intensity=damp.mul(.63).add(.06).mul(fresnel.mul(.63).add(.42))
- solid.emissiveNode=tint.add(mirror.rgb.clamp(0,2).mul(intensity))
+ // Reflected sign colour loses contrast in daylight while specular pools
+ // still pick up sky, silhouettes and the moving traveller.
+ solid.emissiveNode=tint.mul(dark.mul(.87).add(.13))
+   .add(mirror.rgb.clamp(0,2).mul(intensity).mul(dark.mul(.29).add(.71)))
  const lights=[-2.35,2.35].map(x=>{
    const light=new T.PointLight(0xffb663,14,8,2)
    light.position.set(x,2.31,-1.77)
@@ -139,7 +150,9 @@ export function nightscape(scene,clock,signs,camera,ferry){
  const wake=N.smoothstep(.13,2.2,swellWidth).oneMinus()
    .mul(N.smoothstep(-9,-6,stern)).mul(N.smoothstep(8,43,stern).oneMinus()).mul(speed)
  const foam=wake.mul(N.smoothstep(.25,.68,chop.add(broad.mul(.18))))
- water.colorNode=N.mix(N.color(0x0e1931),N.color(0x24355a),wave)
+ water.colorNode=N.mix(
+   N.mix(N.color(0x1d5061),N.color(0x39778c),wave),
+   N.mix(N.color(0x0e1931),N.color(0x24355a),wave),dark)
  water.emissiveNode=glimmer.mul(look.mul(.4).add(.34)).mul(sea)
    .add(N.color(0x799cca).mul(wave.pow(5)).mul(look))
    .add(N.color(0x98e3fa).mul(foam).mul(.75))
@@ -161,10 +174,22 @@ export function nightscape(scene,clock,signs,camera,ferry){
      sea.value=T.MathUtils.smoothstep(distance,179,206)
      mirror.target.position.y=-1.8*sea.value
      boat.value.set(ferry.z,ferry.speed)
-     // Use one pair of practicals for both cafés, beyond sight of each other.
+     // One pair of practicals serves four rooms. While walking across
+     // the lane each light stays at its own counter until out of view.
+     const alley=Math.abs(body.x+44)<21 && Math.abs(body.z-7)<17
      const second=body.z-body.x>88
      for(const [i,light] of lights.entries()){
-        light.position.set((second?-88:0)+(i?2.35:-2.35),2.31,(second?88:0)-1.77)
+        if(alley){
+          light.position.set(i?-31.78:-55.21,2.73,7)
+          light.color.setHex(i?0xff9953:0xffdfaa)
+          light.distance=9
+          light.intensity=29
+        }else{
+          light.position.set((second?-88:0)+(i?2.35:-2.35),2.31,(second?88:0)-1.77)
+          light.color.setHex(0xffb663)
+          light.distance=8
+          light.intensity=14
+        }
      }
    },
    dispose(){mirror.dispose();map.dispose()}

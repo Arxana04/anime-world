@@ -1,3 +1,4 @@
+import { spruceAt } from './groves.js'
 import { dark, iron, rod, frost, shard, sides, slab } from './depth.js'
 import { random } from '../../../shared/terrain-math.js'
 import { put, seed, solid } from './plan.js'
@@ -5,84 +6,6 @@ const { PI, sin, cos } = Math
 const snow = 0xe2efff,
   silver = 0xabc3dc,
   bark = 0x503e41
-
-// Drooping boughs with a dark lower edge. Adjacent whorls overlap at the
-// trunk, but are staggered around it and carry different amounts of snow.
-export function spruce(k, h, id, distant = false) {
-  const rng = random(seed + 23 * id)
-  const bark = 0x443e4a
-  const needles = [0x183440, 0x1c424d, 0x204b50, 0x315865]
-  const drifts = [0xc9dded, 0xe1f0fc, 0xb7d2e0, 0xadc5de]
-  k.lathe(
-    'timber',
-    bark,
-    0,
-    -0.52,
-    0,
-    [
-      [0.42, 0],
-      [0.31, 1.35],
-      [0.095, h * 0.91],
-    ],
-    6,
-  )
-  const azimuth = rng() * PI * 2
-  const spread = 0.17 + rng() * 0.095
-  const layers = distant ? (h > 11 ? 5 : 4) : h > 13 ? 6 : h > 9 ? 5 : 4
-  for (let level = 0; level < layers; level++) {
-    const progress = level / (layers - 1)
-    const count = distant
-      ? 6 - Math.round(progress * 2)
-      : 6 + Math.floor(layers / 3) - Math.round(progress * 2)
-    const y = h * (0.36 + progress * 0.558)
-    const len = h * spread * (1 - progress * 0.725)
-    const phase = azimuth + level * 1.43
-    for (let j = 0; j < count; j++) {
-      const angle = phase + (2 * PI * j) / count
-      const reach = len * (0.79 + rng() * 0.31)
-      const tip = y - h * (0.096 + 0.096 * rng()) * (1 - progress * 0.475)
-      const point = (t, d, alt) => [reach * d * sin(angle + t), alt, reach * d * cos(angle + t)]
-      const width = (PI * 1.18) / count
-      const back = point(0, 0, y + h * 0.082)
-      const peak = point(0.03, 0.7, tip + h * 0.082)
-      const left = point(-width, 0.58, tip + h * 0.028)
-      const right = point(width, 0.66, tip + h * 0.019)
-      const end = point(0, 1, tip)
-      const shade = needles[(id + j + level) % 4]
-      const snow = drifts[(id + level + j) % 3]
-      if (distant) {
-        const under = point(0, 1.04, tip - h * 0.037)
-        k.face('plain', snow, [left, end, back])
-        k.face('plain', drifts[(j + 1) % 4], [back, end, right])
-        k.face('plain', shade, [right, under, left])
-        k.face('plain', shade, [back, right, left])
-        continue
-      }
-      k.face('plain', snow, [left, peak, back])
-      k.face('plain', drifts[(j + level) % 4], [peak, right, back])
-      k.face('plain', snow, [left, end, peak])
-      k.face('plain', drifts[(j + 1) % 4], [peak, end, right])
-      // Expose the undersides and needle tips at eye height.
-      const low = point(-0.018, 1.036, tip - h * 0.051)
-      k.face('plain', shade, [right, low, left])
-      k.face('plain', shade, [left, low, end])
-      k.face('plain', shade, [end, low, right])
-      k.face('plain', shade, [back, right, left])
-    }
-  }
-  k.lathe(
-    'plain',
-    0xd5e6f3,
-    0,
-    h * 0.91,
-    0,
-    [
-      [h * 0.033, 0],
-      [0, h * 0.09],
-    ],
-    6,
-  )
-}
 
 // Split heel and toe impressions on the flat ice between the return gate and
 // the throne. No independent meshes or per-frame transforms are required.
@@ -441,6 +364,23 @@ function lodge(x, z) {
   // against opposite walls so the gate can be seen through the tent.
   for (const d of sides) {
     slab('timber', bark, x + d * 5, z, 0.38, 14, 4.35)
+    put(x + d * 5.2, z, (k) => {
+      for (let i = -2; i <= 2; i++) {
+        const a = i * 2.66
+        k.box('timber', 0x674a40, 0, 0, a, 0.17, 4.29, 0.16)
+        for (const y of [0.43, 3.48]) k.box('metal', iron, 0, y, a, 0.21, 0.31, 0.19)
+      }
+      for (const i of [-3, -1, 1, 3]) {
+        const a = i * 1.33
+        k.box('metal', iron, 0, 1.47, a, 0.16, 1.38, 1.86)
+        k.box('daylight', 0xef9a42, d * 0.081, 1.58, a, 0.033, 1.16, 1.62)
+        for (const t of [-1, 0, 1])
+          k.box('timber', bark, d * 0.11, 1.56, a + 0.42 * t, 0.051, 1.21, 0.065)
+        k.box('timber', bark, d * 0.11, 2.13, a, 0.058, 0.071, 1.77)
+        k.box('timber', bark, d * 0.13, 1.38, a, 0.38, 0.11, 2.03)
+        k.box('plain', snow, d * 0.16, 1.49, a, 0.29, 0.11, 1.83)
+      }
+    })
     slab('timber', bark, x + d * 3.86, z, 1.94, 6, 0.97)
     solid(x + d * 3.86, z, 1.94, 6, 1.88, 0.97)
     for (const q of sides) {
@@ -629,6 +569,7 @@ function lodge(x, z) {
 export function highPass() {
   const rand = random(seed + 9931)
   frozenCourt()
+  nearSpruces()
   lodge(576, 52)
   for (const s of sides) {
     for (let j = 0; j < 13; j++) {
@@ -645,8 +586,7 @@ export function highPass() {
         const u = x + s * j * 2.9,
           v = z + sin(j * 6.92) * 5
         const h = 9 + rand() * 10
-        solid(u, v, 0.67, 0.67, h)
-        put(u, v, (k) => spruce(k, h, 300 + i * 15 + j * 2 + s, true))
+        spruceAt(u, 0, v, h)
       }
     }
     // Narrow flags mark the path in whiteout and interrupt the repeated
@@ -675,4 +615,17 @@ export function highPass() {
       })
     }
   }
+}
+
+// More widely spaced trunks at the edge of the marked trail leave a
+// clear view of the gate. Low, snapped branches are bare under the snow.
+function nearSpruces() {
+  const rng = random(seed + 836)
+  for (const s of sides)
+    for (const [index, z] of [93, 73, 57, 27, 9, -9].entries()) {
+      const x = 600 + s * (7.42 + 1.37 * rng())
+      const h = 9.68 + rng() * 5.26
+      const v = z + 1.41 * sin(s * index + 1.6)
+      spruceAt(x, 0, v, h)
+    }
 }
