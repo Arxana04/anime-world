@@ -23,8 +23,8 @@ function clear(x, z, where) {
 test('Solo Leveling · all stops, landmarks and both ends of all four breaches are clear', () => {
   const ids = new Set(stops.map(([id]) => id))
   assert.equal(seed, 70065)
-  assert.equal(stops.length, 23)
-  assert.equal(ids.size, 23)
+  assert.equal(stops.length, 27)
+  assert.equal(ids.size, 27)
   assert.equal(links.length, 8)
   assert.equal(portals.length, links.length)
   const arrival = emerge(world.portal)

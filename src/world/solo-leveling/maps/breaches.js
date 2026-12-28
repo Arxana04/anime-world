@@ -1,5 +1,11 @@
-import { put, solid, rng, floor, places, portals } from './plan.js'
-import { spruce } from './winter.js'
+import { random } from '../../../shared/terrain-math.js'
+import { ruin, burningWard } from './emberward.js'
+import { coast } from './jeju.js'
+import { shard, rod } from './depth.js'
+import { courts } from './trials.js'
+import { mine, mineDoor } from './mana-mine.js'
+import { put, solid, seed, floor, places, portals } from './plan.js'
+import { spruce, highPass } from './winter.js'
 import { vault, resin, brood } from './hive.js'
 const { PI, sin, cos, hypot } = Math
 const cyan = 0x4ecffb,
@@ -9,6 +15,10 @@ const cyan = 0x4ecffb,
   rock = 0x423855,
   ink = 0x1c1d30
 const base = { base: true }
+// Preserve the original dungeon sequence independently of future changes
+// to Seoul. The first city plan consumed five values for each of 48 lots.
+const rng = random(seed)
+for (let i = 0; i < 48 * 5; i++) rng()
 
 function crystal(x, z, h, c) {
   const y = floor(x, z)
@@ -30,6 +40,24 @@ function crystal(x, z, h, c) {
         ],
         7,
       )
+      if (z > 400) {
+        for (let i = 0; i < 4; i++) {
+          k.at(0, 0, 0, (i * PI) / 2, () =>
+            shard(
+              k,
+              i ? h * 0.091 : 0,
+              0,
+              0,
+              h * 0.086,
+              i ? h * (0.3 + 0.14 * i) : h,
+              i ? h * 0.18 : 0,
+              0x61293a,
+              0x8b221c,
+            ),
+          )
+        }
+        return
+      }
       for (let i = 0; i < 5; i++) {
         const l = h * (i ? 0.42 + i * 0.061 : 1),
           w = h * (i ? 0.049 : 0.09)
@@ -164,36 +192,44 @@ function basalt(k, h, d, s) {
       const y = (h * j) / 5
       const rise = h / 5
       const depth = ledgeDepth(i, j, s)
-      const u = s * (0.63 + depth * 0.5)
-      k.box('rubble', rim[(i * 2 + j) % 5], u, y, z, depth, rise - 0.039, span, {
-        base: true,
-        rx: 0.056 * s,
-      })
-      if ((i + j) % 3 === 0)
-        k.box(
-          'daylight',
-          0xea6339,
-          s * (depth + 0.65),
-          y + rise * 0.36,
-          z,
-          0.097,
-          0.064,
-          span * 0.63,
-        )
+      // Only the front and the chipped lip are exposed. The original
+      // masonry wall already closes the back of each pocket.
+      const a = z - span * 0.5,
+        b = z + span * 0.5
+      const p = s * (depth + 0.63),
+        q = s * (0.63 + depth * 0.53)
+      const lo = [p, y, a],
+        hi = [q, y + rise, b]
+      const face = (c, points) => k.face('slate', c, s === 1 ? points.reverse() : points)
+      face(rim[(i * 2 + j) % 5], [lo, [p, y, b], hi, [q, y + rise, a]])
+      face(rim[(i * 3 + j) % 5], [[s * 0.68, y, a], [s * 0.68, y, b], [p, y, b], lo])
+      face(rim[(j + 3) % 5], [lo, [q, y + rise, a], [s * 0.68, y + rise, a], [s * 0.68, y, a]])
+      if ((i + j) % 3 === 0) {
+        const line = p + s * 0.01
+        const stripe = [
+          [line, y + 0.11, a],
+          [line, y + 0.26, b],
+          [line, y + 0.32, b],
+          [line, y + 0.14, a],
+        ]
+        k.face('daylight', 0xca4029, s === 1 ? stripe.reverse() : stripe)
+      }
     }
   }
 }
 function hall(x, z, w, d, h, c, closed = false) {
   solid(x, z, w + 1, d + 1, h + 1.1, h)
   const nest = x === 0
-  if (nest) vault(z, w, h, d, closed ? 0xc33723 : 0xce6328)
+  const cut = !nest && !closed
+  if (cut) mineDoor(x + w * 0.5, z, h, d)
+  if (nest) vault(z, w, h, d, closed ? 0x982127 : 0x963426)
   else for (let n = -2; n <= 2; n++) solid(x, z + (n * d) / 5, w, 1.2, h, h - 0.653)
   for (const s of [-1, 1]) solid(x, z + (s * d) / 2, 12, 1.3, h, h * 0.72)
   put(x, z, (k) => {
-    k.box(nest ? 'slate' : 'paving', nest ? 0x372035 : 0x403a54, 0, -0.26, 0, w, 0.282, d)
+    k.box(nest ? 'slate' : 'paving', nest ? 0x392730 : 0x403a54, 0, -0.26, 0, w, 0.282, d)
     k.box('rubble', ink, 0, h, 0, w + 1, 1.1, d + 1, base)
     for (const s of [-1, 1]) {
-      k.box('ashlar', rock, w * 0.5 * s, 0, 0, 1.38, h, d)
+      if (!cut || s < 0) k.box('ashlar', rock, w * 0.5 * s, 0, 0, 1.38, h, d)
       if (nest) {
         k.at((s * w) / 2, 0, 0, 0, () => basalt(k, h, d, -s))
         resin(k, d, s)
@@ -214,7 +250,7 @@ function hall(x, z, w, d, h, c, closed = false) {
           k.box('metal', ink, s * 2.31, 0.025, v, 0.38, 0.015, 0.38, { yaw: PI / 4 })
           k.box('daylight', c, s * 2.31, 0.041, v, 0.15, 0.012, 0.15, { yaw: PI / 4 })
         }
-        k.box('daylight', c, s * w * 0.5 - s * 0.75, 0.7, 0, 0.16, 0.15, d)
+        if (!cut || s < 0) k.box('daylight', c, s * w * 0.5 - s * 0.75, 0.7, 0, 0.16, 0.15, d)
         k.box('metal', ink, s * 3.1, 0.023, 0, 0.47, 0.014, d)
         k.box('daylight', c, s * 3.1, 0.038, 0, 0.084, 0.015, d)
       }
@@ -231,7 +267,7 @@ function hall(x, z, w, d, h, c, closed = false) {
   })
   if (closed) solid(x, z - d / 2, 12, 1.3, h)
   for (const s of [-1, 1]) {
-    solid(x + w * 0.5 * s, z, 1.38, d, h)
+    if (!cut || s < 0) solid(x + w * 0.5 * s, z, 1.38, d, h)
     if (x === 0)
       for (let i = 0; i < 12; i++)
         for (let j = 0; j < 5; j++) {
@@ -245,8 +281,7 @@ function hall(x, z, w, d, h, c, closed = false) {
             j ? (j * h) / 5 : -Infinity,
           )
         }
-    for (const turn of [-1, 1])
-      solid(x + s * (w + 12) * 0.25, z + turn * d * 0.5, (w - 12) / 2, 1.3, h)
+    for (const turn of [-1, 1]) solid(x + s * (w + 12) * 0.25, z + turn * d * 0.5, (w - 12) / 2, 1.3, h)
     for (let n = -2; n <= 2; n++) {
       if (!nest) pillar(x + w * 0.29 * s, z + (n * d) / 5, h, 1.47, c)
       crystal(x + s * (w / 2 - 3.2), z + (n * d) / 5, 2.6 + rng() * 4, c)
@@ -259,16 +294,37 @@ function dais(x, z, c) {
   solid(x, z - 1, 5.4, 1.5, 11.53)
   solid(x, z + 0.54, 5.3, 1.79, 3.15)
   for (const s of [-1, 1]) solid(x + s * 2.63, z + 0.61, 0.83, 2.54, 4.42)
-  for (let i = -4; i <= 4; i++)
-    solid(x + i * 1.32, z - 1.34, 1.02, 1.02, 12.35 - Math.abs(i) * 1.45)
+  for (let i = -4; i <= 4; i++) solid(x + i * 1.32, z - 1.34, 1.02, 1.02, 12.35 - Math.abs(i) * 1.45)
   put(x, z, (k) => {
     for (let i = 0; i < 5; i++)
       k.box('ashlar', rock, 0, i * 0.41, -0.24 * i, 14 - i, 0.41, 6 - i * 0.48)
+    const glacial = x === 600
+    const trim = glacial ? 0xbde8ff : 0xae7545
+    const back = glacial ? 0x274370 : 0x571928
     k.box('metal', ink, 0, 2.05, -1, 5.4, 9.48, 1.5)
+    k.box('cloth', back, 0, 2.78, -0.22, 4.72, 8.43, 0.19)
     k.box('metal', rock, 0, 2.05, 0.54, 5.3, 1.1, 1.79)
+    k.box('cloth', back, 0, 3.14, 0.54, 4.41, 0.062, 1.8)
     for (const s of [-1, 1]) {
       k.box('metal', ink, s * 2.63, 2.05, 0.61, 0.83, 2.37, 2.54)
       k.box('daylight', c, s * 2.63, 4.38, 0.61, 0.26, 0.08, 2.31)
+      for (const y of [2.23, 3.96]) k.box('metal', trim, s * 2.63, y, 0.61, 0.88, 0.16, 2.59)
+      k.box('metal', trim, s * 2.63, 2.31, 1.89, 0.22, 1.68, 0.1)
+      k.box('metal', trim, s * 2.17, 3.22, -0.087, 0.21, 8.27, 0.21)
+      if (z === -89) continue
+      for (let i = 0; i < 3; i++) {
+        const a = 4.18 + i * 0.61
+        rod(k, 'metal', trim, [0, a, 0.086], [s * 1.79, a + 2.3, 0.086], 0.16)
+        rod(k, 'metal', trim, [s * 1.79, a + 2.3, 0.086], [0, a + 5.3, 0.086], 0.16)
+      }
+    }
+    if (z !== -89) {
+      shard(k, 0, 6, 0.21, 0.64, 3.18, 0, trim, c)
+      for (let j = 0; j < 5; j++) {
+        k.box('metal', trim, 0, 0.33 + 0.41 * j, 3.012 - 0.48 * j, 13.88 - j, 0.061, 0.05)
+        for (let i = -4; i <= 4; i++)
+          k.box('metal', trim, i, 0.21 + 0.41 * j, 3.014 - 0.48 * j, 0.118, 0.118, 0.04, { rz: PI / 4 })
+      }
     }
     for (let i = -4; i <= 4; i++) {
       const h = 10.5 - Math.abs(i) * 1.45
@@ -289,6 +345,8 @@ function dais(x, z, c) {
     }
   })
 }
+mine()
+courts()
 hall(-600, 55, 30, 54, 11, cyan)
 hall(-600, -8, 59, 60, 22, violet)
 hall(-600, -75, 41, 48, 16, amber, true)
@@ -354,7 +412,7 @@ put(-600, -17, (k) => {
     })
 })
 for (const s of [-1, 1])
-  for (let i = -2; i <= 2; i++) {
+  for (let i = -1; i <= 2; i++) {
     const x = -600 + s * 12,
       z = -8 + i * 11
     solid(x, z, 3.8, 4, 10)
@@ -385,6 +443,7 @@ for (const s of [-1, 1])
       }
     })
   }
+highPass()
 // Snow forest, ruined causeway, ice citadel.
 for (let i = 0; i < 217; i++) {
   const x = 600 + (rng() < 0.5 ? -1 : 1) * (11 + rng() * 119),
@@ -392,8 +451,9 @@ for (let i = 0; i < 217; i++) {
   if (Math.abs(x - 600) < 45 && z < -21) continue
   const h = 6 + rng() * 11,
     y = floor(x, z)
+  if (Math.abs(x - 576) < 10 && Math.abs(z - 52) < 16) continue
   solid(x, z, 0.73, 0.73, y + h)
-  put(x, z, (k) => spruce(k, h, i), y)
+  put(x, z, (k) => spruce(k, h, i, Math.abs(x - 600) > 46 || z < -66), y)
 }
 for (const s of [-1, 1]) {
   for (let j = 0; j < 9; j++) crystal(600 + s * (7 + rng() * 2), 84 - 16 * j, 2.5 + rng() * 2, cyan)
@@ -410,6 +470,10 @@ for (const s of [-1, 1])
       const x = s * (26 + 33 * j + rng() * 7),
         z = -501 - i * 24,
         h = 12 + rng() * 53
+      if (j === 0 && i % 3 !== 0) {
+        ruin(x, z, h, s, i)
+        continue
+      }
       solid(x, z, 16, 16, h)
       put(x, z, (k) => {
         k.lathe(
@@ -461,9 +525,10 @@ for (const s of [-1, 1])
           )
       })
     }
-for (let i = 0; i < 5; i++) arch(0, -521 - 36 * i, 18, 13 + i * 1.47, ember)
+burningWard()
+for (const i of [0, 2, 4]) arch(0, -521 - 36 * i, 18, 13 + i * 1.47, ember)
 for (const s of [-1, 1]) {
-  for (let i = 0; i < 16; i++) crystal(s * 7, -514 - i * 11, 3 + rng() * 3, ember)
+  for (let i = 0; i < 16; i++) crystal(s * 7, i === 1 ? -529 : -514 - i * 11, 3 + rng() * 3, ember)
   for (let i = 0; i < 4; i++) pillar(s * (8 + 6 * i), -688, 30 - i * 4, 2.3, ember)
 }
 dais(0, -681, ember)
@@ -528,19 +593,24 @@ for (const s of [-1, 1])
         for (const v of [-2.78, -1.36, 0, 1.36, 2.78])
           k.box('metal', 0x879a7e, side * 3.3, 0, v, 0.085, 2.36, 0.079)
         for (const v of [-1.96, 0, 1.96]) {
-          k.box('cloth', ink, side * 3.31, 0.86, v, 0.055, 0.78, 1.08)
-          k.box(
-            'glass',
-            i % 3 === 0 ? 0x72dfd7 : 0xffba69,
-            side * 3.347,
-            0.91,
-            v,
-            0.031,
-            0.66,
-            0.97,
-          )
-          k.box('cloth', 0x243937, side * 3.39, 0.91, v, 0.047, 0.66, 0.053)
-          k.box('cloth', 0x243937, side * 3.39, 1.19, v, 0.047, 0.05, 1)
+          // A recessed window is visible from one side of the canvas.
+          // Flat panes leave room in the mesh budget for the volcanic coast.
+          const pane = (skin, color, depth, h, shift, width, rise) => {
+            const a = side * depth,
+              b = v + shift - width / 2,
+              e = b + width
+            const face = [
+              [a, h, b],
+              [a, h, e],
+              [a, h + rise, e],
+              [a, h + rise, b],
+            ]
+            k.face(skin, color, side > 0 ? face.reverse() : face)
+          }
+          pane('cloth', ink, 3.31, 0.86, 0, 1.08, 0.78)
+          pane('daylight', i % 3 === 0 ? 0x70beb6 : 0xa67442, 3.34, 0.91, 0, 0.97, 0.66)
+          pane('cloth', 0x243937, 3.37, 0.91, 0, 0.053, 0.66)
+          pane('cloth', 0x243937, 3.39, 1.19, 0, 1, 0.05)
         }
         k.box('metal', 0x2c383e, side * 3.31, 2.24, 0, 0.13, 0.11, 5.88)
         k.box('cloth', 0xbbae7a, side * 3.33, 0.32, 0, 0.04, 0.077, 5.62)
@@ -570,6 +640,7 @@ for (const s of [-1, 1]) {
     })
   }
 }
+coast()
 hall(0, 588, 28, 56, 12, amber)
 hall(0, 525, 56, 52, 18, 0xfe5462, true)
 for (const s of [-1, 1])
@@ -577,7 +648,8 @@ for (const s of [-1, 1])
     const x = s * (9 + rng() * 39),
       z = 610 + rng() * 6,
       h = 4 + rng() * 13
-    solid(x, z, 4, 4, h)
+    const toe = 619 + sin(x * 4.7) * 1.91
+    solid(x, toe, 4, 4, h)
     put(x, z, (k) =>
       k.lathe(
         'rubble',

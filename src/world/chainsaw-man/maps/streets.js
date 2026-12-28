@@ -1,28 +1,31 @@
+import { islandFloor, drawIslands } from './coast.js'
 import { random } from '../../../shared/terrain-math.js'
 
 export const stops = [
-  ['bureau', 'Public Safety Bureau', 0, 14, 0, -0.235],
+  ['bureau', 'Public Safety Bureau', 0, 20.7, 0, -0.22],
   ['division', 'Special Division • Dispatch', 0, 3.1, 0, 0.08],
-  ['alley', 'Lantern Alley', 44, 18.8, 0, -0.13],
-  ['cafe', 'Rain Café', -44, 15, 0, -0.12],
+  ['alley', 'Lantern Alley', 44, 22.1, 0, -0.07],
+  ['cafe', 'Rain Café', -43, 19.4, 0.103, -0.035],
+  ['phone', 'Rain Café • Phone Box', -48.76, 15.68, 0.366, 0.069],
   ['coffee', 'Kissaten • Blue Hour', -44, 3, 0, 0.06],
-  ['apartments', 'Higashi Apartments', -44, -30, 0, -0.19],
+  ['apartments', 'Higashi Apartments', -46.3, -22.65, -0.17, -0.191],
   ['flat', 'Apartment 103', -44, -41, 0, 0.1],
-  ['hotel', 'Hotel • Floor Eight', 0, -30, 0, -0.095],
+  ['hotel', 'Hotel • Floor Eight', 0.6, -22.5, 0.06, -0.2],
   ['loop', 'The Returning Hall', 0, -39, 0, 0.06],
-  ['hospital', 'Central Hospital', -88, -74, 0, -0.135],
+  ['hospital', 'Central Hospital', -89.5, -66, -0.115, -0.245],
   ['ward', 'Recovery Ward', -88, -85, 0, 0.06],
-  ['school', 'Fourth District High', -44, -74, 0, -0.1],
-  ['cinema', 'Twilight Cinema', 88, -74, 0, -0.135],
+  ['school', 'Fourth District High', -45, -66, -0.08, -0.348],
+  ['cinema', 'Twilight Cinema', 89.4, -66.3, 0.11, -0.117],
   ['theater', 'Screen One', 88, -85, 0, 0.08],
-  ['station', 'North Station', 0, -74, 0, -0.08],
+  ['station', 'North Station', -1.7, -67.1, -0.15, -0.08],
   ['graveyard', 'Hillside Cemetery', -132, -72, 0, 0.13],
   ['yards', 'East Freight Depot', 88, 100, 0, 0.06],
   ['river', 'Sumida Rail Crossing', 0, 111, Math.PI, 0.025],
   ['shrine', 'Kyoto • Pact Shrine', -88, 198, 0, -0.08],
-  ['warehouse', 'Abandoned Warehouse', 0, 196, 0, -0.08],
+  ['warehouse', 'Abandoned Warehouse', 0, 202, 0, -0.088],
   ['doors', 'Hell • The Door Field', 88, 202, 0, -0.185],
-  ['ocean', 'Enoshima • Black Sand', -36, 233, Math.PI, 0.12],
+  ['ocean', 'Enoshima • Black Sand', -36, 233, Math.PI, -0.016],
+  ['beacon', 'Enoshima • Lookout', -36, 310, 1.86, -0.457],
 ]
 export { people } from '../character/residents.js'
 export const links = [
@@ -60,11 +63,11 @@ export function floor(x, z, y = Infinity) {
   const path = z < 0 ? paths.cemetery : paths.shrine
   if (Math.abs(x - path.x) <= path.half && z >= path.z + path.start && z <= path.z + path.end)
     return path.level
-  return ground(x, z)
+  return Math.max(ground(x, z), islandFloor(x,z))
 }
 export const water = (x, z, y) => (floor(x, z, y) < -1.8 ? -1.8 : -Infinity)
 export const landmarks = [
-  [0, 0, 'bureau', '公 安 対 魔', 'PUBLIC SAFETY  /  SPECIAL DIVISION', 28, 20, 9],
+  [0, 0, 'bureau', '公 安 対 魔', 'PUBLIC SAFETY  /  SPECIAL DIVISION', 28, 20, 7],
   [-44, 0, 'cafe', '喫 茶   青 時 間', 'BLUE HOUR   •   COFFEE', 18, 18, 2],
   [-44, -44, 'flat', '東 町 荘', 'HIGASHI   •   RESIDENCES', 24, 18, 4],
   [0, -44, 'hotel', 'ホ テ ル  八', 'HOTEL EIGHT    /    VACANCY', 22, 20, 7],
@@ -74,7 +77,8 @@ export const landmarks = [
   [0, -88, 'station', '北 口 駅', 'NORTH STATION    /    LOCAL', 28, 20, 2],
   [0, 177, 'warehouse', '第 三 倉 庫', 'RESTRICTED   /   DEPOT  03', 28, 26, 1],
 ]
-export const canopyWidth = (type, w) => (type === 'cinema' || type === 'bureau' ? w * 0.89 : 12)
+const widths={bureau:7.9,cafe:11.8,flat:5.2,hotel:9.4,ward:16,school:7.4,station:25.6,warehouse:6.3}
+export const canopyWidth = (type, w) => widths[type]??w*.89
 export const shops = [
   ['青 心 薬 局', 'PHARMACY', 0x41cdc4],
   ['立 食 蕎 麦', 'SOBA', 0xe94029],
@@ -135,12 +139,19 @@ export function cityPlan() {
         cells.get(index).push(r)
       }
   }
-  function obstacle(x, z, pad = 0.32, y = Infinity) {
+  function obstacle(x, z, pad = 0.32, y = 0) {
     let h = -Infinity
     for (const r of pad > 2 ? rects : (cells.get(key(x, z)) ?? []))
       if (y >= r.bottom && Math.abs(x - r.x) < r.w / 2 + pad && Math.abs(z - r.z) < r.d / 2 + pad)
         h = Math.max(h, r.h)
     return h
+  }
+  function soffit(x,z,y) {
+    let low=Infinity
+    for(const r of cells.get(key(x,z)) ?? [])
+      if(y<r.bottom && Math.abs(x-r.x)<r.w/2 && Math.abs(z-r.z)<r.d/2)
+        low=Math.min(low,r.bottom)
+    return low
   }
   function drawMap(g) {
     const rect = (c, x, z, w, d) => {
@@ -148,6 +159,7 @@ export function cityPlan() {
       g.fillRect(x - w / 2, z - d / 2, w, d)
     }
     rect('#223849', 0, 0, 4000, 4000)
+    drawIslands(g)
     rect('#8a8985', 0, -18, 396, 274)
     rect('#6a785d', 0, 192, 396, 94)
     for (const x of bridges) rect('#c5b695', x, 133, 8, 42)
@@ -158,5 +170,5 @@ export function cityPlan() {
     for (const { x, z, w, d } of rects) if (w * d > 0.35) rect('#3a3940', x, z, w, d)
     for (const [x, z] of landmarks) rect('#c83e29', x, z + 7, 3, 1)
   }
-  return { solid, obstacle, drawMap }
+  return { solid, obstacle, soffit, drawMap }
 }

@@ -1,7 +1,7 @@
 import { put, solid } from './plan.js'
 const { sin, cos, hypot, PI } = Math
 
-// Sweep a tapered eight-sided rib through points on the cave section. The
+// Sweep a tapered six-sided rib through points on the cave section. The
 // separate colour strip follows the inner curve like a vein in the shell.
 function shell(k, profile, side, tint) {
   let previous
@@ -11,8 +11,8 @@ function shell(k, profile, side, tint) {
     const [u, v] = profile[Math.min(i + 1, profile.length - 1)]
     const delta = i === profile.length - 1 && x === 0 ? 0 : v - b
     const len = hypot(u - a, delta)
-    const ring = Array.from({ length: 8 }, (_, j) => {
-      const angle = (j * PI) / 4
+    const ring = Array.from({ length: 6 }, (_, j) => {
+      const angle = (j * PI) / 3
       return [
         side * (x + (r * cos(angle) * delta) / len),
         y - (r * cos(angle) * (u - a)) / len,
@@ -20,13 +20,13 @@ function shell(k, profile, side, tint) {
       ]
     })
     if (previous)
-      for (let j = 0; j < 8; j++) {
-        const n = (j + 1) % 8
+      for (let j = 0; j < 6; j++) {
+        const n = (j + 1) % 6
         const q = [previous[j], ring[j], ring[n], previous[n]]
-        const glow = j === 3 && i % 3 !== 1
+        const glow = j === 2 && i % 3 !== 1 && sin(y + z * 3) > -0.34
         k.face(
-          glow ? 'daylight' : 'metal',
-          glow ? tint : j % 2 ? 0x342337 : 0x4f3243,
+          glow ? 'daylight' : 'rock',
+          glow ? tint : j % 2 ? 0x392839 : 0x51343c,
           side > 0 ? q : q.reverse(),
         )
       }
@@ -38,32 +38,27 @@ export function vault(z, w, h, d, tint) {
   for (let j = -2; j <= 2; j++) {
     const v = z + (j * d) / 5
     const drift = sin(j * 17) * 0.7
-    const line = [
-      [w * 0.29, -0.08, 0, 1.89],
-      [w * 0.29, h * 0.16, 0, 1.11],
-      [w * 0.306, h * 0.38, drift, 0.83],
-      [w * 0.284, h * 0.51, drift, 1.27],
-      [w * 0.237, h * 0.675, drift * 1.32, 0.86],
-      [w * 0.165, h * 0.798, drift * 0.71, 1.34],
-      [w * 0.084, h * 0.922, drift * 0.42, 0.73],
-      [0, h, 0, 0.653],
-    ]
-    solid(0, v, 1.44, 1.32, h, h - 0.653)
     for (const s of [-1, 1]) {
+      const shift = sin(s * 4.52 + j * 2.69),
+        bend = cos(j * 7.9 + s)
+      const line = [
+        [w * 0.29, -0.08, 0, 1.89],
+        [w * 0.29 + 0.54 * shift, h * 0.16, 0.52 * bend, 1.11 + 0.28 * shift],
+        [w * 0.296 + shift * 1.76, h * 0.38, drift + bend, 1.02 + 0.26 * shift],
+        [w * 0.274 + shift * 1.24, h * 0.51 + 1.1 * bend, drift + 1.6 * bend, 1.27],
+        [w * 0.211 + shift, h * 0.675 + 0.67 * bend, drift * 1.32, 0.86],
+        [w * 0.152 + 0.64 * shift, h * 0.798 + 0.87 * bend, drift * 0.71, 1.17],
+        [w * 0.084 + 0.36 * bend, h * 0.922, drift * 0.42, 0.73],
+        [0, h, 0, 0.653],
+      ]
+      if (s < 0) solid(0, v, 1.44, 1.32, h, h - 0.653)
       solid(s * w * 0.29, v, 3.56, 3.56, h * 0.38)
       for (let i = 3; i < line.length; i++) {
         const [a, b, c, r] = line[i - 1],
           [u, y, p, l] = line[i]
-        const left = Math.max(0.72, u - l * 0.62)
-        const right = a + r * 0.74
-        solid(
-          (s * (left + right)) / 2,
-          v + (p + c) / 2,
-          right - left,
-          r + l,
-          Math.min(h, y + l),
-          b - r,
-        )
+        const left = Math.max(0.72, Math.min(a, u) - l * 0.62)
+        const right = Math.max(a, u) + r * 0.74
+        solid((s * (left + right)) / 2, v + (p + c) / 2, right - left, r + l, Math.min(h, y + l), b - r)
       }
       put(0, v, (k) => {
         shell(k, line, s, tint)
@@ -328,7 +323,7 @@ export function brood(x, z, s, j) {
           [0.409, h * 0.36],
           [0, h * 0.38],
         ],
-        7,
+        5,
       )
       k.lathe(
         'daylight',
@@ -342,8 +337,127 @@ export function brood(x, z, s, j) {
           [0.187, h * 0.91],
           [0, h],
         ],
-        7,
+        5,
       )
     })
   }
 }
+
+// Pillowed bands of resin around the clutch sites and freshly split
+// shells on the floor. No straight lane marking leads to the recess.
+for (const s of [-1, 1]) {
+  for (let i = 0; i < 19; i++) {
+    const z = 505 + 2.34 * i,
+      x = s * (4.36 + sin(i * 0.73) * 1.29)
+    const r = 0.44 + 0.21 * cos(i * 0.41)
+    const rise = r * (1.11 + sin(i * 1.74) * 0.83)
+    solid(x, z, r * 1.77, r * 1.77, rise)
+    put(x, z, (k) => {
+      k.lathe(
+        'metal',
+        0x441c38,
+        0,
+        0.014,
+        0,
+        [
+          [r * 1.84, 0],
+          [r, 0.14],
+          [r * 0.78, rise * 0.7],
+          [0, rise],
+        ],
+        6,
+      )
+      for (let j = 0; j < 4; j++) {
+        const y = j * PI * 0.5
+        const a = [r * sin(y), rise * 0.53, r * cos(y)]
+        const b = [r * sin(y + 1.05), rise * 0.59, r * cos(y + 1.05)]
+        const c = [0, rise + 0.33, 0]
+        k.face('daylight', j % 2 ? 0x952039 : 0xe85834, [a, b, c])
+      }
+      for (let j = 0; j < 5; j++) {
+        const u = s * 0.37 * j,
+          v = sin(j * 2.13) * 1.31
+        k.face('plain', 0xaa624d, [
+          [u, 0.061, v],
+          [u + 0.56, 0.061, v - 0.08],
+          [u + 0.17, 0.084, v - 0.32],
+        ])
+      }
+    })
+  }
+  for (let i = 0; i < 19; i++) {
+    const z = 563 + i * 2.72 + 0.73 * cos(i * 4.76 + s),
+      x = s * (5.11 + sin(i * 4.25 + s) * 1.6)
+    const size = 0.77 + 0.42 * sin(3.84 * i + s)
+    solid(x, z, 1.76 * size, 1.56 * size, 1.17 * size)
+    put(x, z, (k) => {
+      k.at(0, 0, 0, i * 1.71, () => {
+        k.m.scale({ x: size, y: size, z: size })
+        k.lathe(
+          'slate',
+          0x2f182d,
+          0,
+          -0.12,
+          0,
+          [
+            [1.21, 0],
+            [0.69, 0.44],
+            [0, 0.71],
+          ],
+          5,
+        )
+        k.lathe(
+          'daylight',
+          0x942331,
+          0,
+          0.31,
+          0,
+          [
+            [0.69, 0],
+            [0.31, 0.21],
+            [0, 0.24],
+          ],
+          6,
+        )
+        k.lathe(
+          'metal',
+          0x561a30,
+          0,
+          0.53,
+          0,
+          [
+            [0.32, 0],
+            [0, 0.64],
+          ],
+          4,
+        )
+      })
+    })
+  }
+}
+
+// Irregular scallops between the primary ribs break up the tunnel's flat
+// ceiling. A staggered ledge replaces repeated, brightly lit arches.
+for (const s of [-1, 1])
+  for (let j = 0; j < 23; j++) {
+    const z = 561.5 + j * 2.37
+    const reach = 4.68 + 1.94 * cos(j * 12.1 + s * 2.6)
+    const depth = 2.7 + 1.26 * sin(j * 3.73 + s)
+    const x = s * (reach + 2)
+    solid(x, z, 4, 2.52, 12, 11.69 - depth)
+    put(x, z, (k) => {
+      const rim = [
+        [s * -2, 11.95, -1.34],
+        [s * -2, 11.78, 1.34],
+        [s * 0.4, 12 - depth, 1.34],
+        [s * 2.1, 10.34, 1.2],
+        [s * 2.1, 10.34, -1.25],
+        [s * 0.42, 12 - depth, -1.34],
+      ]
+      const q = [0, 12 - depth - 0.31, 0]
+      for (let i = 0; i < 6; i++) {
+        const tri = [rim[i], rim[(i + 1) % 6], q]
+        k.face('rock', i % 2 ? 0x422331 : 0x281f2d, s === 1 ? tri.reverse() : tri)
+      }
+    })
+  }

@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import * as N from 'three/tsl'
+import { tokyoLettering } from '../../shop-lettering.js'
 import { Builder } from '../../jujutsu-kaisen/maps/fitout.js'
 import { streetMaterials, streetMesh } from '../../roam-batches.js'
 import { random } from '../../../shared/terrain-math.js'
@@ -19,12 +20,18 @@ import {
   canopyWidth,
 } from './streets.js'
 import { clearing, climateBands, doorField } from './door-field.js'
+import { pavement, breakers } from './pavement.js'
 import { district } from './district.js'
 const plan = cityPlan()
 district(plan.solid, false)
-const portal = { x: 0, y: 0, z: 21, yaw: Math.PI }
+const portal = { x: 0, y: 0, z: 27.5, yaw: Math.PI }
 function ceiling(x, z, y = Infinity) {
   if (y < deck.bottom && atDeck(x, z, 0.32)) return deck.bottom
+  if (Number.isFinite(y)) {
+    const soffit=plan.soffit(x,z,y)
+    if (soffit<Infinity) return soffit
+    if (y>=4.5) return Infinity
+  }
   const lateral = Math.abs(x - paths.shrine.x)
   if (lateral < 11.1) {
     const depth = z - paths.shrine.z
@@ -46,9 +53,10 @@ function ceiling(x, z, y = Infinity) {
 export const world = {
   id: 'chainsaw',
   realm: 'chainsaw-man',
+  fly: true,
   title: 'Chainsaw Man',
   number: '08',
-  half: 260,
+  half: 360,
   stops,
   portal,
   people,
@@ -104,7 +112,7 @@ export function terrainGeometry() {
   shape.computeVertexNormals()
   return shape
 }
-function textures(scene, clock) {
+function textures(scene, clock,night) {
   const rng = random(809)
   const map = new T.DataTexture(
     Uint8Array.from({ length: 65536 }, () => Math.floor(rng() * 256)),
@@ -141,57 +149,22 @@ function textures(scene, clock) {
   dome.renderOrder = 6
   scene.add(dome)
   const land = new T.MeshStandardNodeMaterial()
-  const grid = p.div(44).fract().sub(0.5).abs().mul(44)
-  const street = N.smoothstep(2.88, 3, N.min(grid.x, grid.y))
-  const salt = noise(p.mul(0.3))
-  const wet = noise(p.mul(0.018))
-    .mul(0.7)
-    .add(noise(p.mul(0.097)).mul(0.3))
-  const gap = N.min(p.x.fract(), p.y.fract())
-  const base = N.mix(
-    N.color(0x1b2332),
-    N.color(0x495362),
-    street.mul(N.smoothstep(0, 0.022, gap).mul(0.4).add(0.6)),
-  )
-  const country = N.max(p.x.abs().sub(151), N.max(p.y.negate().sub(105), p.y.sub(110)))
-  const grass = N.mix(N.color(0x23372b), N.color(0x7d7444), noise(p.mul(0.006)))
-  const field = N.smoothstep(22,34,p.sub(N.vec2(88,189)).mul(N.vec2(.77,1)).length()).oneMinus()
-  const moss = N.mix(N.color(0x42633e),N.color(0x98ad5d),noise(p.mul(.041)))
-  const soil = N.mix(base, N.mix(grass,moss,field), N.smoothstep(0.1, 5, country))
-  land.colorNode = N.mix(soil, N.color(0x4c4141), N.smoothstep(221, 230, p.y)).mul(
-    salt.mul(0.32).add(0.77),
-  )
-  const film = N.smoothstep(0.19, 0.74, wet).mul(
-    country.sub(4).mul(-0.078).add(0.78).clamp(0.18, 0.94),
-  )
-  land.roughnessNode = N.mix(N.mix(0.71, 0.17, film),.92,field)
-  const sheen = N.normalView.dot(N.positionViewDirection).clamp().oneMinus().pow(3)
-  const grain = noise(p.mul(N.vec2(0.066, 0.56)))
-  const lamp = N.smoothstep(0, 1.12, grid.x.sub(3).abs().add(grain.mul(0.56))).oneMinus()
-  const alley = N.smoothstep(0, 3.12, p.x.sub(44).abs())
-    .oneMinus()
-    .mul(N.smoothstep(14, 21, p.y.abs()).oneMinus())
-  const reflection = N.vec3(0.84, 0.41, 0.17)
-    .mul(lamp)
-    .add(N.vec3(1, 0.087, 0.025).mul(alley))
-  land.emissiveNode = reflection
-    .mul(grain)
-    .mul(film)
-    .mul(sheen.add(0.24))
-    .add(N.vec3(0.081, 0.096, 0.124).mul(sheen).mul(film))
+  pavement(land,p,noise,t,night)
   const city = new T.Mesh(terrainGeometry(), land)
   city.receiveShadow = true
   scene.add(city)
   const surface = new T.MeshStandardNodeMaterial({ roughness: 0.2, metalness: 0.25 })
   const wake = noise(p.mul(N.vec2(0.02, 0.112)).add(t.mul(0.012)))
   const tide = noise(p.mul(0.044).sub(t.mul(0.009)))
+  const sheen = N.normalView.dot(N.positionViewDirection).clamp().oneMinus().pow(3)
+  const foam=breakers(p,noise,t,wake)
   const line = wake.mul(0.55).add(tide.mul(0.45))
-  surface.colorNode = N.mix(N.color(0x123545), N.color(0x716973), line)
+  surface.colorNode = N.mix(N.mix(N.color(0x123545), N.color(0x716973), line),N.color(0xfff6df),foam)
   surface.emissiveNode = N.mix(
     N.vec3(0.08, 0.11, 0.16),
     N.vec3(0.56, 0.28, 0.17),
     N.smoothstep(0.47, 0.79, line),
-  ).mul(sheen.add(0.38))
+  ).mul(sheen.add(0.38)).add(foam.mul(.41))
   surface.normalNode = N.normalize(N.normalView.add(N.vec3(line.dFdx(), line.dFdy(), 0).mul(0.79)))
   const river = new T.Mesh(new T.PlaneGeometry(2200, 2200).rotateX(-Math.PI / 2), surface)
   river.position.y = -1.8
@@ -271,8 +244,20 @@ function rain(scene) {
     phase.value = (t * 13) % 24
   }
 }
+// Only the booth and working café windows use this clear rain-streaked glass.
+function windows(night){
+ const mat=new T.MeshBasicNodeMaterial({transparent:true,depthWrite:false})
+ const n=N.reference('value','float',night)
+ const reflected=N.reflect(N.positionWorld.sub(N.cameraPosition).normalize(),N.normalWorld)
+ const rim=N.dot(N.normalView,N.positionViewDirection).abs().oneMinus().pow(3)
+ const sky=N.smoothstep(-.15,.57,reflected.y)
+ mat.colorNode=N.mix(N.color(0x72929e),N.color(0xf1e4d7),sky).mul(n.mul(-.63).add(1))
+ mat.opacityNode=sky.mul(.115).add(rim.mul(.329)).add(.084)
+ return mat
+}
 function build(scene, clock, {night}) {
-  const materials = streetMaterials(night),
+  const palette=streetMaterials(night)
+  const materials = {smooth:palette.smooth, detailed:palette.detailed, glass:windows(night),get rock(){return palette.rock}},
     labels = new Builder()
   const parts = district(() => {}, true)
   for (const kit of parts.values()) {
@@ -283,9 +268,9 @@ function build(scene, clock, {night}) {
     mesh.castShadow = mesh.receiveShadow = true
     scene.add(mesh)
   }
-  const signs = labels.placards()
+  const signs = labels.placards(tokyoLettering)
   scene.add(signs)
-  const { map, dome, river } = textures(scene, clock)
+  const { map, dome, river } = textures(scene, clock,night)
   const clearingView = doorField(scene,clock,night,ground,plan.obstacle)
   const train = railway(scene, materials.detailed),
     streaks = rain(scene)

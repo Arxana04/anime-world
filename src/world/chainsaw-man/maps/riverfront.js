@@ -1,4 +1,5 @@
 import { bridges, deck, ground } from './streets.js'
+import { coast } from './coast.js'
 import { gardens } from './gardens.js'
 import { random } from '../../../shared/terrain-math.js'
 const black = 0x222839,
@@ -7,6 +8,7 @@ const black = 0x222839,
   wood = 0x6d4128,
   gold = 0xbd7b2c
 export function riverfront({ at, wall, box, sign, lamp, pillar, paper, solid, getKit }) {
+  coast({ at, wall, box, sign, lamp, pillar, solid, getKit })
   const rng = random(8004)
   function tree(x, z, s = 1) {
     const y = ground(x, z)
@@ -120,7 +122,11 @@ export function riverfront({ at, wall, box, sign, lamp, pillar, paper, solid, ge
   for (const s of [-1, 1])
     for (let j = 0; j < 30; j++) tree(s * (166 + rng() * 14), j * 11 - 127, 1 + rng())
   for (let i = 0; i < 45; i++) tree(i * 7 - 154, -121 - rng() * 13, 1 + rng() * 0.73)
-  for (let i = 0; i < 33; i++) tree(i * 7 - 142, 211 + rng() * 10, 0.65 + rng())
+  for (let i = 0; i < 39; i++) {
+    const x = i * 7 - 142
+    if ((x < -76 || x > 42) && Math.abs(x + 88) > 3 && Math.abs(x - 88) > 4)
+      tree(x, 209 + rng() * 7, 0.65 + rng())
+  }
   for (const s of [-1, 1])
     for (let j = 0; j < 8; j++) tree(-88 + s * (12 + rng() * 5), 159 + j * 5, 0.61 + rng())
 }

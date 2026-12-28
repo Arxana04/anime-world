@@ -9,7 +9,7 @@ import { emerge } from '../src/shared/emerge.js'
 
 test('Tokyo places all travelers and transfer prompts on clear ground', () => {
   const ids = new Set(world.stops.map(([key]) => key))
-  assert.equal(ids.size, 22)
+  assert.equal(ids.size, 24)
   assert.equal(ids.size, world.stops.length)
   function clear(x, z, id) {
     assert.equal(world.obstacle(x, z), -Infinity, id)

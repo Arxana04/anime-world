@@ -1,4 +1,5 @@
 import { put, solid, rng, gates, hanBridges, deckHeight } from './plan.js'
+import { address, forecourt } from './addresses.js'
 import { vehicle } from './vehicle.js'
 const { PI } = Math
 const steel = 0x273044,
@@ -45,6 +46,9 @@ function skyline(k, w, d, h, accent, name) {
         }
       })
   }
+  crown(k, w, d, h)
+}
+function crown(k,w,d,h) {
   k.box('metal', steel, 0, h, 0, w + 0.45, 0.47, d + 0.45)
   k.box('metal', 0x536379, 0, h + 0.47, 0, w * 0.52, 2.9, d * 0.45)
   for (const s of [-1, 1]) {
@@ -57,84 +61,6 @@ function roof(x, z, w, d, h) {
   solid(x, z, w * 0.52, d * 0.45, h + 3.37, h + 0.47)
   for (const s of [-1, 1]) solid(x + s * w * 0.31, z - 2, 0.26, 0.26, h + 5.86, h + 0.46)
 }
-// Street-facing fittings share the tower batch and leave a four metre aisle.
-function entrance(k, i, accent) {
-  const labels = [
-    ['접수', 'REGISTRATION'],
-    ['응급실', 'EMERGENCY'],
-    ['임무', 'MISSIONS'],
-    ['영업중', 'OPEN'],
-    ['101동', 'LOBBY'],
-    ['2호선', 'LINE 2'],
-  ]
-  k.box('metal', steel, 0, 0.003, 15.23, 4.28, 0.022, 2.39)
-  for (let j = -8; j <= 8; j++)
-    k.box('metal', 0x8091a1, j * 0.234, 0.025, 15.23, 0.035, 0.012, 2.23)
-  for (const s of [-1, 1]) {
-    k.box('metal', 0x526375, s * 2.15, 0, 14.23, 0.21, 4.27, 0.52)
-    k.box('daylight', white, s * 2.15, 0.14, 14.51, 0.042, 3.72, 0.04)
-    k.box('metal', steel, s * 3.73, 1.26, 14.13, 2.4, 1.01, 0.14)
-    k.sign(s * 3.73, 1.77, 14.21, 2.29, 0.97, ...labels[i], accent)
-    k.box('daylight', white, s * 3.5, 4.17, 16.12, 6.73, 0.085, 0.16, base)
-    // Recessed strips in the side glazing and a sill over the service grilles.
-    for (let j = 0; j < 4; j++) {
-      k.box('metal', 0x8294ae, s * (8 + j * 2.18), 1.06, 14.081, 0.066, 2.73, 0.05)
-      k.box('daylight', accent, s * (8 + j * 2.18), 3.68, 14.126, 1.93, 0.059, 0.068)
-    }
-    for (let j = 0; j < 3; j++)
-      k.box('metal', 0x526677, s * 9, 0.12 + 0.096 * j, 14.08, 13.63, 0.03, 0.12)
-    const u = s * 6
-    if (i === 1) {
-      k.box('metal', white, u, 1.17, 14.26, 1.66, 1.66, 0.31)
-      k.box('daylight', 0xf62235, u, 1.35, 14.44, 0.44, 1.3, 0.08)
-      k.box('daylight', 0xf62235, u, 1.78, 14.44, 1.3, 0.44, 0.09)
-    } else if (i === 3) {
-      for (let j = 0; j < 4; j++) {
-        const a = s * (3.5 + 0.95 * j)
-        k.box('metal', steel, a, 3.59, 15.47, 0.041, 0.68, 0.04)
-        k.lathe(
-          'daylight',
-          j % 2 ? 0xff7933 : 0xff3247,
-          a,
-          2.93,
-          15.47,
-          [
-            [0, 0],
-            [0.18, 0.04],
-            [0.304, 0.21],
-            [0.304, 0.62],
-            [0.17, 0.77],
-            [0, 0.77],
-          ],
-          8,
-        )
-        for (const y of [2.93, 3.64]) k.box('metal', steel, a, y, 15.47, 0.39, 0.084, 0.39, base)
-      }
-    } else if (i === 5) {
-      k.box('metal', 0x257360, u, 0, 14.35, 1.48, 3.62, 0.6)
-      k.sign(u, 2.67, 14.67, 1.32, 1.51, '2', '', accent)
-      k.sign(u, 1.27, 14.67, 1.39, 0.83, '합정', 'HAPJEONG', accent)
-    } else if (i === 4) {
-      for (let j = 0; j <= 8; j++)
-        k.box('timber', 0x996748, s * (5.3 + j * 0.19), 0, 14.25, 0.097, 4.26, 0.28)
-    } else {
-      k.box('metal', steel, u, 0, 14.22, 1.66, 4.26, 0.32)
-      k.at(
-        u,
-        2.34,
-        14.42,
-        0,
-        () => {
-          k.box('daylight', accent, 0, -0.548, 0, 1.096, 1.096, 0.093)
-          k.box('metal', steel, 0, -0.444, 0.05, 0.888, 0.888, 0.08)
-          k.box('daylight', accent, 0, -0.27, 0.1, 0.54, 0.54, 0.07)
-        },
-        0,
-        PI / 4,
-      )
-    }
-  }
-}
 function hall([x, z, jp, name, accent], i) {
   const w = 32,
     d = 28
@@ -143,18 +69,15 @@ function hall([x, z, jp, name, accent], i) {
   solid(x, z, w, d, h, 5)
   if (i !== 3) roof(x, z, w, d, h)
   solid(x, z + 15.2, 14, 3, 4.68, 4.26)
-  solid(x, z + 14.49, 13, 0.31, 7.3, 4.6)
+  forecourt(x,z,i,h)
   for (let n = -4; n <= 4; n++) solid(x + n * 3.35, z, 0.21, d, 5, 4.7)
   for (const s of [-1, 1]) {
-    if (i !== 3) solid(x + s * 6, z + 14.28, 1.76, 0.59, 4.26)
-    else solid(x + s * 4.92, z + 15.47, 3.47, 0.61, 4.26, 2.93)
     solid(x + 15.75 * s, z, 0.5, d, 5)
     solid(x + 9 * s, z + 13.78, 14, 0.44, 5)
   }
   put(x, z, (k) => {
-    entrance(k, i, accent)
-    if (i !== 3) skyline(k, w, d, h, accent, [jp, name])
-    else k.box('metal', steel, 0, 5, 0, w, 0.24, d, base)
+    address(k,i,h,[jp,name],accent)
+    if(i!==3)crown(k,w,d,h)
     k.box('paving', 0x69788f, 0, -0.08, 0, w, 0.11, d)
     k.box('plaster', 0x8595a6, 0, 0, -13.75, w, 5, 0.5)
     k.box('metal', steel, 0, 1.88, -13.4, 11, 2.29, 0.18)
@@ -166,18 +89,7 @@ function hall([x, z, jp, name, accent], i) {
     for (const s of [-1, 1]) {
       k.box('plaster', 0x93a2b0, 15.75 * s, 0, 0, 0.5, 5, d)
       k.box('metal', steel, 9 * s, 0, 13.78, 14, 5, 0.44)
-      for (let j = 0; j < 5; j++) {
-        k.box('metal', 0x52718b, (3.4 + j * 2.8) * s, 0.41, 14.02, 2.64, 3.5, 0.08)
-        k.box('daylight', accent, (3.4 + j * 2.8) * s, 0.94, 14.075, 2.63, 0.056, 0.05)
-        k.box('timber', 0x6f4637, 15.39 * s, 0.1, 5 * j - 10, 0.22, 4.51, 0.39)
-      }
-      k.box('daylight', accent, 2 * s, 0, 14, 0.09, 4.6, 0.15)
-      k.box('metal', steel, s * 5, 3.87, 15, 0.12, 0.44, 2.43, base)
     }
-    k.box('metal', steel, 0, 4.26, 15.2, 14, 0.42, 3, base)
-    k.box('daylight', accent, 0, 4.28, 16.726, 13.9, 0.085, 0.066)
-    k.box('metal', steel, 0, 4.6, 14.49, 13, 2.7, 0.31, base)
-    k.sign(0, 5.96, 14.66, 12.84, 2.5, jp, name, accent)
   })
   for (const s of [-1, 1])
     for (let j = 0; j < 3; j++) {

@@ -1,8 +1,11 @@
 import * as T from 'three/webgpu'
 import * as N from 'three/tsl'
+import { seoulLettering } from '../../shop-lettering.js'
 import { Builder } from '../../jujutsu-kaisen/maps/fitout.js'
 import { grain, skins } from '../../black-clover/maps/surface-nodes.js'
-import { random, smooth } from '../../../shared/terrain-math.js'
+import { breach } from './rift.js'
+import { climateBands, weather } from './climate.js'
+import { smooth } from '../../../shared/terrain-math.js'
 import {
   drawMap,
   portal,
@@ -17,16 +20,16 @@ import {
   draws,
   sea,
   portals,
-  seed,
+  stairwell,inSubway,
 } from './plan.js'
 import './city.js'
+import './subway.js'
 import './breaches.js'
 const { PI, hypot } = Math
-const stone = 0x393953
 const glow = N.vec3(0.42, 0.76, 1)
 const haze = 0x435581
 
-function surfaces(hasWindows) {
+function surfaces(hasWindows, night) {
   const m = new T.MeshStandardNodeMaterial()
   const p = N.positionWorld
   const uv = N.uv()
@@ -54,18 +57,42 @@ function surfaces(hasWindows) {
       .add(0.5)
       .div(256),
   ).r
-  const relief = grainA
+  let relief = grainA
     .sub(0.5)
     .mul(0.185)
     .add(grainB.sub(0.5).mul(0.21))
     .add(block.sub(0.5).mul(0.27).mul(joint))
     .sub(line.mul(0.48))
+  if (!hasWindows) {
+    // Carry the same bent bedding across neighbouring volcanic faces.
+    // The second coordinate also has a slope on horizontal cavern floors.
+    const shale=is('rock').add(is('slate'))
+    const st=N.vec2(p.x.add(p.z.mul(.74)),p.y.add(p.z.mul(.32)).sub(p.x.mul(.08)))
+    const body=N.texture(grain(),st.mul(.0032)).r
+    const split=N.texture(grain(),st.mul(N.vec2(.009,.026))).r
+    const wave=st.y.mul(1.58).add(body.mul(1.83)).add(split.mul(.18))
+    const band=wave.fract().sub(.5).abs()
+    const crease=N.smoothstep(.021,.082,band).oneMinus().mul(N.smoothstep(.06,.36,N.fwidth(wave)).oneMinus())
+    relief=relief.add(shale.mul(body.sub(.5).mul(.65).add(split.sub(.5).mul(.49)).sub(crease.mul(.29))))
+  }
   const paving = is('paving')
+  // Fake diffuse bounce from the paired braziers and the processional
+  // inlays. A pair of periodic distance fields replaces dozens of lights.
   const aisle = p.x.add(600).abs().min(p.x.abs())
-  const groove = N.smoothstep(0.01, 1.45, aisle.sub(3.1).abs()).oneMinus()
+  const groove = N.smoothstep(0.01, 1.4, aisle.sub(3.1).abs()).oneMinus()
   const temple = N.smoothstep(300, 350, p.x.abs().max(p.z.abs()))
-  const torch = N.mix(N.vec3(0.15, 0.52, 1), N.vec3(1, 0.36, 0.05), N.step(400, p.z))
-  const spill = torch.mul(groove.mul(paving).mul(temple).mul(0.092))
+  const amber = N.smoothstep(38, 54, p.z.negate()).max(N.step(400, p.z))
+  const torch = N.mix(N.vec3(0.075, 0.38, 1), N.vec3(1, 0.275, 0.041), amber)
+  const rhythm = p.z.add(64.5).div(7).fract().sub(0.5).mul(7)
+  const dist = N.vec3(aisle.sub(5.42), p.y.sub(1.7), rhythm)
+  const lamps = N.float(1).div(N.dot(dist, dist).mul(0.52).add(1))
+  const ring = N.vec2(p.x.add(600), p.z.add(17)).length().sub(8.76)
+  const band = N.smoothstep(0.06, 4.3, ring.abs())
+    .oneMinus()
+    .mul(N.smoothstep(0.3, 4, p.y).oneMinus())
+  const spill = torch.mul(
+    groove.mul(paving).mul(0.13).add(lamps.mul(0.4)).add(band.mul(0.16)).mul(temple),
+  )
   const contact = N.smoothstep(0, 0.76, p.y).mul(0.27).add(0.73)
   // Dungeon batches contain no curtain walls. Leave the building-height
   // and occupancy lookups out of those programs, preserving all relief.
@@ -92,14 +119,14 @@ function surfaces(hasWindows) {
       .add(
         glassLight
           .mul(occupied)
+          .mul(N.reference('value', 'float', night).mul(0.68).add(0.24))
           .add(glow.mul(fresnel.mul(0.35).add(0.028)))
           .mul(glass),
       )
       .add(tint.mul(0.15))
-      .add(spill)
   } else {
     m.colorNode = tint.mul(relief.add(1)).mul(contact)
-    m.emissiveNode = tint.mul(light.mul(2.1)).add(tint.mul(0.15)).add(spill)
+    m.emissiveNode = tint.mul(light.mul(1.92)).add(tint.mul(0.105)).add(spill)
   }
   m.roughnessNode = N.float(0.87)
     .sub(glass.mul(0.66))
@@ -148,6 +175,16 @@ function land(i, group) {
   const geo = new T.PlaneGeometry(extent * 2, extent * 2, extent / 2, extent / 2).rotateX(-PI / 2)
   const pos = geo.attributes.position
   for (let j = 0; j < pos.count; j++) pos.setY(j, vertex(x + pos.getX(j), z + pos.getZ(j)))
+  if(i===0){
+   const indices=geo.index.array, keep=[]
+   for(let j=0;j<indices.length;j+=3){
+     const a=indices[j],b=indices[j+1],c=indices[j+2]
+     const cx=(pos.getX(a)+pos.getX(b)+pos.getX(c))/3
+     const cz=(pos.getZ(a)+pos.getZ(b)+pos.getZ(c))/3
+     if(!stairwell(cx,cz))keep.push(a,b,c)
+   }
+   geo.setIndex(keep)
+  }
   geo.computeVertexNormals()
   const m = new T.MeshStandardNodeMaterial()
   const p = N.positionWorld.xz
@@ -198,6 +235,8 @@ function ocean(scene, time) {
     depthWrite: false,
   })
   const p = N.positionWorld.xz
+  // The continuous sea plane cannot show through below-street platforms.
+  m.maskNode=p.x.sub(22).abs().greaterThan(17).or(p.y.add(110).abs().greaterThan(16))
   const a = N.texture(grain(), p.mul(0.056).add(time.mul(0.017))).r
   const b = N.texture(grain(), p.mul(N.vec2(0.019, 0.087)).sub(time.mul(0.023))).r
   const ripple = a.mul(0.6).add(b.mul(0.4))
@@ -211,56 +250,6 @@ function ocean(scene, time) {
   water.position.y = sea
   scene.add(water)
   return water
-}
-
-function breach(group, x, z, c, dir, clock) {
-  const g = new T.Group()
-  g.position.set(x, 5.33, z)
-  g.rotation.y = dir > 0 ? 0 : PI
-  group.add(g)
-  const disk = new T.MeshBasicNodeMaterial({ side: T.DoubleSide })
-  const p = N.uv().sub(0.5).mul(2)
-  const r = p.length(),
-    ang = N.atan(p.y, p.x)
-  const turbulence = N.texture(grain(), p.mul(0.032).add(clock.mul(0.009))).r.sub(0.5)
-  const ring = ang.mul(7).add(r.mul(14)).sub(clock.mul(1.8)).sin().mul(0.04)
-  const edge = r.add(ring).add(turbulence.mul(0.11))
-  const flux = edge.mul(24).add(ang.mul(3)).sub(clock.mul(2.7)).sin().mul(0.5).add(0.5)
-  const strength = N.smoothstep(0.59, 0.98, edge).mul(1.6).add(flux.mul(0.27).mul(r)).add(0.027)
-  disk.colorNode = N.color(c)
-    .mul(strength)
-    .add(N.smoothstep(0.89, 0.98, edge).mul(0.49))
-  g.add(new T.Mesh(new T.CircleGeometry(5.37, 96), disk))
-  const frame = new Builder()
-  for (let j = 0; j < 54; j++) {
-    const theta = (j * PI) / 27
-    frame.at(
-      0,
-      0,
-      0,
-      0,
-      () => {
-        const u = 5.55 + 0.18 * Math.cos(j * 5)
-        frame.box('metal', stone, u, 0, 0, j % 3 ? 0.47 : 0.81, 0.54, 0.73, { base: true })
-        frame.box('daylight', c, u, 0.07, 0.4, 0.27, 0.43, 0.09)
-        if (j % 3 === 0) frame.box('daylight', c, u, 0.07, -0.4, 0.27, 0.43, 0.09)
-      },
-      0,
-      theta,
-    )
-  }
-  const mat = new T.MeshBasicNodeMaterial()
-  mat.colorNode = N.attribute('color', 'vec3').mul(
-    N.step(11.9, N.attribute('skin', 'float')).mul(2.5).add(0.64),
-  )
-  const rim = new T.Mesh(frame.build(), mat)
-  g.add(rim)
-  return (t, body) => {
-    g.visible = near(body, x, z, 457 * 457)
-    if (!g.visible) return
-    rim.rotation.z = t * 0.13
-    rim.scale.setScalar(1 + 0.02 * Math.sin(t * 2))
-  }
 }
 
 function atmosphere(scene) {
@@ -278,7 +267,7 @@ function atmosphere(scene) {
     .mul(N.smoothstep(0.37, 0.78, cloud).mul(0.34).add(0.86))
     .add(glow.mul(rays.pow(14).mul(0.18).add(rays.pow(740).mul(0.92))))
   const dome = new T.Mesh(new T.SphereGeometry(800, 36, 21), sky)
-  dome.userData.realmSky=true
+  dome.userData.realmSky = true
   dome.renderOrder = 9
   scene.add(dome)
   const a = new T.Color(),
@@ -292,7 +281,6 @@ function atmosphere(scene) {
       top.value.lerp(a.setHex(skyColor), weight)
       bottom.value.lerp(b.setHex(fog), weight)
     }
-    scene.fog?.color.copy(bottom.value)
     if (scene.background?.isColor) scene.background.copy(bottom.value)
   }
 }
@@ -302,10 +290,10 @@ function near(body, x, z, r2) {
     dz = body.z - z
   return dx * dx + dz * dz < r2
 }
-export function build(scene, clock) {
+export function build(scene, clock, { night = { value: 1 } } = {}) {
   const terrain = new T.Group()
   scene.add(terrain)
-  const painter = surfaces(true),
+  const painter = surfaces(true, night),
     stonework = surfaces(false),
     tiles = new Map(),
     labels = new Builder()
@@ -322,28 +310,13 @@ export function build(scene, clock) {
     mesh.castShadow = mesh.receiveShadow = true
     terrain.add(mesh)
   }
-  terrain.add(labels.placards())
+  terrain.add(labels.placards(seoulLettering))
   for (let i = 0; i < places.length; i++) land(i, terrain)
   const time = N.reference('value', 'float', clock)
   const water = ocean(scene, time)
   const rings = portals.map(([x, z, c, dir]) => breach(terrain, x, z, c, dir, time))
   const sky = atmosphere(scene)
-  const rng = random(seed)
-  const pos = []
-  for (let i = 0; i < 850; i++) pos.push(rng() * 66 - 33, rng() * 32, rng() * 66 - 33)
-  const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  const dust = new T.Points(
-    geo,
-    new T.PointsMaterial({
-      color: 0xa3ddff,
-      size: 0.065,
-      transparent: true,
-      opacity: 0.7,
-      depthWrite: false,
-    }),
-  )
-  scene.add(dust)
+  const air = weather(scene, time)
   // Only entirely fog-hidden batches can retire. Save bounds in world metres.
   const ranges = terrain.children
     .map((mesh) => {
@@ -365,8 +338,7 @@ export function build(scene, clock) {
       sky(camera, body)
       for (const spin of rings) spin(t, body)
       for (const q of ranges) q.mesh.visible = near(body, q.x, q.z, q.r2)
-      dust.position.set(body.x, body.y + ((t * 1.8) % 8) - 7, body.z)
-      dust.rotation.y = 0.06 * t
+      air(body)
     },
   }
 }
@@ -374,6 +346,7 @@ export function build(scene, clock) {
 export const world = {
   id: 'solo',
   realm: 'solo-leveling',
+  fly: true,
   title: 'Solo Leveling',
   number: '07',
   half: 850,
@@ -383,10 +356,11 @@ export const world = {
   links,
   people,
   build,
+  climateBands,
   floor,
   obstacle,
   ceiling,
-  water: () => sea,
+  water: (x,z) => inSubway(x,z)?-Infinity:sea,
   sky: 0x18233d,
   fog: haze,
   density: 0.0076,

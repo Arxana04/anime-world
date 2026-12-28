@@ -20,8 +20,8 @@ export class Builder extends Kit {
     super({ indexed: true })
     this.signs = []
   }
-  sign(x, y, z, w, h, line, small = '', stripe = gold, turn = 0) {
-    this.at(x, y, z, turn, () => this.signs.push({ m: this.m.clone(), w, h, line, small, stripe }))
+  sign(x, y, z, w, h, line, small = '', stripe = gold, turn = 0, style) {
+    this.at(x, y, z, turn, () => this.signs.push({ m: this.m.clone(), w, h, line, small, stripe, style }))
   }
   finish(material) {
     const group = new T.Group()
@@ -31,12 +31,12 @@ export class Builder extends Kit {
     if (this.signs.length) group.add(this.placards())
     return group
   }
-  placards() {
+  placards(paint) {
     const canvas = document.createElement('canvas')
     // Reuse the same tile on both ends of the platform and on repeated train bays.
     const tiles = new Map()
-    const indicesForSigns = this.signs.map(({ line, small, stripe }) => {
-      const key = JSON.stringify([line, small, stripe])
+    const indicesForSigns = this.signs.map(({ line, small, stripe, style }) => {
+      const key = JSON.stringify([line, small, stripe, style])
       if (!tiles.has(key)) tiles.set(key, tiles.size)
       return tiles.get(key)
     })
@@ -51,7 +51,12 @@ export class Builder extends Kit {
       const slot = indicesForSigns[i]
       const u = (slot % columns) * 512,
         v = Math.floor(slot / columns) * 128
-      if (indicesForSigns.indexOf(slot) === i) {
+      if (indicesForSigns.indexOf(slot) === i && paint) {
+        ctx.save()
+        ctx.translate(u,v)
+        paint(ctx,this.signs[i])
+        ctx.restore()
+      } else if (indicesForSigns.indexOf(slot) === i) {
         ctx.fillStyle = '#111c2b'
         ctx.fillRect(u, v, 512, 128)
         ctx.fillStyle = '#' + stripe.toString(16).padStart(6, '0')

@@ -37,7 +37,14 @@ export function deckHeight(z) {
 }
 const fromSpan = (x) => Math.min(abs(x), abs(abs(x) - 88))
 const onDeck = (x, z) => abs(z - 110) <= 16 && fromSpan(x) <= 6
+export function stairwell(x,z){return x>20&&x<24&&z<-96&&z>-108}
+export function inSubway(x,z){return stairwell(x,z)||x>6&&x<38&&z<=-108&&z>-124}
 export function floor(x, z, y = Infinity) {
+  if(stairwell(x,z)){
+    const travel=-z-96
+    return -.5*(Math.min(5.4,travel)+Math.max(0,travel-6.6))
+  }
+  if(y<-.44&&inSubway(x,z))return -5.4
   if (onDeck(x, z) && y >= deckHeight(z) - 0.52) return deckHeight(z)
   if (abs(x) < 140 && z < 94 && z > -140) return 0
   const u = down(x / 4) * 4,
@@ -53,18 +60,22 @@ export function floor(x, z, y = Infinity) {
 export const portal = { x: 0, z: 36, yaw: PI }
 export const stops = [
   ['gate', 'Gangnam · Blue Gate', 0, 24, 0, -0.095],
-  ['association', 'Hunters Association', -22, 5, 0, -0.09],
-  ['hospital', 'Seoul General Hospital', 22, 5, 0, -0.09],
-  ['guild', 'Hunters Guild', -66, -39, 0, -0.08],
-  ['market', 'Night Market', 66, 44, 0],
-  ['apartment', 'Residential Quarter', -66, 88, 0],
-  ['station', 'Hapjeong Station', 66, -39, 0],
-  ['tower', 'Seoul Tower', 0, -51, 0, -0.28],
-  ['river', 'Han River', 0, 109, 0, -0.08],
+  ['association', 'Hunters Association', -22, 5, 0, -0.195],
+  ['hospital', 'Seoul General Hospital', 22, 5, 0, -0.169],
+  ['guild', 'Hunters Guild', -66, -39, 0, -0.19],
+  ['market', 'Night Market', 66, 46, 0,-.158],
+  ['apartment', 'Residential Quarter', -66, 88, 0,-.217],
+  ['station', 'Hapjeong Station', 66, -39, 0,-.124],
+  ['subway', 'Hapjeong · Exit 4', 22, -89, 0, 0.034],
+  ['tower', 'Seoul Tower', 0, -51, 0, -0.51],
+  ['river', 'Han River', 0, 109, 0, -0.08,1.44],
   ['dungeon', 'Double Dungeon', -600, 92, 0, -0.14],
+  ['mine', 'Mana Mine · Cartway', -577, 60, -Math.PI / 2, -0.08],
+  ['seam', 'Mana Mine · Crystal Grotto', -533, 22, 0, -0.16],
   ['temple', 'Temple of Trials', -600, 5, 0, -0.2],
   ['throne', 'Job Change · Throne Hall', -600, -57, 0, -0.16],
   ['red-gate', 'Red Gate · Snowfield', 600, 94, 0],
+  ['lodge', 'Snowbound Workshop', 576, 64, 0, -0.12],
   ['frost', 'Ice Elf Stronghold', 600, -44, 0, -0.12],
   ['castle', 'Demon Castle · Lower City', 0, -502, 0, -0.14],
   ['citadel', 'Demon Castle · Summit', 0, -648, 0, -0.22],

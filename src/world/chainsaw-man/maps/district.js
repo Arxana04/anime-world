@@ -2,6 +2,10 @@ import { Builder } from '../../jujutsu-kaisen/maps/fitout.js'
 import { blocks, landmarks, shops, canopyWidth } from './streets.js'
 import { random } from '../../../shared/terrain-math.js'
 import { auditorium, ticketWindows } from './cinema.js'
+import { interiorDetails } from './interior-details.js'
+import { streetFront } from './city-fronts.js'
+import { publicSafety } from './public-safety.js'
+import { kissaten, flats } from './kissaten.js'
 import { riverfront } from './riverfront.js'
 
 const black = 0x172131,
@@ -117,7 +121,7 @@ export function district(solid, draw) {
   function upper(w, d, n, type, tint, lux = false) {
     const h = n * 3.25
     box(0, 4.5, 0, w, h, d, tint, 'plaster')
-    for (let side = 0; side < 4; side++) {
+    for (let side = lux ? 1 : 0; side < 4; side++) {
       const width = side % 2 ? d : w,
         v = (side % 2 ? w : d) * 0.5
       k?.at(0, 0, 0, (side * pi) / 2, () => {
@@ -159,6 +163,7 @@ export function district(solid, draw) {
       })
     }
     box(0, h + 4.5, 0, w + 0.65, 0.45, d + 0.66, stone)
+    if(type==='warehouse')return
     box(w * 0.2, h + 4.95, -d * 0.14, w * 0.35, 2.01, d * 0.29, stone)
     box(-w * 0.27, h + 4.95, 1, 0.1, lux ? 6 : 3, 0.1, black)
     lamp(-w * 0.27, h + (lux ? 10.95 : 7.95), 1, 0.23, 0.24, 0.23, 0xff3615)
@@ -168,7 +173,9 @@ export function district(solid, draw) {
   for (const [x, z, w, d, n, style, dir, type] of blocks())
     at(x, z, () => {
       wall(0, 0, 0, w, 4.5, d, shell[type])
-      solid(x, z, w, d, 4.5 + n * 3.25)
+      const roof=4.95+n*3.25
+      solid(x,z,w,d,roof)
+      solid(x+w*.2,z-d*.14,w*.35,d*.29,roof+2.01,roof)
       if (!draw) return
       upper(w, d, n, style, shell[type])
       k.at(0, 0, 0, dir === 1 ? 0 : pi, () => {
@@ -219,6 +226,7 @@ export function district(solid, draw) {
   function interior(type, w, d) {
     const front = d / 2,
       back = -front + 0.43
+    interiorDetails({ wall, box, pillar, sign, lamp }, type, back, w, d)
     const old = ['flat', 'cafe', 'warehouse', 'hotel'].includes(type)
     box(0, 0.009, 0, w - 0.25, 0.02, d - 0.25, old ? 0x744838 : 0x858889, old ? 'timber' : 'paving')
     for (let i = -1; i <= 1; i++)
@@ -226,7 +234,8 @@ export function district(solid, draw) {
         const x = s * w * 0.24,
           z = i * d * 0.3
         box(x, 4.32, z, 3.22, 0.17, 0.57, black)
-        lamp(x, 4.299, z, 3, 0.058, 0.39, old ? 0xffb952 : 0xc8e2d9)
+        if (type === 'cinema') lamp(x, 4.25, z, 2.2, 0.085, 0.22, 0x934325)
+        else lamp(x, 4.299, z, 3, 0.058, 0.39, old ? 0xffb952 : 0xc8e2d9)
       }
     for (const s of [-1, 1]) {
       box(s * (w / 2 - 0.45), 0, 0, 0.25, 0.19, d, black)
@@ -449,103 +458,47 @@ export function district(solid, draw) {
       lamp(0, 0.1, back + 0.1, 0.05, 3.41, 0.04, 0xff3636)
     }
   }
-  for (const [x, z, type, jp, en, w, d, n] of landmarks)
+  for (const [x, z, type, , , w, d, n] of landmarks)
     at(x, z, () => {
       const front = d / 2,
-        color = type === 'cafe' || type === 'hotel' ? wood : type === 'warehouse' ? stone : white
+        color = { cafe:0xc99961, hotel:0x623831, bureau:0xb6a28c, flat:0xada89c, cinema:0x552c34, school:0xd6cbb1, station:0xbbc6ad, warehouse:stone }[type] ?? white
+      const block=(x,z,w,d,h,base)=>solid(ox+x,oz+z,w,d,h,base)
+      const custom={cafe:kissaten,bureau:publicSafety,flat:flats}[type]
+      const height=4.5+n*3.25
+      const canopy=canopyWidth(type,w)
+      block(0,0,w,d,height+(custom?0:.45),4.5)
+      block(0,front+.77,canopy,2.86,3.6,3.21)
+      if(type!=='cafe')box(0,3.21,front+.77,canopy,.39,2.86,type==='bureau'?0x867566:black)
+      box(0,3.21,front,3.27,1.29,.48,color,'plaster')
       // Stop plaster below the office windows on the river elevation.
-      solid(ox, oz - front, w, 0.46, 4.55 + n * 3.25)
+      solid(ox, oz - front, w, 0.46, height + (custom?0:.45))
       box(0, 0, -front, w, 4.5, 0.46, color, 'plaster')
       for (const s of [-1, 1]) {
         // High ceilings and complete wall collision up to the residential floors.
-        solid(ox + s * (w / 2 - 0.15), oz, 0.42, d, 4.55 + n * 3.25)
+        solid(ox + s * (w / 2 - 0.15), oz, 0.42, d, height + (custom?0:.45))
         box(s * (w / 2 - 0.15), 0, 0, 0.42, 4.5, d, color, 'plaster')
-        wall(s * (w / 4 + 0.82), 0, front, w / 2 - 1.64, 4.5, 0.42, color)
-        const count = Math.floor((w / 2 - 2) / 2)
-        for (let i = 0; i < count; i++) {
-          const x = s * (2.86 + i * 2.03)
-          box(x, 0.6, front + 0.22, 1.97, 2.36, 0.18, black)
-          lamp(x, 0.75, front + 0.33, 1.74, 2.04, 0.041, type === 'cafe' ? 0xffb65e : 0x91afb2)
-          box(x, 0.75, front + 0.4, 0.06, 2.04, 0.116, black)
-          box(x, 2.35, front + 0.4, 1.79, 0.084, 0.116, black)
-          if (type === 'cafe') {
-            box(x, 3.28, front + 0.47, 0.057, 0.06, 0.85, black)
-            paper(x, 2.26, front + 0.8)
-          }
-        }
+        if(type==='cafe') {
+          block(s*(w/4+.82),front,w/2-1.64,.42,4.5)
+          box(s*3.729,0,front,4.18,1.051,.42,color,'plaster')
+          box(s*3.729,2.881,front,4.18,1.619,.42,color,'plaster')
+          box(s*7.409,0,front,3.182,4.5,.42,color,'plaster')
+        } else wall(s*(w/4+.82),0,front,w/2-1.64,4.5,.42,color)
         box(s * 1.63, 0, front, 0.18, 3.35, 0.78, black)
         solid(ox + s * 1.54, oz + front - 0.7, 0.097, 1.29, 3.12)
         box(s * 1.54, 0, front - 0.7, 0.097, 3.12, 1.29, wood, 'timber')
         pillar(s * 1.39, 0.98, front - 1.11, 0.04, 0.47, gold)
       }
-      const canopy = canopyWidth(type, w)
-      box(0, 3.25, front + 0.77, canopy, 0.35, 2.86, black)
-      lamp(0, 3.21, front + 2.08, canopy - 0.15, 0.05, 0.14)
-      box(0, 3.54, front + 1.97, 10.4, 1.12, 0.55, black)
-      sign(
-        0,
-        4.09,
-        front + 2.27,
-        9.86,
-        1.04,
-        jp,
-        en,
-        type === 'bureau' ? gold : type === 'ward' ? 0x47c5d1 : red,
-      )
-      for (const s of [-1, 1]) {
-        box(4.86 * s, 4.1, front + 1.11, 0.11, 0.21, 1.94, black)
-        box(1.75 * s, 0, front + 0.47, 0.08, 3.18, 0.17, gold)
-        lamp(1.77 * s, 0.16, front + 0.58, 0.05, 2.88, 0.04, type === 'cafe' ? 0xf48936 : 0xffdeae)
+      for(const s of [-1,1]){
         for (let j = 0; j < 3; j++) box(1.51 * s, 0.19 + j * 1.27, front, 0.09, 0.16, 0.08, gold)
-        solid(ox + 2.65 * s, oz + front + 0.43, 1.12, 0.46, 2.13)
-        box(2.65 * s, 0.18, front + 0.56, 1.12, 1.95, 0.09, black)
-        box(
-          2.65 * s,
-          0.29,
-          front + 0.62,
-          0.972,
-          1.73,
-          0.047,
-          s === 1 ? 0xdec7a1 : 0xccae8e,
-          'cloth',
-        )
-        const notice = {
-          cinema: ['本日上映', '21:40   •   FINAL'],
-          bureau: ['警 告', 'ACCESS  /  04'],
-          ward: ['救 急', '24 HOUR'],
-          school: ['放 課 後', 'CLUBS  /  16:00'],
-          station: ['時 刻 表', 'TRACK   03'],
-          warehouse: ['危 険', 'KEEP OUT'],
-          flat: ['入 居', 'NO. 103'],
-          hotel: ['八 階', 'VACANCY'],
-          cafe: ['珈 琲', 'HOUSE  /  350'],
-        }[type]
-        sign(2.65 * s, 1.67, front + 0.66, 0.91, 0.55, ...notice, s === 1 ? red : gold)
-        for (let j = 0; j < 9; j++)
-          box(
-            2.65 * s,
-            0.45 + j * 0.096,
-            front + 0.654,
-            0.61 + (j % 3) * 0.07,
-            0.024,
-            0.02,
-            j % 3 ? black : red,
-          )
-        box(s * 0.7125, 0.04, front + 0.16, 1.425, 0.04, 1.36, black)
-        for (let j = 0; j < 6; j++)
-          box(s * 0.67, 0.084, front - 0.32 + j * 0.18, 1.34, 0.013, 0.053, stone)
+        box(s*.7125,.04,front+.16,1.425,.04,1.36,black)
+        for(let j=0;j<6;j++)box(s*.67,.084,front-.32+j*.18,1.34,.013,.053,stone)
       }
-      if (type === 'cafe') {
-        for (const s of [-1, 1])
-          for (let j = 0; j < 8; j++) {
-            const u = s * (2 + j * 0.87)
-            box(u, 2.88, front + 1.12, 0.86, 0.12, 1.89, j % 2 ? 0xefc9a5 : 0x892622, 'cloth', {
-              base: true,
-              rx: 0.27,
-            })
-            box(u, 2.42, front + 1.97, 0.86, 0.29, 0.09, j % 2 ? 0xefc9a5 : 0x892622, 'cloth')
-          }
-      } else if (type === 'station') {
+      if(custom)custom(k,block,w,front,height,n)
+      else {
+        upper(w,d,n,type,color,true)
+        streetFront(k,block,type,w,front,n)
+      }
+      if (type === 'station') {
         for (const s of [-1, 1]) {
           wall(s * 4.81, 0, front + 1.8, 0.49, 3.39, 0.49, 0x345456, 'metal')
           for (let j = 0; j < 4; j++)
@@ -600,63 +553,29 @@ export function district(solid, draw) {
       }
 
       if (type === 'cinema') ticketWindows({ wall, box, sign, lamp }, front)
-      upper(w, d, n, type === 'flat' ? 'housing' : type, color, true)
-      if (type === 'bureau') {
-        for (let i = -2; i <= 2; i++)
-          for (const s of [-1, 1])
-            box(s * (8.3 + i * 2.46), 4.46, front + 0.62, 0.43, 29.5, 0.67, white, 'ashlar')
-        box(0, 13.3, front + 0.67, 4.55, 4.55, 0.62, black)
-        for (let j = 0; j < 8; j++) {
-          const a = (j * pi) / 4
-          box(
-            1.33 * Math.sin(a),
-            15.63 + 1.33 * Math.cos(a),
-            front + 1.04,
-            0.23,
-            1.3,
-            0.18,
-            gold,
-            'metal',
-            { rz: -a, base: true },
-          )
-        }
-        sign(0, 7.8, front + 1.19, 6.5, 2.23, '公安対魔特異課', 'TOKYO    /    BUREAU   04', gold)
-        for (const s of [-1, 1]) {
-          wall(5 * s, 0, front + 2.23, 0.84, 3.26, 0.84, stone, 'ashlar')
-          lamp(5 * s, 1.3, front + 2.67, 0.55, 1.58, 0.086)
-        }
-      }
-      if (type === 'ward') {
-        for (const [w, h] of [
-          [4.32, 1.19],
-          [1.18, 4.38],
-        ])
-          lamp(0, 13 - h / 2, front + 0.61, w, h, 0.73, 0xec2517)
-      }
-      if (type === 'cinema' || type === 'hotel') {
-        const txt = type === 'cinema' ? '映画館' : 'ホテル八'
-        box(w / 2 - 1.86, 4.48, front + 0.97, 2.4, txt.length * 2.24, 1.57, red)
-        for (let j = 0; j < txt.length; j++)
-          sign(
-            w / 2 - 1.86,
-            5.59 + (txt.length - 1 - j) * 2.24,
-            front + 1.78,
-            2.24,
-            2.2,
-            txt[j],
-            '',
-            red,
-          )
-        const bulbs = Math.floor((canopy - 0.36) / 1.08)
-        for (let j = -bulbs; j <= bulbs; j++) lamp(j * 0.54, 3.36, front + 2.22, 0.102, 0.12, 0.078)
-      }
-      interior(type, w, d)
+       interior(type, w, d)
     })
   for (const s of [-1, 1])
     for (let i = -2; i <= 2; i++)
       at(44 + s * 8, i * 6.32, () => {
         solid(ox - s * 5.38, oz, 0.55, 5.8, 2.55)
         wall(0, 0, 0, 10.22, 7.72 + (i % 2) * 2, 6.28, wood, 'timber')
+        if(Math.abs(i)===2){
+          // Both ends open onto the cross street. Recessed sash windows,
+          // a noren and a lantern blade hide the old blind gable.
+          const turn=i<0?pi:0
+          k?.at(0,0,0,turn,()=>{
+            shopfront(10.16,6.28,(s+5+(i>0?2:0))%shops.length)
+            box(0,4.68,3.172,9.87,2.66,.12,0x314457)
+            for(let j=-6;j<=6;j++)box(j*.74,4.6,3.27,.083,2.87,.131,wood,'timber')
+            for(const y of [5.24,6.07,7.33])box(0,y,3.302,10.174,.094,.126,wood,'timber')
+            box(0,7.43,3.624,10.194,.163,1.311,black)
+            for(let j=-2;j<=2;j++){
+              box(j*1.54,3.036,3.735,.036,.136,1.17,black,'metal')
+              paper(j*1.54,2.08,4.22)
+            }
+          })
+        }
         k?.at(0, 0, 0, (-s * pi) / 2, () => {
           shopfront(6.27, 10.22, (i + 3 + (s === 1 ? 2 : 0)) % shops.length)
           for (let j = -1; j <= 1; j++) paper(j * 1.76, 1.83, 5.97)
