@@ -48,7 +48,7 @@ try {
     await held(false, 'Alt frees it')
     await page.keyboard.up('Alt')
     await held(true, 'and lets go')
-    await page.keyboard.press('KeyJ')
+    await page.keyboard.press('Backquote')
     await held(false, 'a menu frees it')
     await page.keyboard.press('Escape')
     await held(true, 'closing the menu returns to play')

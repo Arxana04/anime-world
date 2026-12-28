@@ -126,15 +126,19 @@ function showPassage(clock: Clock) {
   show()
 }
 
-export const clockKey = (event: KeyboardEvent) =>
+export const menuKey = (event: KeyboardEvent) =>
   !event.ctrlKey &&
   !event.metaKey &&
   !event.altKey &&
   (event.code === 'Backquote' || event.key === '~' || event.key === '`')
 
-export function openWorldClock() {
+export function currentWorldTime() {
+  return active ? clockText(active.minute) : undefined
+}
+
+export function openWorldClock(onCancel: () => void) {
   const clock = active
-  if (!clock || panel || clock.waiting) return
+  if (!clock || panel || clock.waiting) return onCancel()
   const now = clock.minute
   let wait = 60
   window.dispatchEvent(new Event('blur'))
@@ -143,7 +147,6 @@ export function openWorldClock() {
   panel = dialog
   dialog.id = 'world-clock'
   dialog.setAttribute('aria-labelledby', 'wc-heading')
-  dialog.setAttribute('aria-keyshortcuts', '~ `')
   dialog.innerHTML = `<button type="button" class="wc-close" aria-label="Cancel" title="Cancel (Esc)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
     </button>
@@ -222,8 +225,11 @@ export function openWorldClock() {
     dialog.close()
     dialog.remove()
     panel = undefined
+    if (!accept) {
+      onCancel()
+      return
+    }
     if (
-      accept &&
       clock?.wait(
         wait,
         preferences.steady || matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -234,7 +240,7 @@ export function openWorldClock() {
   function key(e: KeyboardEvent) {
     e.stopImmediatePropagation()
     if (e.key === 'Tab') return
-    if (e.key === 'Escape' || clockKey(e)) {
+    if (e.key === 'Escape' || menuKey(e)) {
       e.preventDefault()
       if (!e.repeat) close()
       return

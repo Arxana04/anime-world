@@ -93,7 +93,7 @@ try {
     await visible('#preferences[open]')
   }
   const gate = async (id) => {
-    await key('KeyJ')
+    await key('Backquote')
     await click('#companion [data-action=gates]')
     await click('#companion [data-gate=' + id + ']')
     await page.waitForURL((u) => u.searchParams.get('gate') === id)

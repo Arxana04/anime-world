@@ -16,7 +16,7 @@ const dir = save ? 'docs/captures/realm-light' : 'references/realm-light'
 await mkdir(dir, { recursive: true })
 const server = env.LAUNCH_URL ? null : await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const url = env.LAUNCH_URL || server.resolvedUrls.local[0]
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
+const browser = await chromium.launch({ channel: 'chrome', executablePath: env.TEST_BROWSER, args: ['--enable-gpu'] })
 const report = { browser: browser.version(), backend, checks: {}, errors: [] }
 try {
   const page = await browser.newPage({
@@ -43,8 +43,10 @@ try {
     await page.goto(url + '?' + query + '&backend=' + backend)
     if (query === 'rehearse') await until('#enter')
     else await find('#launch').waitFor({ state: 'detached' })
-    await until('body > canvas')
-    assert.equal(await find('body > canvas').getAttribute('data-backend'), backend)
+    // The launch meadow owns #sky. The realm canvas mounts only after play.
+    const canvas = query === 'rehearse' ? '#launch > canvas#sky' : 'body > canvas'
+    await until(canvas)
+    assert.equal(await find(canvas).getAttribute('data-backend'), backend)
     await page.addScriptTag({ path: fileURLToPath(import.meta.resolve('axe-core')) })
   }
   const audit = async (name) => {
@@ -72,7 +74,7 @@ try {
   }
   const act = (key) => '#companion .companion-body [data-action=' + key + ']'
   const menu = async () => {
-    await press('KeyJ')
+    await press('Backquote')
     await until('#companion[open]')
   }
   const close = async (id) => {
@@ -191,6 +193,16 @@ try {
   await until('#companion[open]')
   await focus(act('characters'))
   await audit('traveler-menu')
+  await press('ArrowUp')
+  await focus(act('clock'))
+  await press('Enter')
+  await until('#world-clock[open]')
+  await focus('#world-clock .wc-dial')
+  await audit('world-clock')
+  await close('world-clock')
+  await focus(act('clock'))
+  await press('ArrowDown')
+  await focus(act('characters'))
   await press('ArrowRight')
   await focus(act('gates'))
   await press('Enter')

@@ -8,7 +8,7 @@ import { openCharacters } from './characters.js'
 import { activeAlly, allies } from '../shared/allies.js'
 import { depart, travelerSlot } from '../shared/realm-gate.js'
 import { realms, realmFromQuery } from '../shared/realm-path.js'
-import { clockKey, openWorldClock } from './world-clock.ts'
+import { currentWorldTime, menuKey, openWorldClock } from './world-clock.ts'
 import { chapters, chapter, skills, ringIds, errands } from '../story/quest.js'
 import { readCampaign } from '../story/record.ts'
 import './companion.css'
@@ -37,6 +37,7 @@ function overview() {
   const gate = currentGate()
   const free = !ui('#mission')
   const ally = allies.find((a) => a.id === activeAlly())
+  const time = currentWorldTime()
   const head = `<div class="companion-card">
     <div class="traveler-portrait">${bust(ally?.id ?? slot.id)}<i>${crest(gate)}</i></div>
     <div><h2>${ally?.name ?? slot.name}</h2><p>${realms[gate][0]}</p>
@@ -48,6 +49,10 @@ function overview() {
   </div>`
   return (
     head +
+    (time ? `<button class="companion-clock" type="button" data-action="clock">
+      ${badge('clock')}<span>World Clock</span><time>${time}</time>
+      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="m7 4 6 6-6 6"/></svg>
+    </button>` : '') +
     `<div class="companion-grid">
     ${link('characters', 'Characters')}
     ${link('gates', 'Realm gates', free ? '' : 'disabled')}
@@ -221,7 +226,7 @@ function details(action: string) {
           ]
       return (
         title('Controls') +
-        `<ul>${[...rows, ...(touch ? [] : [['World clock', '~'], ['Traveler menu', 'J'], ['Settings', 'Esc']])].map(([name, key]) => item(name, key)).join('')}</ul><button data-action="input">Control settings</button>`
+        `<ul>${[...rows, ...(touch ? [['World Clock', 'Compass → World Clock']] : [['Traveler menu', '~ / Backquote'], ['World Clock', 'Traveler menu → World Clock'], ['Settings', 'Esc']])].map(([name, key]) => item(name, key)).join('')}</ul><button data-action="input">Control settings</button>`
       )
     }
     case 'leave':
@@ -235,30 +240,29 @@ function details(action: string) {
 }
 
 const blockers =
-  '#launch,#crossing-veil,dialog[open],#seaway.in-conversation,#valley #speech:not([hidden]),#valley aside:not([hidden]),#mission.impact'
+  '#launch,#crossing-veil,#clock-passage,dialog[open],#seaway.in-conversation,#valley #speech:not([hidden]),#valley aside:not([hidden]),#mission.impact'
 
 export function setupCompanion() {
   const button = document.createElement('button')
   button.id = 'companion-toggle'
   button.setAttribute('aria-label', 'Traveler menu')
   button.setAttribute('aria-haspopup', 'dialog')
-  button.setAttribute('aria-keyshortcuts', 'J')
-  button.title = 'Traveler menu (J)'
+  button.setAttribute('aria-keyshortcuts', '` ~')
+  button.title = 'Traveler menu (~)'
   button.innerHTML = badge('compass')
   const dialog = document.createElement('dialog')
   dialog.id = 'companion'
   dialog.setAttribute('aria-label', 'Traveler menu')
   dialog.innerHTML = `<div class="companion-rail">
       ${link('back', 'Back to game')}
-      <i></i>${link('clock', 'World clock', 'aria-label="World clock" title="World clock (~)"') + link('camera', 'Photo mode') + link('settings', 'Settings')}<i></i>${link('leave', 'Return to title')}
+      <i></i>${link('camera', 'Photo mode') + link('settings', 'Settings')}<i></i>${link('leave', 'Return to title')}
     </div><div class="companion-body"></div>`
   document.body.append(button, dialog)
   const panel = dialog.querySelector<HTMLElement>('.companion-body')!
   const back = dialog.querySelector<HTMLButtonElement>('[data-action="back"]')!
   const focusable = () => Array.from(panel.querySelectorAll<HTMLButtonElement>('button:enabled'))
   let page = ''
-  function render(action = '') {
-    const previous = page
+  function render(action = '', focus = page || 'characters') {
     page = action
     dialog.classList.toggle('destinations', page === 'gates')
     panel.classList.toggle('reading', !!page)
@@ -268,7 +272,7 @@ export function setupCompanion() {
     if (!dialog.open) dialog.showModal()
     if (page) panel.querySelector('h2')?.focus({ preventScroll: true })
     else
-      (focusable().find((b) => b.dataset.action === previous) ?? focusable()[0])?.focus({
+      (focusable().find((b) => b.dataset.action === focus) ?? focusable()[0])?.focus({
         preventScroll: true,
       })
   }
@@ -313,7 +317,9 @@ export function setupCompanion() {
         break
       case 'clock':
         close()
-        openWorldClock()
+        openWorldClock(() => {
+          if (!ui(blockers)) render('', 'clock')
+        })
         break
       case 'camera':
         close()
@@ -342,17 +348,8 @@ export function setupCompanion() {
   window.addEventListener(
     'keydown',
     (e) => {
-      const toggle = e.code === 'KeyJ' && !e.ctrlKey && !e.metaKey && !e.altKey
-      if (clockKey(e) && (dialog.open || !ui(blockers)) &&
-          !(e.target as Element)?.closest?.('input,select,textarea,[contenteditable=true]')) {
-        e.preventDefault()
-        e.stopImmediatePropagation()
-        if (!e.repeat) {
-          if (dialog.open) close()
-          openWorldClock()
-        }
-        return
-      }
+      const toggle = menuKey(e) &&
+        !(e.target as Element)?.closest?.('input,select,textarea,[contenteditable=true]')
       if (dialog.open) {
         e.stopImmediatePropagation()
         if (toggle) {
@@ -375,7 +372,12 @@ export function setupCompanion() {
           items[e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? items.length - 1 : 0]?.focus()
         } else if (index >= 0 && e.code in by) {
           e.preventDefault()
-          items[(index + items.length + by[e.code]) % items.length]?.focus()
+          // The clock spans the grid. Up from the first row reaches it.
+          const hasClock = !page && items[0]?.dataset.action === 'clock'
+          const next = (index + items.length + by[e.code]) % items.length
+          if (hasClock && e.code === 'ArrowUp' && index > 0 && index <= columns) items[0].focus()
+          else if (hasClock && e.code === 'ArrowDown' && !index) items[1]?.focus()
+          else items[next]?.focus()
         }
       } else if (toggle && !e.repeat && !ui(blockers)) {
         e.preventDefault()

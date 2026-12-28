@@ -67,7 +67,7 @@ try {
     )
   }
   async function gate(id) {
-    await press('KeyJ')
+    await press('Backquote')
     await p.locator('#companion .companion-body [data-action=gates]').click()
     await p.locator('#companion [data-gate=' + id + ']').click()
     await p.locator('#valley[data-gate=' + id + ']').waitFor({ timeout: 90000 })

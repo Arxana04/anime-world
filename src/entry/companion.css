@@ -647,3 +647,36 @@ body:has(#companion[open])
     width: 32px;
   }
 }
+
+/* A labeled entry stays above the grid on touch screens and narrow windows. */
+#companion .companion-clock {
+  display: flex;
+  width: calc(100% - 2 * var(--trim));
+  margin: clamp(10px, 2dvh, 20px) var(--trim) 0;
+  min-height: clamp(44px, 6.5dvh, 60px);
+  align-items: center;
+  justify-content: flex-start;
+  padding: 5px clamp(9px, 1.1vw, 16px);
+  gap: clamp(6px, 0.85vw, 12px);
+  color: var(--night-ink);
+  font-size: clamp(13px, 1.06vw, 17px);
+  background: linear-gradient(110deg, #fffaf0, #fbf5e8 58%, #eae9fc);
+}
+#companion .companion-clock .badge {
+  width: clamp(25px, 3.9dvh, 36px);
+  color: #635e90;
+  stroke-width: 2;
+}
+#companion .companion-clock time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.055em;
+  color: var(--indigo);
+}
+#companion .companion-clock svg:last-child {
+  width: 16px;
+  color: #86693b;
+}
+#companion .companion-clock + .companion-grid {
+  padding-top: clamp(10px, 1.25dvh, 16px);
+}

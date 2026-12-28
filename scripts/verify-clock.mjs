@@ -43,12 +43,39 @@ try {
     const press = (key) => p.keyboard.press(key)
     const clock = p.locator('#world-clock[open]')
     const dial = clock.locator('.wc-dial')
-    const open = async (shift = false) => {
-      if (touch) {
-        await p.locator('#companion-toggle').tap()
-        await p.locator('#companion [data-action=clock]').tap()
-      } else await press(shift ? 'Shift+Backquote' : 'Backquote')
+    const menu = p.locator('#companion[open]')
+    const entry = menu.locator('.companion-body [data-action=clock]')
+    const showMenu = async (shift = false) => {
+      if (touch) await p.locator('#companion-toggle').tap()
+      else await press(shift ? 'Shift+Backquote' : 'Backquote')
+      await menu.waitFor()
+      await menu.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+      assert.equal(await clock.count(), 0, 'The clock replaced the traveler menu')
+      assert.equal(await menu.locator('.companion-grid button').count(), 9)
+      assert.match(await entry.locator('time').textContent(), /^[0-2]\d:[0-5]\d$/)
+      assert.ok(
+        await entry.evaluate((el) => {
+          const box = el.getBoundingClientRect()
+          return (
+            box.top >= 0 &&
+            box.bottom <= document.documentElement.clientHeight &&
+            el.scrollWidth <= el.clientWidth + 1
+          )
+        }),
+        'Clock button is clipped',
+      )
+    }
+    const open = async (shift = false, keyboard = false) => {
+      await showMenu(shift)
+      if (!shift && !keyboard && (name === all[0] || touch)) await shot('menu')
+      if (touch) await entry.tap()
+      else if (keyboard) {
+        await press('ArrowUp')
+        assert.ok(await entry.evaluate((el) => document.activeElement === el))
+        await press('Enter')
+      } else await entry.click()
       await clock.waitFor()
+      assert.equal(await menu.count(), 0)
       const overflow = await clock.evaluate((el) => [
         el.scrollWidth - el.clientWidth,
         el.scrollHeight - el.clientHeight,
@@ -139,6 +166,14 @@ try {
       else await press('Escape')
       await clock.waitFor({ state: 'detached' })
       assert.equal(await p.locator('body>canvas').getAttribute('data-light'), 'day')
+      await menu.waitFor()
+      assert.ok(
+        await entry.evaluate((el) => document.activeElement === el),
+        'Cancel must restore Clock focus',
+      )
+      if (touch) await menu.locator('[data-action=back]').tap()
+      else await press('Backquote')
+      await menu.waitFor({ state: 'hidden' })
       await open(true)
       await target(0, 1)
       if (!touch) {
@@ -152,11 +187,7 @@ try {
       await submit('night')
       await p.waitForTimeout(300)
       await shot('night')
-      if (!touch) {
-        await press('KeyJ')
-        await p.locator('#companion [data-action=clock]').click()
-        await clock.waitFor()
-      } else await open()
+      await open(false, true)
       await target(0, -1)
       if (name === all[0]) {
         await clock.locator('[data-step="1440"]').click()

@@ -156,7 +156,7 @@ try {
     await save()
   }
   async function gate(w) {
-    await press('KeyJ')
+    await press('Backquote')
     await p.locator('#companion .companion-body [data-action=gates]').click()
     await p.locator('#companion [data-gate=' + w.id + ']').click()
     await ready(w)
