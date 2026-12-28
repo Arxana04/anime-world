@@ -1,3 +1,4 @@
+import { environmentClock } from '../../render/lighting-cycle.js'
 import { stageParty } from '../../entry/party.js'
 import { lightLevels } from '../../render/daylight.ts'
 import { impact, reactions } from '../../render/reactions.ts'
@@ -74,7 +75,7 @@ import { interiors } from './maps/rooms.js'
 import * as T from 'three/webgpu'
 import { atmosphere } from '../../shared/atmosphere.js'
 import { singleChannel } from './maps/reflection.js'
-import { onPreferences, preferences } from '../../entry/settings.js'
+import { onPreferences, preferences, seaDestination } from '../../entry/settings.js'
 import { city } from './maps/city.js'
 import { ocean } from './maps/water.js'
 import { railway, locomotive } from './maps/line.js'
@@ -842,14 +843,20 @@ export async function sail() {
       .clampLength(0, 1)
       .multiplyScalar(distance)
   }
+  const daylight=environmentClock(11)
   function draw(_now, dt) {
+    seaDestination(encounter ? 'ocean' : stop ? 'enies' : 'water')
     clock.value += dt
     sight.unveil()
-    const townTime = clock.value + timeOffset
-    const elevation = stop ? 1 : Math.cos(((portHour(townTime) - 12.5) * Math.PI) / 12)
+    const localTime=clock.value+timeOffset
+    const lightPhase=daylight.step(dt,portHour(localTime))
+    const townTime=daylight.mode==='cycle'?localTime:((lightPhase.hour+16)%24)*20
+    const elevation=lightPhase.elevation
+    const skyPhase=lightPhase.name
+    if(canvas.dataset.light!==skyPhase) canvas.dataset.light=skyPhase
     const day = T.MathUtils.smoothstep(elevation, -0.34, 0.25)
     const night = 1 - T.MathUtils.smoothstep(elevation, -0.45, -0.08)
-    sky.uniforms.dusk.value = 1 - day
+    sky.uniforms.dusk.value = Math.max(1-day,lightPhase.glow*.74)
     sky.uniforms.night.value = night
     scene.fog.density = ride === null && stop && !overview && !boat?.merry ? 0.0032 : 0.00131
     scene.fog.color.lerpColors(morning, midnight, night)

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Box3, Vector3, Group, PerspectiveCamera } from 'three'
 import { behindTerrace, envelope } from '../src/world/one-piece/maps/visibility.js'
-import { kit } from '../src/world/one-piece/maps/kit.js'
+import { kit, jointKit } from '../src/world/one-piece/maps/kit.js'
 import { axis } from '../src/world/one-piece/maps/route.js'
 
 test('terrace culling never hides a protruding roof, overflight or lateral view', () => {
@@ -60,3 +60,26 @@ test('rear displays preserve each address and keep their stock behind the street
   )
   assert.equal(directory.doors.length, frames.length)
 })
+
+test('A moving joint straddles the port grid without splitting identical fittings',()=>{
+ const joint=new Group()
+ const k=jointKit(joint)
+ for (const x of [-.3,.3]) for (const z of [-.4,.4]) k.ball(0x118844,x,1,z,.08,.09,.2)
+ k.finish()
+ assert.equal(joint.children.length,1)
+ assert.equal(joint.children[0].count,4)
+ assert.equal(joint.children[0].instanceColor.count,4)
+})
+test('An empty far batch returns to both cameras when revisiting the close view',()=>{
+ const city=new Group()
+ const k=kit(city)
+ k.box(0x221145,1,0,1,.22,.3,.4)
+ const set=k.finish(true),camera=new PerspectiveCamera()
+ camera.position.set(5,2,39)
+ set(camera,true)
+ assert.equal(city.children[0].visible,false)
+ set(camera)
+ assert.equal(city.children[0].visible,true)
+ assert.equal(city.children[0].count,1)
+})
+

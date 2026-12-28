@@ -1,6 +1,8 @@
 // Pure preference model. The settings dialog, renderer and crowd read the
 // resolved values; storage and migration stay testable without a document.
 
+import { directed } from './realm-looks.js'
+
 export const storageKey = 'aw:preferences:2'
 export const legacyKey = 'aw:preferences:1'
 export const version = 2
@@ -79,15 +81,20 @@ export const presets = {
     motionBlur: true,
   },
 }
+// Auto shares the maximum sampling, shadow, foliage and distance budgets.
+// Keep the gameplay camera sharp while moving, including in first person.
+presets.auto = { ...presets.cinematic, depthOfField: false, motionBlur: false }
 export const graphicsKeys = Object.keys(presets.high)
 
 export const defaults = {
   quality: 'high',
   ...presets.high,
+  timeOfDay: 'cycle',
   exposure: 100,
   grading: 'cinematic',
   vignette: true,
   grain: true,
+  jjkReflections: true,
   bleachReflections: true,
   castleReflections: true,
   fov: 48,
@@ -112,7 +119,8 @@ export const defaults = {
 // Allowed values per field. Numbers carry [min, max, step]; strings list
 // their choices; booleans are flags.
 export const schema = {
-  quality: ['low', 'medium', 'high', 'ultra', 'cinematic', 'custom'],
+  timeOfDay: ['cycle', 'morning', 'day', 'sunset', 'night'],
+  quality: ['auto', 'low', 'medium', 'high', 'ultra', 'cinematic', 'custom'],
   renderScale: [50, 100, 5],
   antialias: { choices: [0, 2, 4, 8] },
   shadows: ['off', 'low', 'medium', 'high', 'ultra'],
@@ -127,6 +135,7 @@ export const schema = {
   grading: ['natural', 'cinematic', 'vivid', 'warm dusk'],
   vignette: 'flag',
   grain: 'flag',
+  jjkReflections: 'flag',
   bleachReflections: 'flag',
   castleReflections: 'flag',
   fov: [40, 75, 1],
@@ -208,13 +217,15 @@ export function change(values, id, raw) {
   if (value === undefined) return values
   const next = { ...values, [id]: value }
   if (id === 'quality' && value !== 'custom') Object.assign(next, presets[value])
+  else if (values.quality === 'auto' && (graphicsKeys.includes(id) || directed.has(id)))
+    next.quality = 'custom'
   else if (graphicsKeys.includes(id)) next.quality = matchPreset(next)
   return next
 }
 
 export function matchPreset(values) {
   for (const [name, preset] of Object.entries(presets))
-    if (graphicsKeys.every((k) => preset[k] === values[k])) return name
+    if (name !== 'auto' && graphicsKeys.every((k) => preset[k] === values[k])) return name
   return 'custom'
 }
 
@@ -253,7 +264,7 @@ const foliageLevels = { low: 0.75, medium: 1, high: 1.25, ultra: 1.5 }
 export function resolve(values) {
   const view = values.viewDistance / 100
   return {
-    cinematic: values.quality === 'cinematic',
+    cinematic: values.quality === 'cinematic' || values.quality === 'auto',
     scale: values.renderScale / 100,
     samples: values.antialias,
     shadowSize: shadowSizes[values.shadows],

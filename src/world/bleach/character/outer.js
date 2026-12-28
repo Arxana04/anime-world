@@ -1,0 +1,25 @@
+export const people = [
+  ['Namiya', 4, 284, 'All the street clocks stopped when that staircase came down.'],
+  [
+    'Itsu',
+    -15,
+    254,
+    'I used an old brass seal to stamp the covers. It rolled uphill and vanished across the river.',
+    4,
+  ],
+  [
+    'Kiyose',
+    -4.2,
+    179,
+    'From here you can see through the gate. On the other side, turn west for the white dunes.',
+  ],
+  ['Haruya', 5, 114, 'Take the stairs for the bell. Pass under them to reach the two roads.'],
+  ['Sumi', -237, 52, 'Listen to those branches in the wind. They ring like glass.'],
+  ['Iona', -244, -156, 'Go straight through the courtyard. The sun on the back wall is made of brass.'],
+  ['Toya', -236, -201, 'The roof holds the heat. Wait here until the dunes cool down.', 4],
+  ['Senri', -3, -91, 'The air is thinner here. Rest under the trees in the east garden.'],
+  ['Yura', 3, -123, 'We rang the bell for the ferrymen, but the river had already moved.', 64.8],
+  ['Ritsu', 236, 23, 'I left a light by every bend in the ice. Follow the blue lane north.'],
+  ['Miori', 245, -130, 'Those two horns used to meet above the roof.'],
+  ['Kosei', 237, -204, 'That gold disc was frozen into the nave before dawn.', 4],
+]

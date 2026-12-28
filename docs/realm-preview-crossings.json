@@ -1,0 +1,104 @@
+{
+  "browser": "159.0.8154.113",
+  "viewport": {
+    "width": 2560,
+    "height": 1440
+  },
+  "errors": [],
+  "trips": [
+    {
+      "id": "solo",
+      "info": [
+        2560,
+        1440,
+        "webgpu",
+        "apple metal-3"
+      ]
+    },
+    {
+      "id": "chainsaw",
+      "info": [
+        2560,
+        1440,
+        "webgpu",
+        "apple metal-3"
+      ],
+      "heapMB": 266.766268,
+      "collected": {
+        "heapMB": 30.046496,
+        "arrayBuffersMB": 145.849258
+      }
+    },
+    {
+      "id": "dragon",
+      "info": [
+        2560,
+        1440,
+        "webgpu",
+        "apple metal-3"
+      ],
+      "heapMB": 481.325103,
+      "collected": {
+        "heapMB": 34.28378,
+        "arrayBuffersMB": 171.977128
+      }
+    },
+    {
+      "id": "solo",
+      "info": [
+        2560,
+        1440,
+        "webgpu",
+        "apple metal-3"
+      ],
+      "heapMB": 458.551757,
+      "collected": {
+        "heapMB": 35.565668,
+        "arrayBuffersMB": 145.072716
+      }
+    },
+    {
+      "id": "dragon",
+      "info": [
+        2560,
+        1440,
+        "webgpu",
+        "apple metal-3"
+      ],
+      "heapMB": 217.542226,
+      "collected": {
+        "heapMB": 34.929436,
+        "arrayBuffersMB": 171.977154
+      }
+    },
+    {
+      "id": "chainsaw",
+      "info": [
+        2560,
+        1440,
+        "webgpu",
+        "apple metal-3"
+      ],
+      "heapMB": 459.408422,
+      "collected": {
+        "heapMB": 33.028024,
+        "arrayBuffersMB": 146.961967
+      }
+    },
+    {
+      "id": "solo",
+      "info": [
+        2560,
+        1440,
+        "webgpu",
+        "apple metal-3"
+      ],
+      "heapMB": 437.016517,
+      "collected": {
+        "heapMB": 36.320604,
+        "arrayBuffersMB": 145.072716
+      }
+    }
+  ],
+  "samples": []
+}

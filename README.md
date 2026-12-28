@@ -115,9 +115,9 @@ Outside the story all 21 characters are unlocked. Pick any four, switch with **1
 
 ## Roadmap
 
-See the [ten world folders](src/world/README.md) for map and character ownership.
+See the [world folders](src/world/README.md) for map and character ownership.
 
-The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. The ten realms are confirmed. Naruto has a playable campaign, and the next four realms are open for free roam. Expand a realm for its status.
+The [original world plan](https://github.com/JayDev-27/anime-world/blob/8dc90ef7d4c4fc4a36a497a7969acd9b3a99a097/README.md#world-inspirations) puts **One Piece** next. Naruto has a playable campaign. The other nine campaign worlds and the new Tokyo Ghoul side trip are open for free roam in this checkout. Expand a realm for its status.
 
 **01 · Naruto Shippuden** — Playable. [Hidden Leaf Village and Training Ground 44](#maps-and-cast) lead to the first ring. [Track #46](https://github.com/JayDev-27/anime-world/issues/46)
 
@@ -151,7 +151,7 @@ Open for free roam. [See the Clover Kingdom](#black-clover--clover-kingdom)
 <details>
 <summary><strong>05 · Bleach</strong> — Traditional districts and spirit realms</summary>
 
-Slot open. Not built yet.
+Open for free roam. [See Soul Society](docs/bleach-review.md).
 
 [Track realm 05 · #63](https://github.com/JayDev-27/anime-world/issues/63)
 
@@ -159,51 +159,80 @@ Slot open. Not built yet.
 </details>
 
 <details>
-<summary><strong>06 · Jujutsu Kaisen</strong> — Rural village</summary>
+<summary><strong>06 · Jujutsu Kaisen</strong> — Cedar Hollow, the schools and Shibuya</summary>
 
-Question residents and uncover hidden paths. The village and the scene it draws from are still open.
+Open **Explore Realms → Jujutsu Kaisen** or load `?realm=jujutsu-kaisen`. Speak to the elder outside the central farmhouse with **F**. Press **M** to travel between 18 outdoor destinations, Shibuya B1–B5, the upper ticket gates and the Meiji-jingumae transfer. At Shibuya Station take the stairs on the left, or open `?realm=jujutsu-kaisen&stop=subway` for B5. Follow the east signs past the tracks to Meiji-jingumae and climb to the Chiyoda line, or load `?realm=jujutsu-kaisen&stop=chiyoda` for Exit 2. Use **F** or tap the prompt at a marked doorway to open it. In **Shinjuku Skyline**, walk into either tower and use the lift at the back of the lobby for the 21F observation floor. Take the same lift down and use the street doors to leave. Visit **Okinawa · Aquarium**, **Western headland** and **Tokashiki · Harbor light** from the atlas. Walk into deep water to swim and hold **Shift** for a faster stroke. The investigation lasts for one visit. [Study and playable scope](docs/realm-06.md).
 
 [Track realm 06 · #61](https://github.com/JayDev-27/anime-world/issues/61)
 
-<!-- Jujutsu Kaisen map gallery, then cast lineup -->
+[![Shibuya Crossing and station](docs/captures/realm06/shibuya.jpg)](docs/realm-06.md)
 </details>
 
 <details>
 <summary><strong>07 · Solo Leveling</strong> — City gates and dungeons</summary>
 
-Find gates in a modern city and enter dungeons whose layouts change.
+Open **Explore Realms → Solo Leveling** or load `?realm=solo-leveling`. Start on Gangnam’s closed avenue and use **F** by the blue breach to enter the Double Dungeon. Follow the temple path to the throne hall. The other three breaches lead to a snowfield, the Demon Castle and Jeju. Each has a return to its own street in Seoul. The current layout uses a fixed seed. **M** lists 23 stops. [Study and route](docs/realm-07.md).
 
 [Track realm 07 · #65](https://github.com/JayDev-27/anime-world/issues/65)
 
-<!-- Solo Leveling map gallery, then cast lineup -->
+[![The Gangnam breach](docs/captures/realm07/solo-gate.jpg)](docs/realm-07.md)
 </details>
 
 <details>
 <summary><strong>08 · Chainsaw Man</strong> — Devil-haunted city districts</summary>
 
-Patrol a modern city where fear takes shape. The district and story moment are still open.
+Open **Explore Realms → Chainsaw Man** or load `?realm=chainsaw-man`. Walk inside the bureau, follow the red lanterns and visit the café. Use **F** to follow the eighth-floor signs at the hotel. Cross the river beneath the railway to reach the shrine, warehouse and field of doors. **M** lists 22 stops. [Study and route](docs/realm-08.md).
 
-<!-- Chainsaw Man map gallery, then cast lineup -->
+[![Lantern Alley in the rain](docs/captures/realm08/chainsaw-alley.jpg)](docs/realm-08.md)
 </details>
 
 <details>
 <summary><strong>09 · Dragon Ball</strong> — Valleys and floating sanctuaries</summary>
 
-Travel from the valley floor to sanctuaries high above it.
+Open **Explore Realms → Dragon Ball** or load `?realm=dragon-ball`. Double-tap **Space** or the jump button to fly. Hold jump to climb, **C** or the down button to descend, or double-tap again to drop. Use **F** at the gold circles to ride between the valley, Korin Tower and the Lookout. Follow Snake Way toward the small planet. **M** lists 15 stops, including West City, the tournament, Kame Island and Namek Lagoon. [Study and route](docs/realm-09.md).
 
 [Track realm 09 · #62](https://github.com/JayDev-27/anime-world/issues/62)
 
-<!-- Dragon Ball map gallery, then cast lineup -->
+[![Palm Valley and the tower](docs/captures/realm09/dragon-valley.jpg)](docs/realm-09.md)
 </details>
 
 <details>
 <summary><strong>10 · Attack on Titan</strong> — Walled district and outer approaches</summary>
 
-Annie’s arrival in Konoha foreshadows the tenth realm. The proposed route runs from the rooftops through a wall gate to the outskirts. The district and story moment are still open.
+Open **Explore Realms → Attack on Titan** or load `?realm=attack-on-titan`. The pre-breach district uses the owner’s [Shiganshina project](https://github.com/JayDev-27/shiganshina-district/tree/2ad96de). Follow the market road to the south gate, take the western stair to Wall Maria or double-tap jump to land on the rooftops. **M** opens the district atlas. [References and layout](docs/realm-10.md).
 
 [Track realm 10 · #66](https://github.com/JayDev-27/anime-world/issues/66)
 
-<!-- Attack on Titan map gallery, then cast lineup -->
+</details>
+
+<details>
+<summary><strong>11 · Tokyo Ghoul</strong> — After the rain</summary>
+
+Open **Explore Realms → Tokyo Ghoul** or load `?realm=tokyo-ghoul`. Start at Anteiku in the 20th Ward. Follow Twentieth Avenue to the blue lift, cross the underground flood hall and emerge in Cochlea. The route also includes the :re roastery, CCG lobby, freight yard and bay. This side trip keeps the ten campaign rings unchanged. [References and layout](docs/realm-11.md).
+</details>
+
+<details>
+<summary><strong>12 · Fullmetal Alchemist</strong> — The central rail</summary>
+
+Choose **Explore Realms → Fullmetal Alchemist** or open `?realm=fullmetal-alchemist`. Use M for fast travel, F for residents and local transport, and double-tap Space for flight. Visit Central City, Fort Briggs, Resembool, Dublith, Laboratory 5, Ishval, Liore, Xerxes and the Gate of Truth. [Route study](docs/realm-12.md).
+</details>
+
+<details>
+<summary><strong>13 · Tensura</strong> — The forest charter</summary>
+
+Choose **Explore Realms → Tensura** or open `?realm=tensura`. Use M for fast travel, F for residents and local transport, and double-tap Space for flight. Visit The Jura Tempest Federation and Rimuru City, the forest and cave, Dwargon, Blumund, Falmuth, Lubelius, the Labyrinth, Eurazania and the Forgotten Dragon City. [Route study](docs/realm-13.md).
+</details>
+
+<details>
+<summary><strong>14 · Frieren</strong> — Beyond the plateau</summary>
+
+Choose **Explore Realms → Frieren** or open `?realm=frieren`. Use M for fast travel, F for residents and local transport, and double-tap Space for flight. Visit The Royal Capital, Äußerst, the exam forest, the King’s Tomb, the Village of Swords, the Granat domain, Schwer Mountains, Northern Lands, Northern Plateau and Ende. [Route study](docs/realm-14.md).
+</details>
+
+<details>
+<summary><strong>15 · My Hero Academia</strong> — Rescue school</summary>
+
+Choose **Explore Realms → My Hero Academia** or open `?realm=my-hero-academia`. Use M for fast travel, F for residents and local transport, and double-tap Space for flight. Visit U.A. High School, its classroom, roof, residence and track, Musutafu City, the waterfront and the USJ training dome. [Route study](docs/realm-15.md).
 </details>
 
 <!-- For each new gallery, add a linked landscape montage followed by one named cast lineup.

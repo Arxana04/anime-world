@@ -1,0 +1,38 @@
+{
+  "browser": "159.0.8154.113",
+  "viewport": {
+    "width": 844,
+    "height": 390
+  },
+  "errors": [],
+  "trips": [
+    {
+      "id": "solo",
+      "info": [
+        844,
+        390,
+        "webgpu",
+        null
+      ]
+    },
+    {
+      "id": "chainsaw",
+      "info": [
+        844,
+        390,
+        "webgpu",
+        null
+      ]
+    },
+    {
+      "id": "dragon",
+      "info": [
+        844,
+        390,
+        "webgpu",
+        null
+      ]
+    }
+  ],
+  "samples": []
+}

@@ -8,7 +8,7 @@ import { moorings } from './swim.js'
 export const moorMarks = moorings.map(
   ([x, z, yaw]) => new T.Vector4(x, z, Math.cos(yaw), Math.sin(yaw)),
 )
-import { kit, pi } from './kit.js'
+import { jointKit, pi } from './kit.js'
 
 export function harbour(scene) {
   const group = new T.Group()
@@ -23,7 +23,7 @@ export function harbour(scene) {
       const riderWrap = new T.Group()
       // Face the seated commuter forward (-z) behind the Yagara Bull's reins.
       riderWrap.rotation.y = pi
-      const rk = kit(riderWrap)
+      const rk = jointKit(riderWrap)
       // Inside the rotated group, z = +0.08 lands directly on the plush front bucket seat.
       resident(rk, s > 0 ? 'sailor' : 'passenger', center + 95 + s * 2, 0, 0.24, 0.08, true)
       rk.finish()

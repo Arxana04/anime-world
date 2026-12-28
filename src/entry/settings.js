@@ -1,3 +1,4 @@
+import { atDestination, destination, destinationName, directed } from './realm-looks.js'
 import { setVolume } from '../shared/sound.ts'
 import { onRealmExit } from '../shared/realm-life.js'
 import {
@@ -5,6 +6,7 @@ import {
   choicesOf,
   defaults,
   explorationFov,
+  graphicsKeys,
   persist,
   presets,
   restore,
@@ -21,7 +23,9 @@ const storage = (() => {
 })()
 
 // Shared, mutated in place: controls, story and renderer read it live.
-export const preferences = restore(storage, reduced)
+let selected = restore(storage, reduced)
+let place = destination(new URLSearchParams(location.search))
+export const preferences = { ...atDestination(selected, place) }
 const listeners = new Set()
 export function onPreferences(fn) {
   listeners.add(fn)
@@ -46,7 +50,7 @@ const rows = [
     'graphics',
     'quality',
     'Quality preset',
-    'Sets every graphics option at once. Changing any option below switches to Custom.',
+    'Auto tunes maximum detail, light and color for each destination. Edit an effect to use Custom.',
   ],
   [
     'graphics',
@@ -62,6 +66,7 @@ const rows = [
     'Spatial anti-aliasing keeps moving edges clean without frame history.',
     (v) => ({ 0: 'Off', 2: 'FXAA', 4: '4× MSAA', 8: '4× MSAA + FXAA' })[v],
   ],
+  ['graphics', 'jjkReflections', 'Coast and river reflections', 'Reflect the shoreline and bridge on Medium and higher.'],
   ['graphics', 'bleachReflections', 'Garden reflections', 'Mirror the Kuchiki estate in the pond on Medium and higher.'],
   ['graphics', 'castleReflections', 'Lotus pond reflections', 'Mirror the lanterns and halls on Medium and higher.'],
   ['graphics', 'shadows', 'Shadow quality', 'Sun shadow resolution and softness.'],
@@ -132,6 +137,7 @@ const rows = [
     'Vertical field of view of the exploration camera.',
     (v) => explorationFov(v, realm, innerWidth / innerHeight) + '°',
   ],
+  ['display', 'timeOfDay', 'World time', 'Cycle follows the local clock. Choose a fixed light for exploring or photos.'],
   ['display', 'vignette', 'Vignette', 'Gently darkens the screen corners.'],
   ['display', 'grain', 'Film grain', 'Fine grain that hides color banding in the sky.'],
   ['display', 'showFps', 'Performance overlay', 'Frame rate and frame time in the top corner.'],
@@ -183,6 +189,7 @@ const rows = [
 
 // Only offer controls wired to the current renderer.
 const shared = new Set([
+  'timeOfDay',
   'quality',
   'shadows',
   'fov',
@@ -234,19 +241,33 @@ nav.innerHTML = tabs
   )
   .join('')
 export function configureSettings() {
-  realm = new URLSearchParams(location.search).get('realm')
-  local = [
+  const query = new URLSearchParams(location.search)
+  place = destination(query)
+  realm = query.get('realm')
+  if (realm === 'ghoul') realm = 'tokyo-ghoul'
+  local = place.outer || [
     'demon-slayer',
     'infinity-castle',
     'black-clover',
     'bleach',
+    'jujutsu-kaisen',
+    'solo-leveling',
+    'chainsaw-man',
+    'dragon-ball',
+    'attack-on-titan',
+    'tokyo-ghoul',
+    'fullmetal-alchemist',
+    'tensura',
+    'frieren',
+    'my-hero-academia',
     'water-seven',
     'sand',
   ].includes(realm)
   document.body.classList.toggle('realm-hud', local)
   toggle.hidden = false
   available = rows.filter(([, id]) => {
-    if (id === 'bleachReflections') return realm === 'bleach'
+    if (id === 'jjkReflections') return !place.outer && realm === 'jujutsu-kaisen'
+    if (id === 'bleachReflections') return !place.outer && realm === 'bleach'
     if (id === 'castleReflections') return realm === 'infinity-castle'
     return !local || shared.has(id)
   })
@@ -258,7 +279,7 @@ export function configureSettings() {
       if (rule === 'flag')
         control = `<input id="pref-${id}" name="${id}" type="checkbox" role="switch">`
       else if (choicesOf(id)) {
-        title = `<label for="pref-${id}">${label}</label>`
+        if (id === 'quality') title = `<div class="quality-choice">${title}<small class="auto-look" aria-live="polite"></small></div>`
         const options = choicesOf(id)
           .map(
             (value) =>
@@ -292,12 +313,25 @@ function show(id) {
   for (const row of panel.children) row.hidden = row.dataset.group !== id
   describe(panel.querySelector(`[data-group="${id}"]`))
 }
+// Enies Lobby and the rescue at sea share a renderer with Water Seven.
+ // They can change without a history event or a new realm mount.
+export function seaDestination(id) {
+  if (place.id === id || place.outer || realm !== 'water-seven') return
+  place = { id, outer: false }
+  if (selected.quality === 'auto') apply()
+}
+
 function describe(row) {
   const entry = rows.find((r) => r[1] === row?.dataset.id)
   if (entry) about.textContent = entry[3]
 }
 
 function apply() {
+  Object.assign(preferences, atDestination(selected, place))
+  const note = panel.querySelector('.auto-look')
+  note.hidden = preferences.quality !== 'auto'
+  note.textContent = note.hidden ? '' : destinationName(place) + ' · ' + words(preferences.grading)
+  form.querySelector('.realm').textContent = destinationName(place)
   for (const [, id, , , format = words] of rows) {
     const value = preferences[id]
     const input = form.querySelector(`[name="${id}"]`)
@@ -342,8 +376,11 @@ export function setOpeningCaptions(enabled) {
 }
 
 function set(id, raw) {
-  Object.assign(preferences, change(preferences, id, raw))
-  persist(storage, preferences)
+  // Editing a directed control starts from the visible map look. Switching
+  // directly to another preset restores the player's separate display choices.
+  const tune = selected.quality === 'auto' && (graphicsKeys.includes(id) || directed.has(id))
+  selected = change(tune ? preferences : selected, id, raw)
+  persist(storage, selected)
   apply()
 }
 
@@ -384,8 +421,8 @@ panel.onclick = (e) => {
   if (!step) return
   e.preventDefault()
   const id = e.target.closest('.row').dataset.id
-  const options = id === 'quality' ? Object.keys(presets) : choicesOf(id)
-  const i = options.indexOf(preferences[id])
+  const options = choicesOf(id).filter((key) => key !== 'custom')
+  const i = preferences[id] === 'custom' && step < 0 ? 0 : options.indexOf(preferences[id])
   set(id, options[(i + step + options.length) % options.length])
 }
 panel.onpointerover = (e) => describe(e.target.closest('.row'))
@@ -402,11 +439,13 @@ panel.onkeydown = (e) => {
   row.querySelector(`[data-step="${e.key === 'ArrowLeft' ? -1 : 1}"]`).click()
 }
 form.querySelector('.reset').onclick = () => {
-  for (const [group, id] of available) if (group === tab) preferences[id] = defaults[id]
-  if (tab === 'graphics') Object.assign(preferences, presets[defaults.quality])
-  if (tab === 'controls') preferences.steady = reduced
-  if (tab === 'interface') preferences.flashes = !reduced
-  persist(storage, preferences)
+  if (tab === 'display' && selected.quality === 'auto')
+    selected = { ...preferences, quality: 'custom' }
+  for (const [group, id] of available) if (group === tab) selected[id] = defaults[id]
+  if (tab === 'graphics') Object.assign(selected, presets[defaults.quality])
+  if (tab === 'controls') selected.steady = reduced
+  if (tab === 'interface') selected.flashes = !reduced
+  persist(storage, selected)
   apply()
 }
 let performanceFrame, monitor
@@ -452,27 +491,7 @@ export function openSettings(category) {
   if (document.querySelector('#launch:not(.ready), dialog[open]')) return
   window.dispatchEvent(new Event('blur'))
   document.exitPointerLock?.()
-  const canvas = document.querySelector('body > canvas')
-  const enies = canvas?.dataset.stop === '1'
-  const ocean = ['rescue', 'boarding', 'voyage'].includes(canvas?.dataset.view)
-  form.querySelector('.realm').textContent =
-    realm === 'water-seven'
-      ? enies
-        ? 'Enies Lobby'
-        : ocean
-          ? 'Open sea'
-          : 'Water Seven'
-      : realm === 'demon-slayer'
-        ? 'Swordsmith Village'
-        : realm === 'infinity-castle'
-          ? 'Infinity Castle'
-        : realm === 'black-clover'
-          ? 'Clover Kingdom'
-        : realm === 'bleach'
-          ? 'Soul Society'
-        : realm === 'sand'
-          ? 'Hidden Sand'
-          : 'Hidden Leaf'
+  form.querySelector('.realm').textContent = destinationName(place)
   dialog.showModal()
   show(tab)
   form.querySelector('.done').textContent = document.getElementById('launch') ? 'Done' : 'Resume'

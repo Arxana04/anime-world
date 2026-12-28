@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { plantView } from './plant-view.js'
 import { covered, edge, fields, giant, grade, ground, noise, places, random, way } from './plan.js'
 import { cover } from './land.js'
 import { Plant, broadleaf, bush, crown, golden, mistletoe, palm, pine, puffs } from './trees.js'
@@ -126,9 +127,10 @@ export function forest(scene, material, plain, list) {
   giantLeaves.castShadow = giantLeaves.receiveShadow = true
   scene.add(giantLeaves)
   let at = null
+  const visibility=plantView(Object.values(sets).flatMap(({levels})=>levels))
   // `view` is the heading of the camera and half the angle it sees. Trees well
   // outside it are left out, except close ones, whose shadows fall into view.
-  return ({ x, z }, view, full = 30, range = 520) => {
+  const update = ({ x, z }, view, full = 30, range = 520) => {
     const turned = at && Math.abs(Math.atan2(sin(view.yaw - at.yaw), cos(view.yaw - at.yaw)))
     if (at && hypot(at.x - x, at.z - z) < 6 && turned < 0.2 && at.half === view.half) return
     at = { x, z, ...view }
@@ -155,7 +157,9 @@ export function forest(scene, material, plain, list) {
         mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true
       }
     }
+    visibility.capture()
   }
+  return Object.assign(update,{show:visibility.show})
 }
 
 /** A clump of grass, with a flower of one of three colours when `kind` is set. */
@@ -290,7 +294,8 @@ export function meadowland(scene, material, plantMaterial) {
     const v = sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453
     return v - floor(v)
   }
-  return ({ x, z }, density = 1) => {
+  const visibility=plantView([...sets,...rows])
+  const update = ({ x, z }, density = 1) => {
     if (at && hypot(at.x - x, at.z - z) < 3) return
     at = { x, z }
     farm(x, z)
@@ -330,6 +335,8 @@ export function meadowland(scene, material, plantMaterial) {
       mesh.visible = mesh.count > 0
       mesh.instanceMatrix.needsUpdate = true
     }
+    visibility.capture()
   }
+  return Object.assign(update,{show:visibility.show})
 }
 export const reachOf = (kind) => kinds[kind][1]

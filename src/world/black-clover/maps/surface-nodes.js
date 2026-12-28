@@ -38,7 +38,7 @@ const hash = N.Fn(([p]) => {
   return N.fract(v.x.add(v.y).mul(v.z))
 })
 // Tilt the normal by a height in metres, without a stored normal map.
-const relief = N.Fn(([height, strength]) => {
+export const relief = N.Fn(([height, strength]) => {
   const px = N.dFdx(N.positionView),
     py = N.dFdy(N.positionView)
   const n = N.normalView
@@ -65,6 +65,8 @@ export const skins = {
   cloth: 10,
   rubble: 11,
   daylight: 12,
+  facade: 13,
+  rock: 14,
 }
 const count = Object.keys(skins).length
 /** One material for every building, so a whole street is a few draws. */

@@ -1,3 +1,4 @@
+import { environmentClock } from '../../render/lighting-cycle.js'
 import { detailSurface, localLighting } from '../../render/detail.js'
 import * as T from 'three/webgpu'
 import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
@@ -133,7 +134,8 @@ export async function explore() {
     body = {}
   const url = new URL(location.href)
   dark = url.searchParams.get('time') === 'night'
-  night.value = +dark
+  const daylight=environmentClock(11.75)
+  night.value=daylight.step(0).twilight
   let hush
   function tell(text) {
     notice.textContent = text
@@ -235,15 +237,24 @@ export async function explore() {
     menu(false)
   }
   travel(url.searchParams.get('stop'), arriving(portal.id))
-  function label() {
-    light.textContent = dark ? 'Daylight' : 'Dusk'
-    url.searchParams.set('time', dark ? 'night' : 'day')
-    history.replaceState(null, '', url)
+  let previousMode
+  function lightLabel(){
+    const selected=daylight.mode
+    if(previousMode!==selected){
+      previousMode=selected
+      if(daylight.local)url.searchParams.set('time',selected)
+      else url.searchParams.delete('time')
+      history.replaceState(null,'',url)
+    }
+    const target=selected==='night'||(selected==='cycle'&&dark)
+    const title=target?'Daylight':'Dusk'
+    if(light.textContent!==title)light.textContent=title
   }
-  label()
-  light.onclick = () => {
-    dark = !dark
-    label()
+  lightLabel()
+  light.onclick=()=>{
+    const nightNow=daylight.mode==='cycle'?dark:daylight.mode==='night'
+    daylight.set(nightNow?'day':'night',true)
+    lightLabel()
   }
   /** The biwa sounds, and whoever fell is standing on boards again. */
   function rescue() {
@@ -320,7 +331,12 @@ export async function explore() {
     clock.value = t
     if (document.querySelector('dialog[open]')) keys.clear()
     if (!firstPerson() && tilt < -0.34) tilt = min(-0.34, tilt + dt * 4)
-    rise = damp(rise, +dark, 1.55, dt)
+    const lightPhase=daylight.step(dt)
+    dark=lightPhase.night>.55
+    lightLabel()
+    rise=lightPhase.twilight
+    const phaseName=lightPhase.name
+    if (canvas.dataset.light!==phaseName)canvas.dataset.light=phaseName
     caught = max(0, caught - dt * 1.6)
 
     // Sliding rooms. Whoever stands on one moves with it.

@@ -1,5 +1,6 @@
 import { bell, gameSound } from '../shared/sound.ts'
 import { passageArt } from './seals.ts'
+import { expeditions, inProvince } from '../shared/expeditions.js'
 import { realms } from '../shared/realm-path.js'
 let preferences, preload, travel
 export function configurePassage(values, load, go) {
@@ -33,11 +34,13 @@ function chime() {
   if (audio) bell(audio, [329.63, 493.88, 659.26, 987.77], 0.045, 0.37, 0.058)
 }
 
-export function seal(key, arrival = false) {
+export function seal(key, arrival = false, query) {
   const veil = document.createElement('div')
   veil.id = 'crossing-veil'
   veil.style.setProperty('--jewel', realms[key][2])
-  veil.innerHTML = passageArt(key, realms[key][0])
+  const trip = inProvince(key, query)
+  const title = trip ? expeditions[key][1] : realms[key][0]
+  veil.innerHTML = passageArt(key, title, trip)
   veil.dataset.destination = key
   if (arrival) veil.className = 'arrive'
   else chime()

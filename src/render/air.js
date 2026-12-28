@@ -4,7 +4,7 @@ import { Matrix3, Matrix4, RGFormat } from 'three/webgpu'
 // March from the near plane to the first opaque surface, testing visibility
 // in the sun's own orthographic shadow map. The orthographic transform is
 // affine, so a ray needs just two matrix multiplies regardless of sample count.
-export function sunbeams(map, { depth, meters, turn, fov, eye, sun }, cinematic) {
+export function sunbeams(map, { depth, meters, turn, fov, eye, sun }, cinematic, enclosed = false) {
   const matrix = N.uniform(new Matrix4())
   const energy = N.uniform(0)
   const taps = cinematic ? 36 : 18
@@ -26,7 +26,10 @@ export function sunbeams(map, { depth, meters, turn, fov, eye, sun }, cinematic)
       .fract()
     const point = start.add(step.mul(jitter)).toVar()
     const sum = N.float(0).toVar()
-    N.Loop(taps, ({ i }) => {
+    // The station receives no sunlight. Keep depth for the lens, and
+    // skip the shadow lookups when all samples would be multiplied by zero.
+    const steps = enclosed ? energy.greaterThan(0).select(N.int(taps), N.int(0)) : taps
+    N.Loop(steps, ({ i }) => {
       // LightShadow.matrix already maps z to [0,1] on both backends. TSL
       // expects top-left texture coordinates, matching ShadowNode.
       const visibility = N.texture(map, N.vec2(point.x, point.y.oneMinus())).compare(

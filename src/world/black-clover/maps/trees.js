@@ -411,7 +411,7 @@ export function broadleaf(name, seed, level, tones = greens[name]) {
   return plant.build()
 }
 /** A spruce: whorls of boughs that sweep down and turn up at the ends. */
-export function pine(seed, level) {
+export function pine(seed, level, snow = false) {
   const rng = random(seed),
     plant = new Plant()
   const tall = 14
@@ -434,7 +434,7 @@ export function pine(seed, level) {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * PI * 2 + j * golden + rng() * 0.5
       const reach = r * (0.8 + 0.35 * rng())
-      const dip = 0.16 + 0.3 * (1 - t)
+      const dip = 0.16 + 0.3 * (1 - t) + (snow ? 0.27 : 0)
       const d = V(cos(a), -dip, sin(a)).normalize()
       const from = V(0, y + 0.3, 0)
       const tip = from.clone().addScaledVector(d, reach)
@@ -450,6 +450,21 @@ export function pine(seed, level) {
         )
       const c = shade(0.18 + 0.3 * t + 0.4 * rng()).clone()
       const up = V(cos(a) * 0.8, 0.62, sin(a) * 0.8).normalize()
+      // In the high passes the lower fans sag and catch a cap of snow.
+      // The folded patch shares the same branch as the fine needles.
+      if (snow && (i + 2 * j) % 4 !== 1) {
+        const across = V(-sin(a), 0, cos(a)).multiplyScalar(reach * 0.264)
+        const inner = from.clone().add(V(0, 0.43 + reach * 0.18, 0))
+        const centre = from.clone().lerp(tip, 0.51)
+        centre.y += 0.07
+        const edge = from.clone().lerp(tip, 0.89)
+        edge.y -= reach * 0.077
+        const near = centre.clone().sub(across)
+        const far = centre.clone().add(across)
+        const ice = new T.Color((i + j) % 3 ? 0xd6e2ec : 0x9baeba)
+        plant.tri(inner, far, edge, up, ice, 0.18)
+        plant.tri(inner, edge, near, up, ice, 0.18)
+      }
       const wide = reach * [0.62, 1, 1.25, 1.6][level]
       if (level) {
         plant.spray(

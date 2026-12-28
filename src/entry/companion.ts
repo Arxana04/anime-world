@@ -74,12 +74,12 @@ function details(action: string) {
     case 'gates':
       return (
         title('Realm gates') +
-        `<p>Choose a portal to travel with your current traveler. Free roam has its own starting points.</p><div class="gate-grid">${(
+        `<p>Choose a destination to travel with your current traveler.</p><div class="gate-grid">${(
           Object.keys(realms) as Gate[]
         )
           .map(
             (id) =>
-              `<button data-gate="${id}">${crest(id)}<b>${realms[id][0]}</b><span>${realms[id][1]}</span></button>`,
+              `<button data-gate="${id}" style="--jewel:${realms[id][3]}"${currentGate() === id ? ' aria-current="location"' : ''}>${crest(id)}<b>${realms[id][0]}</b><span>${realms[id][1]}</span></button>`,
           )
           .join('')}</div>`
       )
@@ -155,6 +155,16 @@ function details(action: string) {
           ['Jump', 'Space'],
           ['Talk', 'F'],
         ],
+        solo: [['Jump', 'Space'], ['Talk or cross a breach', 'F']],
+        chainsaw: [['Jump', 'Space'], ['Talk or travel', 'F']],
+        dragon: [['Jump or climb', 'Space'], ['Toggle flight', 'Space twice'], ['Descend', 'C'], ['Talk or travel', 'F']],
+        titan: [['Jump or climb', 'Space'], ['Toggle flight', 'Space twice'], ['Descend', 'C'], ['Talk or travel', 'F']],
+        ghoul: [['Jump or climb', 'Space'], ['Toggle flight', 'Space twice'], ['Descend', 'C'], ['Talk or travel', 'F']],
+        alchemy: [['Jump or climb', 'Space'], ['Toggle flight', 'Space twice'], ['Descend', 'C'], ['Talk or travel', 'F']],
+        tempest: [['Jump or climb', 'Space'], ['Toggle flight', 'Space twice'], ['Descend', 'C'], ['Talk or travel', 'F']],
+        frieren: [['Jump or climb', 'Space'], ['Toggle flight', 'Space twice'], ['Descend', 'C'], ['Talk or travel', 'F']],
+        academy: [['Jump or climb', 'Space'], ['Toggle flight', 'Space twice'], ['Descend', 'C'], ['Talk or travel', 'F']],
+        jjk: [['Jump', 'Space'], ['Talk or examine', 'F']],
         castle: [
           ['Jump', 'Space'],
           ['Ride a drifting room', 'Step aboard and wait'],
@@ -249,6 +259,7 @@ export function setupCompanion() {
   function render(action = '') {
     const previous = page
     page = action
+    dialog.classList.toggle('destinations', page === 'gates')
     panel.classList.toggle('reading', !!page)
     panel.innerHTML = page ? details(page) : overview()
     panel.scrollTop = 0
@@ -336,14 +347,18 @@ export function setupCompanion() {
         }
         const items = focusable()
         const index = items.indexOf(document.activeElement as HTMLButtonElement)
-        const columns = page === 'gates' ? 2 : page ? 1 : 3
+        const grid = panel.querySelector('.gate-grid,.companion-grid')
+        const columns = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 1
         const by: Record<string, number> = {
           ArrowRight: 1,
           ArrowLeft: -1,
           ArrowUp: -columns,
           ArrowDown: columns,
         }
-        if (index >= 0 && e.code in by) {
+        if (page === 'gates' && index < 0 && e.code in by && panel.contains(document.activeElement)) {
+          e.preventDefault()
+          items[e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? items.length - 1 : 0]?.focus()
+        } else if (index >= 0 && e.code in by) {
           e.preventDefault()
           items[(index + items.length + by[e.code]) % items.length]?.focus()
         }

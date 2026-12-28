@@ -1,3 +1,4 @@
+import { lights } from '../../render/lighting-cycle.js'
 import './flight.css'
 import { landingSurfaces } from './maps/surfaces.js'
 import { fly, jumpGesture, takeOff, traverse } from './maps/flight.js'
@@ -112,6 +113,7 @@ export async function explore() {
   const landMat = soulLand()
   onRealmExit(releaseNodes)
   const { sky } = skyAndBarrier(scene, clock, sunDir)
+  const daylight=lights(scene,renderer,sun,scene.getObjectByProperty('isHemisphereLight',true),sunDir,{night,sky,initial:12})
   mountains(scene)
   const updateBoundary = boundary(scene)
   const gate = realmGate(scene, portal)
@@ -484,6 +486,8 @@ export async function explore() {
       greeted = town.near.id
     }
     grove.step(t)
+    daylight.tick(dt)
+    beam.value.copy(sunDir)
     sky.position.set(x, 0, z)
     const margin = edge - hypot(x, z)
     updateBoundary(margin)
@@ -545,7 +549,7 @@ export async function explore() {
         particles.draw()
         paint(
           scene,
-          0,
+          night.value,
           0,
           () => renderer.render(scene, camera),
           { object: traveler, anchor: body },

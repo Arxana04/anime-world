@@ -10,29 +10,40 @@ import { random } from '../../../shared/math.js'
 
 import { pi, cream, iron, gold, green, brick } from '../../../shared/palette.js'
 export { pi, cream, iron, gold, green, brick }
-export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, garden = false) {
+// A moving joint has its own origin. Quartering it on the city's x/z
+// grid splits a 40 cm fitting into up to four identical draw calls.
+export function jointKit(parent) {
+  return kit(parent, 713, undefined, null, false, true)
+}
+
+export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, garden = false, joint = false) {
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   const pick = (a) => a[Math.floor(rand() * a.length)]
-  const triangle = new T.Shape()
-  triangle.moveTo(-0.5, 0)
-  triangle.lineTo(0.5, 0)
-  triangle.lineTo(0, 1)
-  triangle.closePath()
-  const shapes = {
-    gable: new T.ExtrudeGeometry(triangle, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5),
-    arch: new T.TorusGeometry(0.5, 0.047, 6, 24, pi),
-    disk: new T.CylinderGeometry(0.5, 0.5, 1, 192),
-    bowl: new T.CylinderGeometry(0.5, 0.29, 1, 96),
-    bay: new T.PlaneGeometry(),
-    fanlight: new T.PlaneGeometry(),
-    bloom: garden ? new T.SphereGeometry(0.5, 10, 8) : null,
-    box: new T.BoxGeometry(),
-    post: new T.CylinderGeometry(0.5, 0.5, 1, 16),
-    ball: new T.SphereGeometry(0.5, 14, 10),
-    cone: new T.CylinderGeometry(0.08, 0.5, 1, 12),
-    crown: crown(random(722), 14, 21),
-    grove: garden ? canopy(1) : crown(random(421), 6, 13),
-    glass: new T.CylinderGeometry(0.53, 0.4, 1, 6),
+  // Rigs for train passengers and mounts share this builder with the
+  // city. Construct only shapes actually present in the finished batches.
+  const shapes = {}
+  const build = {
+    gable() {
+      const triangle = new T.Shape()
+      triangle.moveTo(-0.5, 0)
+      triangle.lineTo(0.5, 0)
+      triangle.lineTo(0, 1)
+      triangle.closePath()
+      return new T.ExtrudeGeometry(triangle, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5)
+    },
+    arch: () => new T.TorusGeometry(0.5, 0.047, 6, 24, pi),
+    disk: () => new T.CylinderGeometry(0.5, 0.5, 1, 192),
+    bowl: () => new T.CylinderGeometry(0.5, 0.29, 1, 96),
+    bay: () => new T.PlaneGeometry(),
+    fanlight: () => new T.PlaneGeometry(),
+    bloom: () => new T.SphereGeometry(0.5, 10, 8),
+    box: () => new T.BoxGeometry(),
+    post: () => new T.CylinderGeometry(0.5, 0.5, 1, 16),
+    ball: () => new T.SphereGeometry(0.5, 14, 10),
+    cone: () => new T.CylinderGeometry(0.08, 0.5, 1, 12),
+    crown: () => crown(random(722), 14, 21),
+    grove: () => garden ? canopy(1) : crown(random(421), 6, 13),
+    glass: () => new T.CylinderGeometry(0.53, 0.4, 1, 6),
   }
   const mat = new T.MeshLambertNodeMaterial()
   const leaf = new T.MeshLambertNodeMaterial({ vertexColors: true, side: T.DoubleSide })
@@ -77,7 +88,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
             : !windows && Math.abs(m.elements[12]) < 130 && m.elements[14] >= 0
               ? 36
               : 96
-    const key =
+    const key = joint ? type :
       type +
       ':' +
       size +
@@ -140,10 +151,10 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
       : null
     const panes = garden ? fanlights() : null
     const facade =
-      shapes.bay && Array.from(groups.values()).some((g) => g.type === 'bay') ? bays() : null
+      Array.from(groups.values()).some((g) => g.type === 'bay') ? bays() : null
     for (const { type, items } of groups.values()) {
       const mesh = new T.InstancedMesh(
-        shapes[type],
+        shapes[type] ??= build[type](),
         type === 'fanlight'
           ? panes
           : type === 'bay'
@@ -214,6 +225,7 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
         const distance = b.mesh.boundingBox.distanceToPoint(eye)
         if (terrain && distance > 36 && behindTerrace(eye, b.bounds)) {
           b.mesh.count = 0
+          b.mesh.visible = false
           continue
         }
         // Reflected fittings cover only a few pixels. Keep silhouettes in the
@@ -225,6 +237,8 @@ export function kit(parent, seed = 713, clock = { value: 0 }, windows = null, ga
           b.close && !mirror && distance < (b.foliage ? 10 : 24) ? b.close : round ? b.far : b.near
         if (shell && b.close) b.mesh.material = round ? shell : leaf
         b.mesh.count = far ? b.coarse : distance > 72 ? b.medium : b.count
+        // Skip empty batches before material evaluation in either camera.
+        b.mesh.visible = b.mesh.count > 0
       }
     }
   }

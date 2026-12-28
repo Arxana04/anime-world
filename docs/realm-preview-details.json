@@ -1,0 +1,147 @@
+{
+  "browser": "159.0.8154.113",
+  "viewport": {
+    "width": 2560,
+    "height": 1440
+  },
+  "errors": [],
+  "trips": [
+    {
+      "id": "dragon",
+      "info": [
+        2560,
+        1440,
+        "webgpu",
+        "apple metal-3"
+      ]
+    },
+    {
+      "id": "chainsaw",
+      "info": [
+        2560,
+        1440,
+        "webgpu",
+        "apple metal-3"
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "label": "dragon-boulevard",
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 16.8,
+      "over20": 0,
+      "frames": 421,
+      "last": {
+        "time": 11851,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 1,
+        "drawCalls": 102,
+        "triangles": 436737,
+        "geometries": 184,
+        "textures": 47,
+        "total": 249498461,
+        "width": 2560,
+        "height": 1440,
+        "x": -175,
+        "y": 6.49,
+        "z": 3.2548928892637514
+      },
+      "heapMB": 470.146936,
+      "state": {
+        "id": "dragon",
+        "stop": "capsule",
+        "x": -175,
+        "y": 6.04,
+        "z": -1.6799999999996724,
+        "yaw": 0,
+        "swim": 0,
+        "flying": false,
+        "air": 0,
+        "casting": false,
+        "eye": 6.49,
+        "draws": 102,
+        "triangles": 436737
+      }
+    }
+  ],
+  "roof": {
+    "id": "dragon",
+    "stop": "capsule",
+    "x": -165,
+    "y": 22.914995424800036,
+    "z": -55.71666666666604,
+    "yaw": 0,
+    "swim": 0,
+    "flying": false,
+    "air": 0,
+    "casting": false,
+    "eye": 27.021391102227213,
+    "draws": 80,
+    "triangles": 271243
+  },
+  "pier": {
+    "id": "dragon",
+    "stop": "island",
+    "x": 184.86000000000018,
+    "y": -1.13,
+    "z": 198,
+    "yaw": -1.5707963267948966,
+    "swim": 1,
+    "flying": false,
+    "air": 0,
+    "casting": false,
+    "eye": 1.7799999999999998,
+    "draws": 39,
+    "triangles": 93656
+  },
+  "bridges": [
+    {
+      "id": "chainsaw",
+      "stop": "shrine",
+      "x": -88.17999999999978,
+      "y": -2.9299999999999997,
+      "z": 129.4,
+      "yaw": -1.5707963267948966,
+      "swim": 1,
+      "flying": false,
+      "air": 0,
+      "casting": false,
+      "eye": -0.76,
+      "draws": 80,
+      "triangles": 276386
+    },
+    {
+      "id": "chainsaw",
+      "stop": "river",
+      "x": -0.18000000000000982,
+      "y": -2.9299999999999997,
+      "z": 129.4,
+      "yaw": -1.5707963267948966,
+      "swim": 1,
+      "flying": false,
+      "air": 0,
+      "casting": false,
+      "eye": -0.76,
+      "draws": 63,
+      "triangles": 165308
+    },
+    {
+      "id": "chainsaw",
+      "stop": "yards",
+      "x": 87.82000000000022,
+      "y": -2.9299999999999997,
+      "z": 129.4,
+      "yaw": -1.5707963267948966,
+      "swim": 1,
+      "flying": false,
+      "air": 0,
+      "casting": false,
+      "eye": -0.76,
+      "draws": 49,
+      "triangles": 78528
+    }
+  ]
+}

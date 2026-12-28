@@ -43,15 +43,32 @@ export function atmosphere({ scene, mat }) {
   light.shadow.radius = 1.6
   light.target.position.z = -34
   scene.add(hemi, light, light.target)
-  return (dusk) => {
-    scene.fog = new T.Fog(dusk ? 0xcc8a70 : 0x93b7cd, dusk ? 19 : 38, dusk ? 510 : 615)
-    light.color.set(dusk ? 0xff9858 : 0xffe5c1)
-    light.position.set(-259, dusk ? 109 : 309, dusk ? 118 : 217)
-    const exposure = dusk ? lightLevels.sunset : lightLevels.grove
-    light.intensity = exposure.key
-    hemi.color.set(dusk ? 0xb3baff : 0xcde3ff)
-    hemi.groundColor.set(dusk ? 0x9c6864 : 0xf2c69a)
-    hemi.intensity = exposure.fill
-    sky.dusk.value = Number(dusk)
+  const fog = new T.Fog(0x93b7cd, 38, 615)
+  scene.fog = fog
+  const ramp = (target, day, dusk, night) => {
+    const a = new T.Color(day), b = new T.Color(dusk), c = new T.Color(night)
+    return (gold, dark) => target.copy(a).lerp(b, gold).lerp(c, dark)
+  }
+  const colours = [
+    ramp(fog.color,0x93b7cd,0xcc8a70,0x374765),
+    ramp(light.color,0xffe5c1,0xff9858,0xadc9ff),
+    ramp(hemi.color,0xcde3ff,0xb3baff,0x89a5ec),
+    ramp(hemi.groundColor,0xf2c69a,0x9c6864,0x767197),
+  ]
+  const mix=T.MathUtils.lerp
+  return (dusk, night = 0) => {
+    const gold = Number(dusk)
+    fog.near = 38 - gold*19
+    fog.far = 615 - gold*105 - night*95
+    for (const colour of colours) colour(gold, night)
+    const y=309 - 200*gold + 55*night
+    const moved = Math.abs(light.position.y-y)>1
+    if(moved)light.position.set(-259,y,217-99*gold-100*night)
+    const {grove,sunset,moon} = lightLevels
+    light.intensity = mix(mix(grove.key,sunset.key,gold),moon.key,night)
+    hemi.intensity = mix(mix(grove.fill,sunset.fill,gold),moon.fill,night)
+    sky.dusk.value = gold
+    sky.night.value = night
+    return moved
   }
 }

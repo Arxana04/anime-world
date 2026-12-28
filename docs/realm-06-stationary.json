@@ -1,0 +1,348 @@
+{
+  "browser": "159.0.8154.113",
+  "samples": [
+    {
+      "id": "shinjuku",
+      "raf": {
+        "median": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over20": 0
+      },
+      "submit": {
+        "median": 16.6,
+        "p95": 17.4,
+        "max": 17.7,
+        "over20": 0
+      },
+      "frames": 56,
+      "last": {
+        "time": 5276.5999999940395,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 91,
+        "triangles": 213467,
+        "geometries": 253,
+        "textures": 54,
+        "total": 257113423,
+        "width": 2560,
+        "height": 1440,
+        "x": 102,
+        "y": 0.44999999999999996,
+        "z": -95.30313643576311
+      },
+      "heapMB": 275.765236,
+      "state": {
+        "x": 102,
+        "z": -100,
+        "y": 0,
+        "yaw": 0,
+        "stage": 0,
+        "door": null,
+        "inside": null,
+        "swim": 0,
+        "under": false,
+        "eye": 0.44999999999999996,
+        "reflection": 0,
+        "draws": 91,
+        "triangles": 213467
+      }
+    },
+    {
+      "id": "shibuya",
+      "raf": {
+        "median": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over20": 0
+      },
+      "submit": {
+        "median": 16.6,
+        "p95": 17.8,
+        "max": 18.2,
+        "over20": 0
+      },
+      "frames": 56,
+      "last": {
+        "time": 7725.699999988079,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 133,
+        "triangles": 378747,
+        "geometries": 259,
+        "textures": 55,
+        "total": 268513723,
+        "width": 2560,
+        "height": 1440,
+        "x": 102,
+        "y": 1.868891504185874,
+        "z": 28.969780489783485
+      },
+      "heapMB": 282.526955,
+      "state": {
+        "x": 102,
+        "z": 24,
+        "y": 0,
+        "yaw": 0,
+        "stage": 0,
+        "door": null,
+        "inside": null,
+        "swim": 0,
+        "under": false,
+        "eye": 1.868891504185874,
+        "reflection": 0,
+        "draws": 133,
+        "triangles": 378747
+      }
+    },
+    {
+      "id": "west-deck",
+      "raf": {
+        "median": 16.7,
+        "p95": 16.8,
+        "max": 16.8,
+        "over20": 0
+      },
+      "submit": {
+        "median": 16.7,
+        "p95": 17.3,
+        "max": 18.2,
+        "over20": 0
+      },
+      "frames": 56,
+      "last": {
+        "time": 10409,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 163,
+        "triangles": 446639,
+        "geometries": 279,
+        "textures": 57,
+        "total": 276682507,
+        "width": 2560,
+        "height": 1440,
+        "x": 0,
+        "y": 1.6119542622015892,
+        "z": -1.156583978557543
+      },
+      "heapMB": 220.918871,
+      "state": {
+        "x": 0,
+        "z": -3.8,
+        "y": 0,
+        "yaw": 0,
+        "stage": 0,
+        "door": null,
+        "inside": "west-deck",
+        "swim": 0,
+        "under": false,
+        "eye": 1.6119542622015892,
+        "reflection": 0,
+        "draws": 163,
+        "triangles": 446639
+      }
+    },
+    {
+      "id": "village",
+      "raf": {
+        "median": 16.7,
+        "p95": 16.8,
+        "max": 33.4,
+        "over20": 2
+      },
+      "submit": {
+        "median": 17.4,
+        "p95": 19,
+        "max": 23.2,
+        "over20": 1
+      },
+      "frames": 56,
+      "last": {
+        "time": 12867,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 150,
+        "triangles": 425075,
+        "geometries": 286,
+        "textures": 58,
+        "total": 279012327,
+        "width": 2560,
+        "height": 1440,
+        "x": 0,
+        "y": 1.868891504185874,
+        "z": 27.969780489783485
+      },
+      "heapMB": 235.185819,
+      "state": {
+        "x": 0,
+        "z": 23,
+        "y": 0,
+        "yaw": 0,
+        "stage": 0,
+        "door": null,
+        "inside": null,
+        "swim": 0,
+        "under": false,
+        "eye": 1.868891504185874,
+        "reflection": 0,
+        "draws": 150,
+        "triangles": 425075
+      }
+    },
+    {
+      "id": "beach",
+      "raf": {
+        "median": 16.7,
+        "p95": 16.8,
+        "max": 33.3,
+        "over20": 3
+      },
+      "submit": {
+        "median": 17.3,
+        "p95": 20.6,
+        "max": 26.7,
+        "over20": 6
+      },
+      "frames": 56,
+      "last": {
+        "time": 15947.199999988079,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 60,
+        "triangles": 219909,
+        "geometries": 287,
+        "textures": 59,
+        "total": 283521605,
+        "width": 2560,
+        "height": 1440,
+        "x": 6.045023663084493e-16,
+        "y": 2.11659103307123,
+        "z": 90.06386358312187
+      },
+      "heapMB": 226.465287,
+      "state": {
+        "x": 0,
+        "z": 95,
+        "y": 0,
+        "yaw": 3.141592653589793,
+        "stage": 0,
+        "door": null,
+        "inside": null,
+        "swim": 0,
+        "under": false,
+        "eye": 2.11659103307123,
+        "reflection": 1,
+        "draws": 60,
+        "triangles": 219909
+      }
+    },
+    {
+      "id": "bridge",
+      "raf": {
+        "median": 16.7,
+        "p95": 33.4,
+        "max": 33.4,
+        "over20": 6
+      },
+      "submit": {
+        "median": 18.2,
+        "p95": 20.9,
+        "max": 24.9,
+        "over20": 5
+      },
+      "frames": 56,
+      "last": {
+        "time": 19293.29999998212,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 109,
+        "triangles": 306201,
+        "geometries": 288,
+        "textures": 60,
+        "total": 283742461,
+        "width": 2560,
+        "height": 1440,
+        "x": 27.030219510216515,
+        "y": 1.868891504185874,
+        "z": 12
+      },
+      "heapMB": 232.208787,
+      "state": {
+        "x": 32,
+        "z": 12,
+        "y": 0,
+        "yaw": -1.5707963267948966,
+        "stage": 0,
+        "door": null,
+        "inside": null,
+        "swim": 0,
+        "under": false,
+        "eye": 1.868891504185874,
+        "reflection": 1,
+        "draws": 109,
+        "triangles": 306201
+      }
+    },
+    {
+      "id": "subway",
+      "raf": {
+        "median": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "over20": 0
+      },
+      "submit": {
+        "median": 16.6,
+        "p95": 17.5,
+        "max": 18.5,
+        "over20": 0
+      },
+      "frames": 56,
+      "last": {
+        "time": 22690.899999976158,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 38,
+        "triangles": 85355,
+        "geometries": 292,
+        "textures": 61,
+        "total": 292027309,
+        "width": 2560,
+        "height": 1440,
+        "x": 92,
+        "y": -23.133001039658513,
+        "z": -150.04735500494027
+      },
+      "heapMB": 220.616271,
+      "state": {
+        "x": 92,
+        "z": -155,
+        "y": -25,
+        "yaw": 0,
+        "stage": 0,
+        "door": null,
+        "inside": "subway",
+        "swim": 0,
+        "under": false,
+        "eye": -23.133001039658513,
+        "reflection": 0,
+        "draws": 38,
+        "triangles": 85355
+      }
+    }
+  ],
+  "errors": [],
+  "info": [
+    2560,
+    1440,
+    "webgpu",
+    "apple metal-3"
+  ]
+}

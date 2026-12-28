@@ -1,3 +1,4 @@
+import { environmentClock } from '../../render/lighting-cycle.js'
 import { stageParty } from '../../entry/party.js'
 import { screeObstacle } from './maps/scree.js'
 import { aimBoom, glideBoom, lensRadius, settleBoom, traceBoom, shoulderLift } from '../../render/boom.ts'
@@ -150,7 +151,8 @@ export async function explore() {
   }
   const url = new URL(location.href)
   let dark = url.searchParams.get('time') === 'night'
-  night = +dark
+  const daylight=environmentClock(11.75)
+  night=daylight.step(0).twilight
   let wet = url.searchParams.get('weather') === 'rain'
   shower = +wet
   function weatherLabel() {
@@ -298,15 +300,24 @@ export async function explore() {
   // Whoever leaves the Infinity Castle comes out of the ruined hall, not the shrine.
   const arrival = arriving(shrine.id) && url.searchParams.get('stop') !== 'castlegate'
   travel(arrival ? 'shrine' : url.searchParams.get('stop'), arrival)
-  function clock() {
-    light.textContent = dark ? 'Daylight' : 'Dusk'
-    url.searchParams.set('time', dark ? 'night' : 'day')
-    history.replaceState(null, '', url)
+  let previousMode
+  function lightLabel(){
+    const selected=daylight.mode
+    if(previousMode!==selected){
+      previousMode=selected
+      if(daylight.local)url.searchParams.set('time',selected)
+      else url.searchParams.delete('time')
+      history.replaceState(null,'',url)
+    }
+    const target=selected==='night'||(selected==='cycle'&&dark)
+    const title=target?'Daylight':'Dusk'
+    if(light.textContent!==title)light.textContent=title
   }
-  clock()
-  light.onclick = () => {
-    dark = !dark
-    clock()
+  lightLabel()
+  light.onclick=()=>{
+    const nightNow=daylight.mode==='cycle'?dark:daylight.mode==='night'
+    daylight.set(nightNow?'day':'night',true)
+    lightLabel()
   }
   listenRealm('keydown', (e) => {
     if (activatesControl(e)) return
@@ -406,7 +417,12 @@ export async function explore() {
     t += dt
     folk.begin(dt, { x, y: body.y, z })
     if (!firstPerson() && tilt < -0.12) tilt = Math.min(-0.12, tilt + dt * 4)
-    night += (+dark - night) * (1 - Math.exp(-dt * 1.55))
+    const lightPhase=daylight.step(dt)
+    dark=lightPhase.night>.55
+    lightLabel()
+    night=lightPhase.twilight
+    const phaseName=lightPhase.name
+    if (canvas.dataset.light!==phaseName)canvas.dataset.light=phaseName
     if (document.querySelector('dialog[open]')) keys.clear()
     shower += (+wet - shower) * (1 - Math.exp(-dt * 1.25))
     route.disabled = busy()
@@ -777,11 +793,12 @@ export async function explore() {
         indoors: !!room,
       },
     )
-    if (!room && !crossing) terrain.reflect(renderer, camera, t, traveler)
     frames.screen.submit(
       world,
       camera,
       () => {
+        // Use the presented pose. A slow frame can contain several physics ticks.
+        if (!room && !crossing) terrain.reflect(renderer, camera, t, traveler)
         particles.draw()
         paint(
           world,

@@ -2,7 +2,7 @@
 // of places. A realm brings its own chart. `half` is half the sheet in metres.
 export function folio(
   panel,
-  { half, title, number, stops, draw, fallback, size = 840, travel, close },
+  { half, title, number, stops, pins, draw, fallback, size = 840, travel, close },
 ) {
   const label = (i) => String(i + 1).padStart(2, '0')
   const place = (x, z) => 'left:' + (50 + (50 * x) / half) + '%;top:' + (50 + (50 * z) / half) + '%'
@@ -16,7 +16,7 @@ export function folio(
  <button class="resume" aria-label="Return to game">Return &nbsp; ×</button></div>
  <div class="terrain">
  <div class="sheet"><canvas width="${size}" height="${size}" aria-hidden="true"></canvas>
- ${stops.map(([id, name, x, z], i) => `<button class="pin" data-pin="${id}" style="${place(x, z)}" title="${name}" aria-label="Select ${name}">${label(i)}</button>`).join('')}
+ ${stops.map(([id, name, x, z], i) => `<button class="pin" data-pin="${id}" style="${place(...(pins?.[i] ?? [x, z]))}" title="${name}" aria-label="Select ${name}">${label(i)}</button>`).join('')}
  <i class="you" aria-label="Your location"></i></div>
  </div>
  <div class="directory"><div class="here"></div>
@@ -49,12 +49,12 @@ export function folio(
   for (const button of panel.querySelectorAll('[data-stop]'))
     button.onclick = () => travel(button.dataset.stop)
   get('.resume').onclick = close
-  return (x, z, yaw, previous) => {
+  return (x, z, yaw, previous, levelId) => {
     if (!drawn) {
       draw(get('canvas'))
       drawn = true
     }
-    const [id, name] = nearest(x, z)
+    const [id, name] = (levelId && stops.find(([key]) => key === levelId)) || nearest(x, z)
     const off = Math.max(Math.abs(x), Math.abs(z)) > half
     you.hidden = off
     you.style.cssText = place(x, z) + ';transform:translate(-50%,-50%) rotate(' + -yaw + 'rad)'

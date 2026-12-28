@@ -1,3 +1,4 @@
+import { environmentClock } from '../../../../render/lighting-cycle.js'
 import { combat as attacks } from '../../../../shared/combat/controller.js'
 import { bystanders } from '../../../../shared/combat/bystanders.js'
 import { eyeView, firstPerson } from '../../../../shared/view.js'
@@ -709,6 +710,7 @@ export async function start() {
     }
     if (e.code === 'Space' && !world.room(x, y, z) && y === sample(x, z, y)) v = 10
   }
+  const daylight=environmentClock(8)
   let time = 48
   let engaged = false
   const frames = timeline(
@@ -726,7 +728,11 @@ export async function start() {
     }
     particles.advance(dt)
     time = (time + dt) % dayLength
-    storm = sky.tick(dt, t, time)
+    const state=daylight.step(dt,(time/15+5)%24)
+    const hour=daylight.mode==='cycle'?time:165+30*state.twilight
+    const name=state.name
+    if (renderer.domElement.dataset.light!==name)renderer.domElement.dataset.light=name
+    storm = sky.tick(dt,t,hour,daylight.mode==='cycle'?undefined:state.twilight)
     blow(dt, storm, camera)
     raid.collapse.update(dt, x, z)
     if (preferences.steady) intro = 0
@@ -770,7 +776,7 @@ export async function start() {
     const room = world.room(x, y, z)
     const info =
       (room ? room.name + '   ·   ' : '') +
-      periods[Math.floor(time / 90)] +
+      (daylight.mode==='cycle'?periods[Math.floor(time / 90)]:daylight.mode[0].toUpperCase()+daylight.mode.slice(1)) +
       '   ·   ' +
       phases[data.phase] +
       (!isTouch() && (data.phase === 5 || data.stage === 6) ? '   Y   Expedition' : '') +

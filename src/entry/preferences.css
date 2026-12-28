@@ -281,11 +281,20 @@ body:has(#launch, #hud.hidden, #mission.impact) #preferences-toggle {
   background: linear-gradient(95deg, #f9f6ff, #e7e8fa);
   border-color: var(--periwinkle);
 }
+#preferences .row .quality-choice,
 #preferences .row label {
   flex: 1;
   min-width: 0;
   text-wrap: balance;
   cursor: pointer;
+}
+#preferences .auto-look:not([hidden]) {
+  display: block;
+  color: var(--slate);
+  margin-top: .16em;
+  font-size: .8em;
+  text-transform: none;
+  line-height: 1.22;
 }
 #preferences .row input {
   accent-color: var(--slate);
@@ -513,6 +522,7 @@ body:has(#launch, #hud.hidden, #mission.impact) #preferences-toggle {
     align-items: stretch;
     padding: 0.55em 0.65em;
   }
+  #preferences .row:has(.stepper) .quality-choice,
   #preferences .row:has(.stepper) label {
     padding-left: 0.2em;
     margin-bottom: 0.15em;

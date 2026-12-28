@@ -61,6 +61,8 @@ test('every portal arrival uses the shared exit', () => {
     'demon-slayer/infinity-castle.js',
     'black-clover/game.js',
     'bleach/game.js',
+    'jujutsu-kaisen/game.js',
+    'roam.js',
   ])
     assert.match(sources.find((s) => s.name === name).text, /emerge\(/, name)
 })

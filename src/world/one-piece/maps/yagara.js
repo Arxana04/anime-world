@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { kit, gold, pi } from './kit.js'
+import { jointKit as kit, gold, pi } from './kit.js'
 
 // Yagara Bull (ヤガラブル) — Water Seven's seahorse-like canal draft creatures.
 // Detailed sculpted build matching the three anime reference sheets:

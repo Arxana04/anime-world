@@ -822,9 +822,24 @@ export function buildForest(scene, ground, clear, camera) {
       scene.add(mesh)
       mesh.geometry.computeBoundingSphere()
       mesh.boundingSphere = new T.Sphere()
-      return { mesh, limit: range * range }
+      // Plant transforms are partitioned, never duplicated. The light and
+      // water lens see both lists. The main camera sees just the first.
+      let shade
+      if (mesh.castShadow && camera?.isPerspectiveCamera) {
+        const near = plants.length + (Math.ceil(80 / step) + 2) ** 2
+        shade = new T.InstancedMesh(mesh.geometry, material, Math.min(capacity, near))
+        shade.layers.set(2)
+        shade.name = mesh.name + ' shadows'
+        shade.count = 0
+        shade.castShadow = shade.receiveShadow = true
+        shade.instanceMatrix.setUsage(T.DynamicDrawUsage)
+        shade.boundingSphere = new T.Sphere()
+        scene.add(shade)
+      }
+      return { mesh, shade, limit: range * range }
     })
-    layers.push({ species, plants, meshes })
+    const lists = meshes.flatMap(({ mesh, shade }) => shade ? [mesh, shade] : [mesh])
+    layers.push({ species, plants, meshes, lists })
   }
   // Cull distant instances individually. Keep a generous margin at the edges
   // and retain nearby shadow casters behind the player while the camera orbits.
@@ -883,29 +898,30 @@ export function buildForest(scene, ground, clear, camera) {
         const distance = (plant.x - x) ** 2 + (plant.z - z) ** 2
         let level = 0
         while (level < meshes.length && distance > meshes[level].limit) level++
-        if (
-          cull &&
-          level < meshes.length &&
-          (!meshes[level].mesh.castShadow || distance > 40 * 40)
-        ) {
+        let hidden = false
+        if (cull && level < meshes.length) {
           const bounds = meshes[level].mesh.geometry.boundingSphere
           probe.copy(bounds).applyMatrix4(plant.matrix)
           // Allow for wind, crown spread and the full cached camera motion.
           probe.radius = 1.25 * probe.radius + 3 + 0.07 * probe.center.distanceTo(camera.position)
-          if (!frustum.intersectsSphere(probe)) level = meshes.length
+          if (!frustum.intersectsSphere(probe)) {
+            if (meshes[level].shade && distance <= 40 * 40) hidden = true
+            else level = meshes.length
+          }
         }
-        if (level !== plant.level) changed = true
+        if (level !== plant.level || hidden !== plant.hidden) changed = true
         plant.level = level
+        plant.hidden = hidden
       }
       if (!changed) continue
-      for (const { mesh } of meshes) {
+      for (const mesh of layer.lists) {
         mesh.count = 0
         mesh.boundingBox ??= new T.Box3()
         mesh.boundingBox.makeEmpty()
       }
-      for (const { level, matrix, color } of plants) {
+      for (const { level, matrix, color, hidden } of plants) {
         if (level >= meshes.length) continue
-        const { mesh } = meshes[level]
+        const mesh = hidden ? meshes[level].shade : meshes[level].mesh
         // Accumulate exact instance extents while packing. Avoid reading
         // every uploaded matrix back to build a second bounding sphere.
         probe.copy(mesh.geometry.boundingSphere).applyMatrix4(matrix)
@@ -914,7 +930,7 @@ export function buildForest(scene, ground, clear, camera) {
         mesh.setMatrixAt(mesh.count, matrix)
         mesh.setColorAt(mesh.count++, color)
       }
-      for (const { mesh } of meshes) {
+      for (const mesh of layer.lists) {
         mesh.visible = mesh.count > 0
         if (!mesh.visible) continue
         for (const buffer of [mesh.instanceMatrix, mesh.instanceColor]) {

@@ -443,7 +443,7 @@ export function soulSky(clock, sunDir) {
     ).toVar()
 
     // Sun disk + luminous atmospheric scattering halo
-    const sdot = N.max(0, N.dot(dir, N.normalize(N.vec3(sunDir.x, sunDir.y, sunDir.z))))
+    const sdot = N.max(0, N.dot(dir, N.normalize(N.uniform(sunDir))))
     const halo = N.pow(sdot, 9).mul(0.28).add(N.pow(sdot, 180).mul(1.15))
     base.addAssign(N.vec3(1.0, 0.95, 0.84).mul(halo))
 

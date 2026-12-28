@@ -8,11 +8,34 @@ export const realms = {
   swordsmith: ['Swordsmith Village', 'Wisteria veil', '#d59eff', '#593aa4', 'realm=demon-slayer'],
   clover: ['Clover Kingdom', 'Four-leaf seal', '#9dff8a', '#1f6b3a', 'realm=black-clover'],
   bleach: ['Soul Society', 'Gates of the Seireitei', '#f4efe2', '#4a4f57', 'realm=bleach'],
+  jjk: ['Jujutsu Kaisen', 'The silent bell', '#bbd7ff', '#463274', 'realm=jujutsu-kaisen'],
+  solo: ['Solo Leveling', 'Beyond the breach', '#99ceff', '#33216c', 'realm=solo-leveling'],
+  chainsaw: ['Chainsaw Man', 'Rain on the railway', '#ffba78', '#702430', 'realm=chainsaw-man'],
+  dragon: ['Dragon Ball', 'The sky road', '#ffe781', '#af4118', 'realm=dragon-ball'],
+  titan: ['Attack on Titan', 'The southern gate', '#fbe1aa', '#7e341c', 'realm=attack-on-titan'],
+  ghoul: ['Tokyo Ghoul', 'Coffee at dusk', '#fa9bbd', '#651535', 'realm=tokyo-ghoul'],
+  alchemy: ['Fullmetal Alchemist', 'The central rail', '#F4C375', '#7F3030', 'realm=fullmetal-alchemist'],
+  tempest: ['Tensura', 'The forest charter', '#91EADB', '#196B76', 'realm=tensura'],
+  frieren: ['Frieren', 'Beyond the plateau', '#CEDEFA', '#574787', 'realm=frieren'],
+  academy: ['My Hero Academia', 'Rescue school', '#FFE77B', '#275895', 'realm=my-hero-academia'],
   castle: ['Infinity Castle', 'Halls without end', '#ffcf8a', '#7a2414', 'realm=infinity-castle'],
   enies: ['Enies Lobby', 'Ivory tribunal', '#a0fff0', '#056254', 'realm=water-seven'],
 }
+// Direct visits and title choices share one lookup. Only an explicit gate
+// request places a traveler at an arch. Ordinary links use the normal start.
+export function realmFromQuery(query) {
+  const slug = query.get('realm')
+  if (slug === 'ghoul') return 'ghoul'
+  if (slug === 'water-seven') {
+    const gate = query.get('gate')
+    return gate === 'ocean' || gate === 'enies' ? gate : 'water'
+  }
+  if (!slug) return query.has('play') ? 'leaf' : undefined
+  return Object.keys(realms).find(id => realms[id][4] === 'realm=' + slug)
+}
+
 export function destinations(source) {
-  const tour = ['leaf', 'ocean', 'water', 'sand', 'swordsmith', 'clover', 'bleach', 'enies']
+  const tour = ['leaf', 'ocean', 'water', 'sand', 'swordsmith', 'clover', 'bleach', 'jjk', 'solo', 'chainsaw', 'dragon', 'titan', 'ghoul', 'alchemy', 'tempest', 'frieren', 'academy', 'enies']
   // Infinity Castle belongs to the valley and is entered through its ruin, so it
   // stays off the tour: its own gate offers the valley first, others list it last.
   if (source === 'castle') return ['swordsmith', ...tour.filter((id) => id !== 'swordsmith')]

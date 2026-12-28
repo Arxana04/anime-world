@@ -1,12 +1,14 @@
 import './party.css'
+import { provinceLoader, mountExpedition } from './expeditions.js'
 import './skills.css'
 import { installSound } from '../shared/sound.ts'
-import { seal, configurePassage } from './passage.js'
+import { crest } from './seals.ts'
+import { seal, configurePassage, warmup, cancelWarmup } from './passage.js'
 import { prepareSurfaces } from '../shared/surface.js'
 import { prepareModel } from '../shared/morphora.js'
 import { preferences, configureSettings } from './settings.js'
 import { leaveRealm } from '../shared/realm-life.js'
-import { realms, passageURL } from '../shared/realm-path.js'
+import { realms, passageURL, realmFromQuery } from '../shared/realm-path.js'
 import { preloadOpening, showOpening } from './opening.js'
 import '@fontsource/cinzel/latin-600.css'
 import '@fontsource/manrope/latin-500.css'
@@ -63,6 +65,7 @@ async function open(world, slot) {
   stage.onkeydown = null
   document.title = 'Anime World · Hidden Leaf Village'
   world.play(slot?.id)
+  mountExpedition('leaf',transfer)
   if (slot) {
     // The warm-up canvas is free roam. Keep it covered until the selected
     // campaign has drawn its first frame, even with reduced motion.
@@ -76,7 +79,7 @@ async function open(world, slot) {
   hud.inert = false
 }
 
-function choose(world, preview) {
+function choose(leaf, preview) {
   const group = find('slots')
   group.innerHTML = slots
     .map(
@@ -132,7 +135,18 @@ function choose(world, preview) {
     stage.inert = true
     // Stop repeated Enter or movement keys reaching the mission during the fade.
     addEventListener('keydown', (e) => e.stopImmediatePropagation(), { capture: true, signal })
-    await open(world, slots[selected])
+    find('choose').hidden = true
+    find('loading').hidden = false
+    find('status').textContent = 'Preparing the Hidden Leaf'
+    find('progress').style.width = '85%'
+    await paint()
+    try {
+      const world = await leaf.village()
+      await open(world,slots[selected])
+    } catch (error) {
+      stage.inert=false
+      failed(error)
+    }
   }
   find('loading').hidden = true
   find('choose').hidden = false
@@ -162,10 +176,34 @@ function choose(world, preview) {
   const realmsMenu = find('preview-note')
   const list = find('realm-list')
   function browse(show) {
+    stage.classList.toggle('browsing', show)
     main.hidden = show
     realmsMenu.hidden = !show
     list.setAttribute('aria-expanded', String(show))
-    ;(show ? realmsMenu.firstElementChild : list).focus()
+    find('choose').scrollTop = 0
+    ;(show ? realmsMenu.firstElementChild : list).focus({ preventScroll: true })
+  }
+  // Keep the actual links for new tabs and keyboard navigation. For normal
+  // activation, transition through the same lifecycle as an in-world gate.
+  for (const a of stage.querySelectorAll('#roam-start,#gate-start,#preview-note a')) {
+    const id = realmFromQuery(new URL(a.href).searchParams)
+    if (!id) continue
+    if (realmsMenu.contains(a)) {
+      a.style.setProperty('--jewel', realms[id][2])
+      a.insertAdjacentHTML('afterbegin', crest(id))
+    }
+    const preload = () => warmup(id, slots[selected].id)
+    a.onpointerenter = a.onfocus = preload
+    a.onpointerleave = a.onblur = cancelWarmup
+    a.onclick = (e) => {
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return
+      e.preventDefault()
+      if (entering) return
+      entering=true
+      stage.inert=true
+      cancelWarmup()
+      transfer(a.href, false, id)
+    }
   }
   list.onclick = () => browse(true)
   find('realms-back').onclick = () => browse(false)
@@ -173,8 +211,16 @@ function choose(world, preview) {
   stage.onkeydown = (e) => {
     if (document.querySelector('dialog[open]')) return
     const active = [...(main.hidden ? realmsMenu : main).children]
+    if (main.hidden && realmsMenu.contains(e.target) && e.key.startsWith('Arrow')) {
+      e.preventDefault()
+      const columns = getComputedStyle(realmsMenu).gridTemplateColumns.split(' ').length
+      const by = { ArrowRight: 1, ArrowLeft: -1, ArrowUp: -columns, ArrowDown: columns }
+      const index = (active.indexOf(e.target) + active.length + by[e.key]) % active.length
+      active[index].focus({ preventScroll: true })
+      return
+    }
     if (e.key === 'Escape' && main.hidden) browse(false)
-    else if (e.key === 'Enter' && !active.includes(e.target)) {
+    else if (e.key === 'Enter' && !active.includes(e.target) && !row.contains(e.target)) {
       e.preventDefault()
       if (main.hidden) browse(false)
       else enter()
@@ -202,15 +248,9 @@ async function start() {
     /* private tab */
   }
   const slot = chosen === 'female' || (!chosen && saved === 'female') ? 'female' : 'male'
-  const destination = params.get('realm')
-  const direct = [
-    'sand',
-    'demon-slayer',
-    'infinity-castle',
-    'black-clover',
-    'bleach',
-    'water-seven',
-  ].includes(destination)
+  const gate = realmFromQuery(params)
+  const outer = provinceLoader(gate,params)
+  const direct = gate && (gate !== 'leaf'||outer)
   const title = !direct && !skip
   // The story begins as the chosen traveler.
   if (title) setAlly(null)
@@ -222,23 +262,9 @@ async function start() {
     find('progress').style.width = width + '%'
   }
   if (direct) {
-    const gate =
-      destination === 'sand'
-        ? 'sand'
-        : destination === 'demon-slayer'
-          ? 'swordsmith'
-          : destination === 'infinity-castle'
-            ? 'castle'
-          : destination === 'black-clover'
-            ? 'clover'
-          : destination === 'bleach'
-            ? 'bleach'
-          : params.get('gate') === 'ocean'
-            ? 'ocean'
-            : 'water'
     progress(
       19,
-      gate === 'sand'
+      outer ? 'Following the atlas route' : gate === 'sand'
         ? 'Crossing the Land of Wind'
         : gate === 'swordsmith'
           ? 'Entering Swordsmith Village'
@@ -246,20 +272,35 @@ async function start() {
             ? 'The biwa is playing'
           : gate === 'clover'
             ? 'Flying to the Clover Kingdom'
+          : gate === 'solo'
+            ? 'Following the light through Seoul'
+          : gate === 'chainsaw'
+            ? 'Following the evening train'
+          : gate === 'titan'
+            ? 'Raising the gates of Shiganshina'
+          : gate === 'ghoul'
+            ? 'Following the lights to the 20th Ward'
+          : gate === 'alchemy'
+            ? 'Arriving at Central City'
+          : gate === 'tempest'
+            ? 'Following the forest road'
+          : gate === 'frieren'
+            ? 'Opening the northern road'
+          : gate === 'academy'
+            ? 'Arriving at the academy'
+          : gate === 'dragon'
+            ? 'Entering Palm Valley'
+          : gate === 'jjk'
+            ? 'Following the cedar trail'
           : gate === 'bleach'
             ? 'Walking up to the Seireitei gate'
           : gate === 'ocean'
             ? 'Reaching the open sea'
             : 'Approaching Water Seven',
     )
-    const game = await preflight(gate, slot)
+    const game = await preflight(gate, slot,params)
     progress(73, 'Preparing the realm')
-    if (gate === 'sand') {
-      document.title = 'Anime World · Hidden Sand'
-      return game.start()
-    }
-    if (['swordsmith', 'castle', 'clover', 'bleach'].includes(gate)) return game.explore()
-    return game.sail()
+    return startPreview(game,gate)
   }
   let seen = false
   try {
@@ -308,12 +349,15 @@ async function start() {
       { signal },
     )
   }
-  progress(72, 'Preparing the Hidden Leaf')
-  if (title) await paint()
-  const world = await leaf.village()
-  if (skip) return open(world, resume)
+  // Loading a title must not construct an entire second GPU scene under
+  // the menu. Its assets are warm for story play and its module has loaded,
+  // so a missing chunk still goes through the normal retry screen.
+  if (skip) {
+    progress(72, 'Preparing the Hidden Leaf')
+    return open(await leaf.village(),resume)
+  }
   find('progress').style.width = '100%'
-  find('status').textContent = 'Village ready'
+  find('status').textContent = 'Ready to explore'
   await paint()
   if (!seen && !params.has('rehearse')) {
     await showOpening()
@@ -323,29 +367,48 @@ async function start() {
       /* Replay stays available */
     }
   }
-  choose(world, showTraveler)
+  choose(leaf, showTraveler)
 }
 
-async function preflight(id, slot) {
-  const module =
-    id === 'leaf'
-      ? import('../world/naruto/main.js')
-      : id === 'sand'
-        ? import('../world/naruto/maps/sand/game.js')
-        : id === 'swordsmith'
-          ? import('../world/demon-slayer/game.js')
-          : id === 'castle'
-            ? import('../world/demon-slayer/infinity-castle.js')
-          : id === 'clover'
-            ? import('../world/black-clover/game.js')
-          : id === 'bleach'
-            ? import('../world/bleach/game.js')
-          : import('../world/one-piece/game.js')
+const sea = () => import('../world/one-piece/game.js')
+const modules = {
+  leaf: () => import('../world/naruto/main.js'),
+  sand: () => import('../world/naruto/maps/sand/game.js'),
+  water: sea, ocean: sea, enies: sea,
+  swordsmith: () => import('../world/demon-slayer/game.js'),
+  castle: () => import('../world/demon-slayer/infinity-castle.js'),
+  clover: () => import('../world/black-clover/game.js'),
+  bleach: () => import('../world/bleach/game.js'),
+  jjk: () => import('../world/jujutsu-kaisen/game.js'),
+  solo: () => import('../world/solo-leveling/game.js'),
+  chainsaw: () => import('../world/chainsaw-man/game.js'),
+  dragon: () => import('../world/dragon-ball/game.js'),
+  titan: () => import('../world/attack-on-titan/game.js'),
+  ghoul: () => import('../world/tokyo-ghoul/game.js'),
+  alchemy: () => import('../world/fullmetal-alchemist/game.js'),
+  tempest: () => import('../world/tensura/game.js'),
+  frieren: () => import('../world/frieren/game.js'),
+  academy: () => import('../world/my-hero-academia/game.js'),
+}
+
+async function startPreview(game, id){
+  if (id === 'sand'){
+    document.title = 'Anime World · Hidden Sand'
+    return game.start()
+  }
+  if (modules[id] === sea&&!game.province) await game.sail()
+  else await game.explore()
+  mountExpedition(id,transfer)
+}
+
+async function preflight(id,slot,query){
+  const province=provinceLoader(id,query)
+  const module=(province??modules[id])()
   const [game] = await Promise.all([
-    module,
+    module.then(async (game) => { await game.prepare?.(); return game }),
     prepareModel(slot),
     id === 'ocean' ? prepareModel('sailor') : null,
-    id === 'leaf' ? prepareSurfaces() : null,
+    id === 'leaf'&&!province ? prepareSurfaces() : null,
   ])
   return game
 }
@@ -377,27 +440,31 @@ function failed(error) {
 }
 
 let transferring = false
-async function transfer(href, back = false) {
+async function transfer(href, back = false, titleChoice) {
   const url = new URL(href, location.href)
   // Preserve explicit backend and profiling overrides during in-place crossings.
   for (const key of ['backend', 'measure', 'tone'])
     if (params.has(key) && !url.searchParams.has(key)) url.searchParams.set(key, params.get(key))
-  const id = url.searchParams.get('gate')
+  const id = titleChoice ?? url.searchParams.get('gate') ?? realmFromQuery(url.searchParams)
   if (transferring || !Object.hasOwn(realms, id)) {
     location.reload()
     return
   }
   transferring = true
   const slot = url.searchParams.get('traveler') === 'female' ? 'female' : 'male'
-  const veil = find('crossing-veil') ?? seal(id, true)
+  const veil = find('crossing-veil') ?? seal(id, true, url.searchParams)
   try {
-    const game = await preflight(id, slot)
+    if (titleChoice) {
+      await paint()
+      events.abort()
+    }
+    const game = await preflight(id, slot,url.searchParams)
     if (!back) history.pushState(null, '', url)
     leaveRealm()
     for (const element of [...document.body.children]) {
       if (
         !element.matches(
-          'script,#preferences,#preferences-toggle,#realm-fps,#crossing-veil,#companion,#companion-toggle,#photo-studio',
+          'script,#rotate,#preferences,#preferences-toggle,#realm-fps,#crossing-veil,#companion,#companion-toggle,#photo-studio',
         )
       )
         element.remove()
@@ -411,11 +478,8 @@ async function transfer(href, back = false) {
     delete document.body.dataset.castawayModel
     document.title = 'Anime World · ' + realms[id][0]
     configureSettings()
-    if (id === 'leaf') await open(await game.village())
-    else if (id === 'sand') await game.start()
-    else if (['swordsmith', 'castle', 'clover', 'bleach'].includes(id))
-      await game.explore()
-    else await game.sail()
+    if (id === 'leaf'&&!game.province) await open(await game.village())
+    else await startPreview(game,id)
     await reveal(veil)
   } catch (error) {
     // Recover once through the ordinary cold-start error path.
@@ -431,7 +495,7 @@ const arrival = params.get('gate')
 const crossing = Object.hasOwn(realms, arrival)
 let veil
 if (crossing) {
-  veil = seal(arrival, true)
+  veil = seal(arrival, true, params)
   document.body.dataset.traveler = params.get('traveler') === 'female' ? 'female' : 'male'
 } else document.documentElement.classList.remove('crossing')
 

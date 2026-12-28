@@ -1,0 +1,18 @@
+export const people = [
+  ['Nelia', -173, 216, 'I count the arches by their echoes. They sound different after rain.'],
+  ['Daro', -204, 178, 'The green glaze takes two firings. We grind the river stones ourselves.', 2.12],
+  ['Vesna', -172, 142, 'From here you can hear both springs. The western one falls farther.', 2.12],
+  ['Iven', -182, 181, 'The trail through the hall goes all the way to the forest.'],
+  ['Tanne', -172, -131, 'Take either stair. The apothecaries share a single branch.'],
+  ['Lette', -203, -166, 'Thistle keeps its colour if you dry it in the dark.', 31.72],
+  ['Oris', -149, -164, 'My best bottles come by cart from the southern river.', 31.72],
+  ['Vara', -172, -211, 'Keep the lamps low. Some of these books still put out leaves.', 22.12],
+  ['Merrit', 179, -116, 'Ice cakes on the north face of the gate first.'],
+  ['Sen', 173, -154, 'Every house keeps a winter candle in the window.'],
+  ['Otta', 205, -178, 'Pine resin makes these burn a little longer.', 62.12],
+  ['Isel', 180, -212, 'The brass wheel above the door catches the last of the afternoon light.', 62.12],
+  ['Beran', 179, 204, 'You can hear the winding drums from the high pass.'],
+  ['Esti', 173, 176, 'Take the west road for the river crossing.'],
+  ['Hath', 205, 178, 'Turn the crystal slowly. See the two colours inside?', 20.12],
+  ['Fenna', 180, 140, 'We weigh the ore here before it leaves the valley.', 20.12],
+]

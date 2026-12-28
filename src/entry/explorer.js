@@ -85,6 +85,10 @@ export function explorer({ name, openMap, paint, pins = [], controls = [] }) {
   // `yaw` is the camera heading and `facing` the traveler's own heading.
   return {
     root,
+    invalidateMap() {
+      tile = undefined
+      last = ''
+    },
     update({ x, z, yaw, facing = yaw, visible = true, party = true, radius = 90 }) {
       if (root.hidden === visible) root.hidden = !visible
       if (rail.hidden === party) rail.hidden = !party

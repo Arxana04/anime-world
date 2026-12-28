@@ -80,7 +80,7 @@ export function weather(scene, sun) {
         }
       spatial(closest, x, z, yaw, moving)
     },
-    tick(dt, t, time) {
+    tick(dt, t, time, fixed) {
       const phase =
         time < 165
           ? 0
@@ -94,7 +94,7 @@ export function weather(scene, sun) {
                   ? 2
                   : (360 - time) / 7.5
       storm += (mode * 0.5 - storm) * Math.min(1, dt * 1.8)
-      night += (phase * 0.5 - night) * Math.min(1, dt * 1.6)
+      night += ((fixed ?? phase * 0.5) - night) * Math.min(1, dt * 1.6)
       sun.intensity = T.MathUtils.lerp(desert.key, dunesNight.key, night) - storm * 0.42
       scene.background.copy(day).lerp(evening, night).lerp(dust, storm)
       scene.fog.color.copy(haze).lerp(late, night).lerp(dust, storm)

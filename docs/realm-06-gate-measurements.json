@@ -1,0 +1,100 @@
+{
+  "browser": "159.0.8154.113",
+  "samples": [
+    {
+      "id": "avenue-gate",
+      "raf": {
+        "median": 33.3,
+        "p95": 50,
+        "max": 50.1,
+        "over20": 97
+      },
+      "submit": {
+        "median": 31.1,
+        "p95": 41.5,
+        "max": 55,
+        "over20": 119
+      },
+      "frames": 121,
+      "last": {
+        "time": 14975.300000011921,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 1,
+        "drawCalls": 38,
+        "triangles": 75651,
+        "geometries": 213,
+        "textures": 51,
+        "total": 262918497,
+        "width": 2560,
+        "height": 1440,
+        "x": 0,
+        "y": 1.8688915041858736,
+        "z": -15.23522951019065
+      },
+      "heapMB": 216.548583,
+      "state": {
+        "x": 0,
+        "z": -20.257500000000057,
+        "y": 0,
+        "yaw": 0,
+        "stage": 0,
+        "inside": "avenue-gate",
+        "reflection": 0,
+        "draws": 38,
+        "triangles": 75651
+      }
+    },
+    {
+      "id": "south-gate",
+      "raf": {
+        "median": 33.3,
+        "p95": 33.4,
+        "max": 33.5,
+        "over20": 89
+      },
+      "submit": {
+        "median": 28.5,
+        "p95": 35.7,
+        "max": 40.8,
+        "over20": 120
+      },
+      "frames": 121,
+      "last": {
+        "time": 25284.20000001788,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 1,
+        "drawCalls": 38,
+        "triangles": 76599,
+        "geometries": 223,
+        "textures": 54,
+        "total": 276381007,
+        "width": 2560,
+        "height": 1440,
+        "x": 0,
+        "y": 1.8688915041858736,
+        "z": -14.218344510190644
+      },
+      "heapMB": 239.888942,
+      "state": {
+        "x": 0,
+        "z": -19.242500000000035,
+        "y": 0,
+        "yaw": 0,
+        "stage": 0,
+        "inside": "south-gate",
+        "reflection": 0,
+        "draws": 38,
+        "triangles": 76599
+      }
+    }
+  ],
+  "errors": [],
+  "info": [
+    2560,
+    1440,
+    "webgpu",
+    "apple metal-3"
+  ]
+}

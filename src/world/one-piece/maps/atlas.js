@@ -1,3 +1,5 @@
+import { mountExpedition } from '../../../entry/expeditions.js'
+import { crossRealm } from '../../../entry/passage.js'
 import { onRealmExit, listenRealm } from '../../../shared/realm-life.js'
 import { charts, destinations, initialChart, fit, project, bearing, zoom } from './chart.js'
 import { drawChart } from './cartography.js'
@@ -133,7 +135,10 @@ export function seaAtlas(button, read, visit, reset) {
       return
     reset()
     player = read()
-    if (!modal.isConnected) document.body.append(modal)
+    if (!modal.isConnected) {
+      document.body.append(modal)
+      mountExpedition('water', crossRealm)
+    }
     get('.atlas-location').textContent =
       '➤  ' + player.label + '   ·   ' + bearing(player.yaw) + '°'
     modal.showModal()

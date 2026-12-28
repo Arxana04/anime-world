@@ -1,0 +1,224 @@
+{
+  "browser": "159.0.8154.113",
+  "samples": [
+    {
+      "id": "shinjuku",
+      "raf": {
+        "median": 50,
+        "p95": 50.1,
+        "max": 66.6,
+        "over20": 89
+      },
+      "submit": {
+        "median": 44.6,
+        "p95": 54.3,
+        "max": 60.7,
+        "over20": 90
+      },
+      "frames": 91,
+      "last": {
+        "time": 18415.5,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 89,
+        "triangles": 222879,
+        "geometries": 229,
+        "textures": 54,
+        "total": 259640180,
+        "width": 2560,
+        "height": 1440,
+        "x": 102,
+        "y": 0.44999999999999996,
+        "z": -95.30313643576311
+      },
+      "heapMB": 287.757254,
+      "state": {
+        "x": 102,
+        "z": -100,
+        "y": 0,
+        "yaw": 0,
+        "stage": 0,
+        "door": null,
+        "inside": null,
+        "swim": 0,
+        "under": false,
+        "eye": 0.44999999999999996,
+        "reflection": 0,
+        "draws": 89,
+        "triangles": 222879
+      }
+    },
+    {
+      "id": "west-lobby",
+      "raf": {
+        "median": 33.3,
+        "p95": 33.5,
+        "max": 50,
+        "over20": 51
+      },
+      "submit": {
+        "median": 33.3,
+        "p95": 43.6,
+        "max": 44.7,
+        "over20": 55
+      },
+      "frames": 56,
+      "last": {
+        "time": 26721.59999999404,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 77,
+        "triangles": 194361,
+        "geometries": 233,
+        "textures": 54,
+        "total": 263253455,
+        "width": 2560,
+        "height": 1440,
+        "x": 0,
+        "y": 1.849994945353416,
+        "z": -5.526312975306448
+      },
+      "heapMB": 209.908086,
+      "state": {
+        "x": 0,
+        "z": -10.324999999999982,
+        "y": 0,
+        "yaw": 0,
+        "stage": 0,
+        "door": null,
+        "inside": "west-lobby",
+        "swim": 0,
+        "under": false,
+        "eye": 1.8499971743209578,
+        "reflection": 0,
+        "draws": 77,
+        "triangles": 194361
+      }
+    },
+    {
+      "id": "west-deck",
+      "raf": {
+        "median": 33.4,
+        "p95": 50,
+        "max": 50.1,
+        "over20": 68
+      },
+      "submit": {
+        "median": 36,
+        "p95": 44,
+        "max": 47.8,
+        "over20": 70
+      },
+      "frames": 71,
+      "last": {
+        "time": 34499.5,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 145,
+        "triangles": 452555,
+        "geometries": 251,
+        "textures": 56,
+        "total": 271602679,
+        "width": 2560,
+        "height": 1440,
+        "x": 0,
+        "y": 1.868891504180425,
+        "z": -6.297719510265832
+      },
+      "heapMB": 230.695628,
+      "state": {
+        "x": 0,
+        "z": -11.267499999999979,
+        "y": 0,
+        "yaw": 0,
+        "stage": 0,
+        "door": null,
+        "inside": "west-deck",
+        "swim": 0,
+        "under": false,
+        "eye": 1.8688915041804732,
+        "reflection": 0,
+        "draws": 145,
+        "triangles": 452555
+      }
+    },
+    {
+      "id": "shibuya",
+      "raf": {
+        "median": 33.4,
+        "p95": 50.1,
+        "max": 66.6,
+        "over20": 89
+      },
+      "submit": {
+        "median": 40.7,
+        "p95": 50.1,
+        "max": 64.5,
+        "over20": 90
+      },
+      "frames": 91,
+      "last": {
+        "time": 54432.30000001192,
+        "fov": 57,
+        "shadows": true,
+        "dispatches": 0,
+        "drawCalls": 160,
+        "triangles": 484273,
+        "geometries": 269,
+        "textures": 58,
+        "total": 288041637,
+        "width": 2560,
+        "height": 1440,
+        "x": 96.83639783661931,
+        "y": 0.44999999999999996,
+        "z": 13.310530970645619
+      },
+      "heapMB": 232.841877,
+      "state": {
+        "x": 94.90462472481096,
+        "z": 9.311456642871791,
+        "y": 0,
+        "yaw": 0.45,
+        "stage": 0,
+        "door": null,
+        "inside": null,
+        "swim": 0,
+        "under": false,
+        "eye": 0.44999999999999996,
+        "reflection": 0,
+        "draws": 160,
+        "triangles": 484273
+      }
+    }
+  ],
+  "errors": [],
+  "info": [
+    2560,
+    1440,
+    "webgl2",
+    "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+  ],
+  "contacts": [
+    {
+      "time": 0.5833333333333335,
+      "angle": 0,
+      "reach": 0.9982011173394602,
+      "error": 0.0009684029947226129,
+      "peak": 3.182604911552452e-14,
+      "id": "west-lobby",
+      "returnPeak": 4.463062900052495e-16
+    },
+    {
+      "time": 0.6333333333333336,
+      "angle": 0.007996692012848304,
+      "reach": 1,
+      "error": 1.421261643453214e-14,
+      "peak": 2.860117459648838e-14,
+      "id": "school",
+      "returnPeak": 7.021666937153402e-16
+    }
+  ]
+}

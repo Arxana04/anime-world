@@ -117,10 +117,10 @@ export function finish(renderer: WebGPURenderer, valley = false, style = '') {
       target = new RenderTarget(1, 1, {
         type: HalfFloatType,
         samples: q.samples >= 4 ? 4 : 0,
-        // Both maps clear and redraw once, with no transmission copy.
-        // Keep resolved HDR and all depth samples for the lens. The four
-        // transient colour samples can stay in tile memory after resolve.
-        storeMultisampledColorBuffer: style !== 'castle' && style !== 'bleach',
+        // The village's walk-through doors reload the same target after
+        // clearing only depth. Everywhere else the lens needs resolved HDR
+        // and all depth samples, but can discard transient colour samples.
+        storeMultisampledColorBuffer: valley && !style,
         depthTexture: new DepthTexture(1, 1),
       })
       target.texture.name = 'Realm · linear HDR'
@@ -132,7 +132,7 @@ export function finish(renderer: WebGPURenderer, valley = false, style = '') {
 
   function updateLens(q: Quality, depth: DepthTexture | null) {
     lightMap = depth
-    effects = optics(target, cube.texture, tone, valley, q, depth, shadow, style)
+    effects = optics(target, cube.texture, tone, valley, q, depth, shadow, style, 'isWebGPUBackend' in renderer.backend)
     pipeline = new RenderPipeline(renderer, effects.node)
     // The lens has already encoded the display signal for spatial AA.
     pipeline.outputColorTransform = false

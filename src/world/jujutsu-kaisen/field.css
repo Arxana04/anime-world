@@ -1,0 +1,48 @@
+#valley[data-gate='jjk'] #notice.shown {
+  position: absolute;
+  top: 17%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 18px;
+  border-radius: 9px;
+  background: #14202fe8;
+  border: 1px solid #e7c38770;
+  color: #ffe9b8;
+  text-align: center;
+  pointer-events: none;
+}
+#valley[data-gate='jjk'] #ask {
+  position: absolute;
+  bottom: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 11px 22px;
+  color: #fff4d7;
+  background: #1f2438eb;
+  border: 1px solid #ddc08b;
+  border-radius: 24px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* The touch skills and overflow menu are fixed siblings of #valley.
+   Raise the entire atlas stacking context only while the map is open. */
+#valley[data-gate='jjk']:has(#ridge-atlas:not([hidden])) {
+  z-index: 31;
+}
+
+#valley[data-gate='jjk'] .door-veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: #0b101b;
+  opacity: 0;
+  z-index: 40;
+}
+
+#valley[data-gate='jjk'] #ridge-atlas {
+  z-index: 32;
+}
+#valley[data-gate='jjk'] > [inert] {
+  visibility: hidden;
+}

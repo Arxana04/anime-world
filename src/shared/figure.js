@@ -13,6 +13,16 @@ const cast = (name) => new URL(`../world/naruto/character/${name}.glb`, import.m
 const mage = (name) => new URL(`../world/black-clover/character/${name}.glb`, import.meta.url)
 const valley = (name) => new URL(`../world/demon-slayer/character/${name}.glb`, import.meta.url)
 export const figures = {
+  'resident-sumi': new URL('../world/tokyo-ghoul/character/sumi.glb', import.meta.url),
+  'resident-forge': new URL('../world/tokyo-ghoul/character/forge.glb', import.meta.url),
+  'resident-lake': new URL('../world/fullmetal-alchemist/character/lake.glb', import.meta.url),
+  'resident-plum': new URL('../world/fullmetal-alchemist/character/plum.glb', import.meta.url),
+  'resident-reed': new URL('../world/tensura/character/reed.glb', import.meta.url),
+  'resident-maple': new URL('../world/tensura/character/maple.glb', import.meta.url),
+  'resident-juniper': new URL('../world/frieren/character/juniper.glb', import.meta.url),
+  'resident-shale': new URL('../world/frieren/character/shale.glb', import.meta.url),
+  'resident-cedar': new URL('../world/my-hero-academia/character/cedar.glb', import.meta.url),
+  'resident-spruce': new URL('../world/my-hero-academia/character/spruce.glb', import.meta.url),
   naruto: cast('naruto'),
   sakura: cast('sakura'),
   kakashi: cast('kakashi'),

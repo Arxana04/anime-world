@@ -19,13 +19,13 @@ Realm numbers identify campaign settings. The numbered engineering milestones be
 | 03 | Demon Slayer | [Swordsmith Village and the mountain trail](swordsmith.md) · standalone preview · [Infinity Castle](infinity-castle-review.md) inside it | [#59](https://github.com/JayDev-27/anime-world/issues/59) |
 | 04 | Black Clover | [Clover Kingdom, Hage to Raque](black-clover-study.md) · playable preview | [#64](https://github.com/JayDev-27/anime-world/issues/64) |
 | 05 | Bleach | [Soul Society, first pass](bleach-review.md) · no interiors yet | [#63](https://github.com/JayDev-27/anime-world/issues/63) |
-| 06 | Jujutsu Kaisen | Rural village | [#61](https://github.com/JayDev-27/anime-world/issues/61) |
-| 07 | Solo Leveling | City gates and shifting dungeons | [#65](https://github.com/JayDev-27/anime-world/issues/65) |
-| 08 | Chainsaw Man | Devil-haunted city districts | Issue to be opened |
-| 09 | Dragon Ball | Valleys and floating sanctuaries | [#62](https://github.com/JayDev-27/anime-world/issues/62) |
-| 10 | Attack on Titan | Walled district and outer approaches | [#66](https://github.com/JayDev-27/anime-world/issues/66) |
+| 06 | Jujutsu Kaisen | [Cedar Hollow and connecting districts](realm-06.md) · free roam | [#61](https://github.com/JayDev-27/anime-world/issues/61) |
+| 07 | Solo Leveling | [Seoul and four breaches](realm-07.md) · free roam | [#65](https://github.com/JayDev-27/anime-world/issues/65) |
+| 08 | Chainsaw Man | [Rainy city and riverfront](realm-08.md) · free roam | Issue to be opened |
+| 09 | Dragon Ball | [Valleys and floating sanctuaries](realm-09.md) · free roam | [#62](https://github.com/JayDev-27/anime-world/issues/62) |
+| 10 | Attack on Titan | [Shiganshina, Wall Maria and outer approaches](realm-10.md) | [#66](https://github.com/JayDev-27/anime-world/issues/66) |
 
-Naruto is playable through the first ring. One Piece, Demon Slayer and Black Clover are playable previews. Bleach (realm 05) is a first Soul Society pass with no interiors yet. Jujutsu Kaisen is next. On 23 December 2026 the owner set this order, replaced Hunter × Hunter with Chainsaw Man and kept Attack on Titan last. Issue #60 still describes the dropped realm. Future map routes are proposals until their studies establish the locations and scale.
+Naruto is playable through the first ring. One Piece, Demon Slayer and Black Clover are playable previews. Bleach (realm 05) is a first Soul Society pass with no interiors yet. Jujutsu Kaisen has a free-roam preview with an open coastline, swimming, 52 marked street entrances including the aquarium and Shinjuku lobbies, two lift-accessible observation floors, nine walk-in houses, two upper gate halls and a continuous route from Shibuya B1–B5 to Meiji-jingumae and the Chiyoda line. Solo Leveling, Chainsaw Man and Dragon Ball have [playable exploration routes](realm-preview-routes.md). Attack on Titan now opens the supplied Shiganshina district. [Tokyo Ghoul](realm-11.md) is the first extra exploration setting, numbered 11 to preserve existing IDs. The campaign still has ten rings. On 23 December 2026 the owner set this order, replaced Hunter × Hunter with Chainsaw Man and kept Attack on Titan last. Issue #60 still describes the dropped realm. Future map routes are proposals until their studies establish the locations and scale.
 
 ## [01 · Foundation and village research](https://github.com/JayDev-27/anime-world/milestone/1)
 

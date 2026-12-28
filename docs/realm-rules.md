@@ -20,6 +20,8 @@ Alex, Anya and the nine valley fighters who use a sword carry one on the hip. Ea
 
 ## A new realm
 
+Ten campaign worlds and one additional exploration world currently share these rules. The README, world roster and directory test must agree on all eleven. Extra map entries do not grant campaign rings.
+
 | Rule | Shared code | Check |
 | --- | --- | --- |
 | The attacks work on the same keys and buttons: click, Q, E, Z and X. No other feature may use those keys while the attacks are shown. F interacts | `combat()` | `realm-rules.test.js` |

@@ -103,7 +103,8 @@ function valleyInk(color, depth, frame, size, night, rain, dark, sharedTaps) {
   return { ink, average }
 }
 
-export function optics(target, cube, tone, valley, quality, sunlight, shadow, style = '') {
+export function optics(target, cube, tone, valley, quality, sunlight, shadow, style = '', webgpu = false) {
+  const sheltered = style === 'jjk' || style === 'roam'
   const sunless = style === 'castle'
   const size = N.uniform(new T.Vector2(1, 1))
   const nearFar = N.uniform(new T.Vector2(0.1, 1000))
@@ -128,14 +129,24 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow, st
   const exposure = N.uniform(1),
     sharpen = N.uniform(0)
   const frame = N.texture(target.texture, N.uv())
-  const depth = N.texture(target.depthTexture, N.uv())
+  const sourceDepth = N.texture(target.depthTexture, N.uv())
+  // On WebGPU a sample from a multisampled depth texture fetches sample zero.
+  // Store exactly that value once per pixel in an unfiltered full-size R32F
+  // texture. The same depth feeds all the contact, ink, haze and rim taps.
+  const resolved = webgpu && target.samples > 1 && quality.occlusion
+    ? N.rtt(N.vec4(sourceDepth.x,0,0,1),null,null,{
+      type:T.FloatType, format:T.RedFormat, minFilter:T.NearestFilter,
+      magFilter:T.NearestFilter, depthBuffer:false,
+    })
+    : null
+  const depth=resolved??sourceDepth
   const meters = (value) =>
     nearFar.x.mul(nearFar.y).div(nearFar.y.sub(value.mul(nearFar.y.sub(nearFar.x))))
   const d = meters(depth.x)
   // The traveler still tests the key shadow indoors. Only outdoor light
   // needs a ray-marched field and the full-resolution bilateral resolve.
   const shafts = sunlight && !sunless
-    ? sunbeams(sunlight, { depth, meters, turn, fov, eye, sun }, quality.cinematic)
+    ? sunbeams(sunlight, { depth, meters, turn, fov, eye, sun }, quality.cinematic, sheltered)
     : null
   const key = shafts ?? (sunlight ? { matrix: N.uniform(new T.Matrix4()) } : null)
   const contact = quality.occlusion ? contacts(depth, size, meters) : null
@@ -190,8 +201,8 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow, st
           const rim = skyEdge(depth, size, meters, d, sun, turn, color)
           color.addAssign(rim.mul(night.mul(-0.51).add(1)).mul(dark.oneMinus()))
         }
-        if (style) N.If(d.lessThan(18), skylight)
-        else skylight()
+        if (sheltered) N.If(dark.lessThan(1).and(d.lessThan(18)), skylight)
+        else N.If(d.lessThan(18), skylight)
       }
     }
     const offset = turn.mul(N.vec3(ndc.mul(fov), -1))
@@ -205,7 +216,11 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow, st
       const rim = facing.oneMinus().pow(3).mul(stable).mul(N.smoothstep(5, 13, d).oneMinus())
       color.addAssign(N.vec3(0.115, 0.062, 0.027).mul(rim))
     } else {
-      color.addAssign(reflectedLight(offset, d, sun, warm, color, night, rain).mul(dark.oneMinus()))
+      const bounceLight = () => {
+        color.addAssign(reflectedLight(offset, d, sun, warm, color, night, rain).mul(dark.oneMinus()))
+      }
+      if (sheltered) N.If(dark.lessThan(1), bounceLight)
+      else bounceLight()
     }
     const surface = eye.add(offset.mul(d))
     color.mulAssign(travelingShade(shadow, sunlight, key, strength, surface))
@@ -229,12 +244,15 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow, st
         const air = sunless ? haze : N.mix(haze, warm, toward.mul(0.5).add(0.25))
         color.assign(N.mix(color, air, amount))
       }
-      if (style) N.If(far.greaterThan(40), aerial)
-      else aerial()
+      N.If(far.greaterThan(40), aerial)
     }
     if (shafts) {
-      const lit = scatter(shafts, d, size).mul(rain.mul(-0.66).add(1))
-      color.assign(color.mul(lit.mul(-0.72).add(1)).add(warm.mul(lit)))
+      const addShafts = () => {
+        const lit = scatter(shafts, d, size).mul(rain.mul(-0.66).add(1))
+        color.assign(color.mul(lit.mul(-0.72).add(1)).add(warm.mul(lit)))
+      }
+      if (sheltered) N.If(shafts.energy.greaterThan(0), addShafts)
+      else addShafts()
     }
     if (halo) color.addAssign(halo.rgb)
     // Keep fine distinctions in ink, hair and dark cloth through Neutral’s toe.
@@ -295,6 +313,7 @@ export function optics(target, cube, tone, valley, quality, sunlight, shadow, st
       ldr?.dispose()
       shafts?.field.dispose()
       contact?.dispose()
+      resolved?.dispose()
       halo?.dispose()
       lens?.dispose()
     },

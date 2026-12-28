@@ -1,3 +1,4 @@
+import { environmentClock } from '../../render/lighting-cycle.js'
 import { stageParty } from '../../entry/party.js'
 import { bystanders } from '../../shared/combat/bystanders.js'
 import { eyeView } from '../../shared/view.js'
@@ -59,12 +60,22 @@ export async function village() {
   const sight = sightline({ stableCoverage: !!renderer.backend.isWebGPUBackend })
   const b = workshop(scene, undefined, sight)
   const daylight = atmosphere(b)
-  const lighting = (dusk) => {
-    daylight(dusk)
-    const sun = scene.getObjectByProperty('isDirectionalLight', true)
+  const villageClock = environmentClock(11)
+  const sun = scene.getObjectByProperty('isDirectionalLight', true)
+  const lighting = (dusk, night=0) => {
+    if(daylight(dusk,night))renderer.shadowMap.needsUpdate=true
     b.mat.sunDir.value.copy(sun.position).sub(sun.target.position).normalize()
+    const lit = Math.max(Number(dusk),night)
+    b.mat.window.emissiveIntensity=lit*.83
+    b.mat.paper.emissiveIntensity=.62+lit*1.08
   }
-  lighting(false)
+  function tickSky(dt){
+    const phase=villageClock.step(dt)
+    lighting(phase.glow,phase.night)
+    const mode=phase.name
+    if(renderer.domElement.dataset.light!==mode)renderer.domElement.dataset.light=mode
+  }
+  tickSky(0)
   const forecast = weather(scene, b.mat)
   landscape(b)
   const kit = architecture(b)
@@ -111,12 +122,7 @@ export async function village() {
   const update = controls(
     camera,
     renderer.domElement,
-    (dusk) => {
-      lighting(dusk)
-      b.mat.window.emissiveIntensity = dusk ? 0.83 : 0
-      b.mat.paper.emissiveIntensity = dusk ? 1.7 : 0.62
-      renderer.shadowMap.needsUpdate = true
-    },
+    (dusk) => villageClock.set(dusk ? 'sunset':'day', true),
     (a) => {
       current?.dispose()
       current = a ? room(b, a) : null
@@ -245,6 +251,7 @@ export async function village() {
       return
     }
     prologue = null
+    tickSky(dt)
     const duelView = fight(dt, camera)
     if (duelView) {
       particles.step(dt, null)

@@ -1,0 +1,85 @@
+{
+  "browser": "159.0.8154.113",
+  "viewport": {
+    "width": 2560,
+    "height": 1440
+  },
+  "errors": [],
+  "trips": [
+    {
+      "id": "solo",
+      "info": [
+        2560,
+        1440,
+        "webgl2",
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+      ]
+    },
+    {
+      "id": "chainsaw",
+      "info": [
+        2560,
+        1440,
+        "webgl2",
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+      ]
+    },
+    {
+      "id": "dragon",
+      "info": [
+        2560,
+        1440,
+        "webgl2",
+        "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)"
+      ]
+    }
+  ],
+  "samples": [],
+  "han": [
+    {
+      "id": "solo",
+      "stop": "apartment",
+      "x": -87.97999999999973,
+      "y": -1.81,
+      "z": 110,
+      "yaw": -1.5707963267948966,
+      "swim": 1,
+      "flying": false,
+      "air": 0,
+      "casting": false,
+      "eye": 0.6699999999999999,
+      "draws": 70,
+      "triangles": 215950
+    },
+    {
+      "id": "solo",
+      "stop": "river",
+      "x": 0.01999999999998353,
+      "y": -1.81,
+      "z": 110,
+      "yaw": -1.5707963267948966,
+      "swim": 1,
+      "flying": false,
+      "air": 0,
+      "casting": false,
+      "eye": 0.6699999999999999,
+      "draws": 52,
+      "triangles": 126584
+    },
+    {
+      "id": "solo",
+      "stop": "jeju-rift",
+      "x": 88.14000000000027,
+      "y": -1.81,
+      "z": 110,
+      "yaw": -1.5707963267948966,
+      "swim": 1,
+      "flying": false,
+      "air": 0,
+      "casting": false,
+      "eye": 0.6699999999999999,
+      "draws": 54,
+      "triangles": 121542
+    }
+  ]
+}

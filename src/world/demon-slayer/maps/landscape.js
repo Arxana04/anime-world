@@ -3,6 +3,7 @@ import * as nodes from './material-nodes.js'
 import { courtyard } from './courtyard.js'
 import { highlands } from './highlands.js'
 import { mirrorLens } from '../../../render/mirror.js'
+import { riverVisible } from './water-visibility.js'
 import { waterView } from '../../../render/water-view.ts'
 import { onRealmExit } from '../../../shared/realm-life.js'
 import * as T from 'three/webgpu'
@@ -166,7 +167,7 @@ export function landscape(scene) {
   pool.scale.set(6.8, 1, 4.5)
   scene.add(pool)
 
-  let lastLevel = -0.44
+  let sun, lastLevel = -0.44
   function reflect(renderer, camera, t, actor) {
     camera.updateWorldMatrix(true, false)
     const { x, y, z } = camera.position
@@ -179,7 +180,7 @@ export function landscape(scene) {
     clipMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(clipMatrix, camera.coordinateSystem)
     const seePool = frustum.intersectsBox(poolBox) && y > -0.31 && poolDist < 24
-    const seeRiver = frustum.intersectsBox(riverBox) && y > -0.39
+    const seeRiver = y > -0.39 && frustum.intersectsBox(riverBox) && riverVisible(frustum, camera.position)
     if (!seePool && !seeRiver) {
       water.uniforms.mirroring.value = 0
       return
@@ -190,9 +191,15 @@ export function landscape(scene) {
     lastLevel = level
     water.uniforms.mirrorLevel.value = level
     reflectLens(renderer, camera, level, water.uniforms.toMirror.value)
+    // mirrorLens copies the presentation camera, including its layer mask.
+    mirrorCam.layers.enable(2)
     const prevTarget = renderer.getRenderTarget()
     const prevShadow = renderer.shadowMap.needsUpdate
     const prevAuto = renderer.shadowMap.autoUpdate
+    // The WebGPU shadow node checks the light itself. Reuse the prior
+    // shadow for the mirror unless the sun or its anchor has moved.
+    sun ??= scene.getObjectByProperty('isDirectionalLight', true)
+    const auto = sun?.shadow.autoUpdate
     const flowVis = flowMesh.visible
     const poolVis = pool.visible
     const actorVis = actor?.visible
@@ -204,6 +211,7 @@ export function landscape(scene) {
       if (actor) actor.visible = false
       renderer.shadowMap.needsUpdate = false
       renderer.shadowMap.autoUpdate = false
+      if (sun) sun.shadow.autoUpdate = false
       renderer.setRenderTarget(mirrorTarget)
       renderer.render(scene, mirrorCam)
       water.uniforms.mirroring.value = 1
@@ -211,6 +219,7 @@ export function landscape(scene) {
       if (actor) actor.visible = actorVis
       flowMesh.visible = flowVis
       pool.visible = poolVis
+      if (sun) sun.shadow.autoUpdate = auto
       renderer.shadowMap.autoUpdate = prevAuto
       renderer.shadowMap.needsUpdate = prevShadow
       renderer.setRenderTarget(prevTarget)

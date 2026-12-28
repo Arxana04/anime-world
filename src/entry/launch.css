@@ -3,7 +3,7 @@
   z-index: 10;
   inset: 0;
   isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
   background: #09172a;
   color: #fff1cd;
   font:
@@ -106,6 +106,9 @@
   opacity: 1;
 }
 #petals {
+  /* Drifting leaves extend beyond the screen. Keep this decorative layer
+     from increasing the scrollable height when a control receives focus. */
+  overflow: clip;
   z-index: -1;
 }
 #petals i {

@@ -172,51 +172,84 @@
 #crossing-veil .vine:nth-child(4) {
   transform: scale(-1);
 }
-#crossing-veil .seals {
+/* Emblem, caption and compact destination register flow as one unit.
+   Long tips can wrap without being covered by an extra row of seals. */
+#crossing-veil .passage-art {
+  --ink: color-mix(in srgb, var(--jewel), #35385b 69%);
   position: absolute;
-  left: 50%;
-  top: 48%;
-  transform: translate(-50%, -50%);
+  inset: calc(var(--margin) + 12px);
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  width: min(77vw, 136vh, 1320px);
-  gap: clamp(5px, 2.1vw, 44px);
+  justify-items: center;
+  align-content: center;
+  gap: clamp(18px, 6dvh, 100px);
+}
+.destination-crest {
+  width: min(20dvh, 31vw, 224px);
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  border: 1px solid #c5ae808a;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fffefb, #fff0), color-mix(in srgb, var(--jewel) 9%, #fffcf5);
+  box-shadow: inset 0 0 0 4px #f8f7f3, inset 0 0 0 5px #c4b2915c, 0 0 3em color-mix(in srgb, var(--jewel) 20%, transparent);
+}
+.destination-crest::before,
+.destination-crest::after {
+  content: '';
+  position: absolute;
+  width: 78%;
+  aspect-ratio: 1;
+  border: 1px solid #bbaa82a8;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.destination-crest::after {
+  width: 85%;
+  border-color: #c2b29170;
+}
+.destination-crest svg {
+  width: 66%;
+  color: var(--ink);
+  animation: seal-breathe 1.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 3px 0 #d6c8a5a1);
+}
+#crossing-veil .seals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: min(78vw, 135dvh, 1080px);
 }
 .seals span {
+  width: 5%;
   display: grid;
   place-items: center;
   position: relative;
+  color: #8485a0;
 }
 .seals svg {
-  width: 100%;
-  overflow: visible;
+  width: 69%;
+  aspect-ratio: 1;
 }
 .seals .lit {
-  color: color-mix(in srgb, var(--jewel), #515783 32%);
-  animation: seal-breathe 1.8s ease-in-out infinite alternate;
-  filter: drop-shadow(0 0 9px color-mix(in srgb, var(--jewel), transparent 30%));
+  color: var(--ink);
 }
-.seals .lit::before,
+.seals .lit svg {
+  width: 86%;
+  filter: drop-shadow(0 1px 4px color-mix(in srgb, var(--jewel), transparent 28%));
+}
 .seals .lit::after {
   content: '';
-  width: 8%;
+  width: 12%;
   aspect-ratio: 1;
   transform: rotate(45deg);
-  background: currentColor;
+  background: #b38e4c;
   position: absolute;
-  top: -17%;
-  box-shadow: 0 0 1em var(--jewel);
-}
-.seals .lit::after {
-  top: 110%;
+  top: 109%;
 }
 .travel-tip {
-  position: absolute;
-  left: 50%;
-  bottom: 13%;
-  transform: translateX(-50%);
   text-align: center;
-  width: min(88vw, 970px);
+  width: min(84vw, 970px);
 }
 .travel-tip strong {
   display: flex;
@@ -267,20 +300,24 @@
 }
 @media (max-aspect-ratio: 1/1) {
   #crossing-veil .seals {
-    width: 84vw;
-    top: 42%;
+    width: min(80vw, 500px);
+    row-gap: 1.6dvh;
   }
-  .travel-tip {
-    bottom: 22%;
+  .seals span {
+    width: 10%;
   }
 }
 @media (max-height: 480px) {
-  #crossing-veil .seals {
-    top: 42%;
-    width: 115vh;
+  #crossing-veil .passage-art {
+    gap: 4dvh;
   }
-  .travel-tip {
-    bottom: 10%;
+  .travel-tip p {
+    margin-top: 5px;
+    max-width: 44em;
+    font-size: clamp(12px, 3.4dvh, 15px);
+  }
+  #crossing-veil .vine {
+    width: 16dvh;
   }
 }
 #waygate[data-gate='sand'] {
@@ -315,7 +352,7 @@ body:has(#seaway #travel:not([hidden])) #waygate {
 @media (prefers-reduced-motion: reduce) {
   #waygate,
   #crossing-veil,
-  #crossing-veil i,
+  #crossing-veil *,
   #crossing-veil:before,
   #crossing-veil:after {
     animation: none !important;

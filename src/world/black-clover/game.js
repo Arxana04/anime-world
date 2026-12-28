@@ -1,3 +1,4 @@
+import { environmentClock } from '../../render/lighting-cycle.js'
 import * as T from 'three/webgpu'
 import { aimBoom, glideBoom, lensRadius, settleBoom, shoulderLift } from '../../render/boom.ts'
 import { impact, reactions } from '../../render/reactions.ts'
@@ -169,7 +170,8 @@ export async function explore() {
   const busy = () => !!chat.id
   const url = new URL(location.href)
   dark = url.searchParams.get('time') === 'night'
-  night.value = +dark
+  const daylight=environmentClock(11.75)
+  night.value=daylight.step(0).twilight
   let hush
   function tell(text) {
     notice.textContent = text
@@ -179,7 +181,7 @@ export async function explore() {
   }
   onRealmExit(() => clearTimeout(hush))
 
-  const paint = ink(renderer, camera)
+  const paint = ink(renderer, camera, 'clover')
   const traveler = new T.Group()
   scene.add(traveler)
   const squad = company(traveler),
@@ -290,15 +292,24 @@ export async function explore() {
     menu(false)
   }
   travel(url.searchParams.get('stop'), arriving(portal.id))
-  function label() {
-    light.textContent = dark ? 'Daylight' : 'Dusk'
-    url.searchParams.set('time', dark ? 'night' : 'day')
-    history.replaceState(null, '', url)
+  let previousMode
+  function lightLabel(){
+    const selected=daylight.mode
+    if(previousMode!==selected){
+      previousMode=selected
+      if(daylight.local)url.searchParams.set('time',selected)
+      else url.searchParams.delete('time')
+      history.replaceState(null,'',url)
+    }
+    const target=selected==='night'||(selected==='cycle'&&dark)
+    const title=target?'Daylight':'Dusk'
+    if(light.textContent!==title)light.textContent=title
   }
-  label()
-  light.onclick = () => {
-    dark = !dark
-    label()
+  lightLabel()
+  light.onclick=()=>{
+    const nightNow=daylight.mode==='cycle'?dark:daylight.mode==='night'
+    daylight.set(nightNow?'day':'night',true)
+    lightLabel()
   }
   const walkable = (u, v) =>
     !blocked(u, v) && !(ground(u, v) > 0 && grade(u, v) > 1.15 && way(u, v).d > 0) && v < 520
@@ -444,7 +455,12 @@ export async function explore() {
     folk.begin(dt, { x, y: body.y, z })
     if (document.querySelector('dialog[open]') || chat.id) keys.clear()
     if (!firstPerson() && !sky3 && tilt < -0.24) tilt = min(-0.24, tilt + dt * 4)
-    rise = damp(rise, +dark, 1.55, dt)
+    const lightPhase=daylight.step(dt)
+    dark=lightPhase.night>.55
+    lightLabel()
+    rise=lightPhase.twilight
+    const phaseName=lightPhase.name
+    if (canvas.dataset.light!==phaseName)canvas.dataset.light=phaseName
     get('#actions').hidden = !!chat.id
     route.disabled = busy()
     const wet = sky3 ? 0 : afloat(x, z)
@@ -609,6 +625,8 @@ export async function explore() {
         cut,
       )
     camera.updateMatrixWorld()
+    layers.forest.show(camera)
+    layers.meadow.show(camera)
 
     sky(rise, body)
     lamplit(dt, t, rise, body)

@@ -95,6 +95,7 @@ export function weather(scene, camera) {
     near: 0.5,
     far: 170,
   })
+  sun.shadow.camera.layers.enable(2)
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.normalBias = 0.032
   sun.shadow.bias = -0.0002
