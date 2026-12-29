@@ -92,3 +92,17 @@ Checked the new 2560 × 1440 stills under references/bleach-road-wall against th
 | Return (0, 993.2) | 252 | 1,648,727 | 16.7 | 33.4 |
 
 The reverse view drew under one quarter of the landing geometry yet had similar frame times. These measurements alone cannot isolate a rendering bottleneck.
+
+## Repeat and memory plan, 29 December 2026
+
+The [two-lap repeat](urban-study.md#moving-camera-check) reached all four endpoints at 2560 × 1440. A separate Chrome trace showed five 33.4 ms intervals on the first leg. The CPU work of the game frame in those samples was 3–5 ms. A 23.6 ms V8 major collection on the last leg coincided with a drop from roughly 988 MB to 376 MB of reported heap. The frame callbacks briefly ran late. This collection does not explain the earlier slow frames.
+
+The arrival view submits 661,364 district triangles from 62 batches. The construction pass retains the source vertex lists for all 640 furnished houses together. Keep the existing 180 m cells, draw sequence, local transforms and collision faces. Queue each house's local build until the corresponding cell is materialized. Compare all vertex attributes and indices in order, check the height field at fixed intervals and repeat the same camera run. Keep the camera and shadow detail unchanged.
+
+### District batching check
+
+The builder now queues house placements per district. A request for immediate drawing in that district first emits its queued geometry, preserving the original face order. Completed cells release their temporary builders. `test/bleach-south-road.test.js` covers mixed immediate and queued draws, transformed attributes, indices and landing heights.
+
+A standalone Node 24.12.0 comparison built the same 133 outer and 33 city meshes and constructed the flight lookup. The original and all three repeats returned the same digest for ordered mesh attributes, indices, bounding spheres, shadow flags and heights sampled every 11 m from (−1020, −1020) through the district grid. All had 1,246,370 triangles. Peak process RSS fell from 779 MB to 578–586 MB. This is a construction measurement. The retained arrays were still 148 MB in both implementations. See the local `references/house-size.mjs` and `house-batched-*.json`.
+
+Two more return trips at the original camera and Auto quality on the M2, Chrome 160.0.8195.19, WebGPU, 2560 × 1440, are saved in `references/post-houses`. All four legs reached their targets. Median frame interval was 16.7 ms and p95 was 16.8 ms. Three of 6,215 intervals exceeded 20 ms, all on the first outbound leg. The longest was 33.4 ms. The first turnaround used 468 MB of reported JS heap, down from 881 MB in the earlier run. The final return used 394 MB. The submitted draws and triangle counts at all four endpoints matched the previous run. The sample still includes missed refreshes. Frame pacing varies between runs and the change in heap alone cannot explain every delay.

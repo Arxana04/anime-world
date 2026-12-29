@@ -142,3 +142,43 @@ test('every sampled sightline to culled boxes intersects a solid wall chord', ()
   }
   assert.ok(hidden > 200)
 })
+
+test('district placements preserve immediate draw order, attributes and landing surfaces', () => {
+  function district(deferred) {
+    const blocks = neighbourhoods(180)
+    const calls = []
+    const house = (x, y, yaw) => {
+      const draw = (kit) => {
+        calls.push(x)
+        kit.box('timber', 0x503624, 0, 0, 0, 9, 4, 6)
+        kit.box('kawara', 0x343840, 0, 4, 0, 10, 0.6, 7)
+      }
+      if (deferred) blocks.place(x, y, 14, yaw, draw)
+      else blocks.at(x, 14).at(x, y, 14, yaw, draw)
+    }
+    house(10, 1, 0.2)
+    house(210, 2, -0.3)
+    if (deferred) assert.deepEqual(calls, [])
+    blocks.at(21, 14).box('mikage', 0xc5bfb3, 21, 0, 14, 1, 2, 1)
+    if (deferred) assert.deepEqual(calls, [10])
+    house(42, 3, 0.8)
+    const group = blocks.add(new Scene(), undefined, 'Residences')
+    assert.equal(group.children.length, 2)
+    assert.equal(blocks.add(new Scene(), undefined, 'Empty').children.length, 0)
+    return group.children
+  }
+  const immediate = district(false)
+  const queued = district(true)
+  for (let i = 0; i < queued.length; i++) {
+    const a = immediate[i].geometry
+    const b = queued[i].geometry
+    assert.deepEqual(b.index.array, a.index.array)
+    for (const key of Object.keys(a.attributes)) {
+      assert.deepEqual(b.attributes[key].array, a.attributes[key].array)
+    }
+  }
+  const surface = landingSurfaces(queued)
+  for (const [x, y] of [[10, 5.6], [21, 2], [42, 7.6], [210, 6.6]]) {
+    assert.ok(Math.abs(surface.height(x, 14) - y) < 0.001)
+  }
+})

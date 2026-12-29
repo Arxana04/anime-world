@@ -185,7 +185,6 @@ export function houses(scene, material) {
 
   // All 640 playable Rukongai houses — built hollow & furnished from `districtHouses` in plan.js!
   for (const hs of districtHouses) {
-    const k = blocks.at(hs.x, hs.z)
     let ls = hs.seed || 7
     const lr = () => (ls = (ls * 16807) % 2147483647) / 2147483647
     const wallHue = plasterTones[Math.floor(lr() * plasterTones.length)]
@@ -196,7 +195,7 @@ export function houses(scene, material) {
       ? tileTones[Math.floor(lr() * tileTones.length)]
       : mossyTiles[Math.floor(lr() * mossyTiles.length)]
 
-    k.at(hs.x, ground(hs.x, hs.z), hs.z, hs.yaw, () => {
+    blocks.place(hs.x, ground(hs.x, hs.z), hs.z, hs.yaw, (k) => {
       hollowShell(k, hs.w, hs.d, hs.h, hs.wallT, hs.doorW, wood, wallHue, hs.inner)
       if (hs.inner) {
         furnishMachiya(k, hs.w, hs.d, hs.h, wood)

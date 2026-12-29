@@ -75,8 +75,7 @@ function nobleResidence(k, w, d, h, hue, roofCol, ornate) {
 export function cityBlocks(scene, material) {
   const blocks = neighbourhoods(140)
   for (const res of cityResidences) {
-    const k = blocks.at(res.x, res.z)
-    k.at(res.x, 0, res.z, res.yaw, () => {
+    blocks.place(res.x, 0, res.z, res.yaw, (k) => {
       nobleResidence(
         k,
         res.w,

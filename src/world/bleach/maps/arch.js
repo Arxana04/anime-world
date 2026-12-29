@@ -899,23 +899,37 @@ export function cellKey(x, z, span) {
 
 export function neighbourhoods(span) {
   const cells = new Map()
+  function cell(x, z) {
+    const id = cellKey(x, z, span)
+    if (!cells.has(id)) cells.set(id, { kit: new SoulKit(), placements: [] })
+    return cells.get(id)
+  }
+  // Expand furnished houses one cell at a time instead of retaining every
+  // district's temporary vertex arrays. Flush before any immediate drawing
+  // in the same cell to preserve triangle order and landing surfaces.
+  function emit({ kit, placements }) {
+    for (const args of placements) kit.at(...args)
+    placements.length = 0
+    return kit
+  }
   return {
     at(x, z) {
-      const id = cellKey(x, z, span)
-      if (!cells.has(id)) cells.set(id, new SoulKit())
-      return cells.get(id)
+      return emit(cell(x, z))
+    },
+    place(x, y, z, yaw, draw) {
+      cell(x, z).placements.push([x, y, z, yaw, draw])
     },
     add(scene, material, name) {
       const group = new T.Group()
       group.name = name
-      for (const kit of cells.values()) {
-        const mesh = new T.Mesh(kit.build(), material)
+      for (const [id, district] of cells) {
+        const mesh = new T.Mesh(emit(district).build(), material)
+        cells.delete(id)
         mesh.name = name
         mesh.castShadow = mesh.receiveShadow = true
         group.add(mesh)
       }
       scene.add(group)
-      cells.clear()
       return group
     },
   }
