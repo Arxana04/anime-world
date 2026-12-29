@@ -59,3 +59,61 @@ test('transfer pier has a dry landing and a clear berth, span stops for occupied
   channel.tick(5,shore)
   assert.ok(channel.pass(760,-295))
 })
+
+import { Group } from 'three'
+import { voyager } from '../src/world/one-piece/maps/voyage.js'
+test('a traveler can moor, disembark and reboard at the transfer pier',()=>{
+  const ship=new Group(), clock={value:0}
+  const v=voyager(new Group(),{ship,animate(){},sails(){},moored(){}},clock,tides())
+  const b=berths[0],dest=berths.at(-1)
+  function walk(n,x=0,y=0) {
+    for(let i=0;i<n;i++){
+      clock.value+=1/60
+      v.step(1/60,{x,y},v.position.yaw)
+    }
+  }
+  v.board(b.shore)
+  walk(150)
+  walk(59,0,-1)
+  walk(37,-1)
+  assert.equal(v.prompt,'Set sail')
+  v.act()
+  walk(170)
+  assert.ok(v.helming)
+  // Isolate the new approach from long-distance steering.
+  Object.assign(v.position,{x:dest.x+10,z:dest.z,yaw:dest.yaw})
+  assert.equal(v.prompt,'Moor at Transfer Pier')
+  v.act()
+  walk(225)
+  const shore=v.act()
+  assert.ok(walkable(shore.x,shore.z))
+  assert.ok(v.near(shore,false))
+  v.board(shore)
+  walk(150)
+  assert.equal(v.prompt,'Go ashore')
+  assert.ok(Math.abs(v.traveler.y-2.8)<0.6)
+})
+
+import { escort, march, end } from '../src/world/one-piece/character/transfer.js'
+test('the escort waits on the bank, protects its crossing and reaches the ship on pavement',()=>{
+  const party=escort(), t=tides()
+  t.toggle('transfer')
+  t.toggle('span')
+  t.tick(5,shore)
+  function move(n){
+    for(let i=0;i<n;i++){
+      march(party,t,1/30,null,null,t.pass)
+      for(const g of party) assert.ok(walkable(760+g.x,g.z),g.x+' '+g.z)
+    }
+  }
+  move(300)
+  assert.ok(t.state.transfer>30 && t.state.transfer<32)
+  t.toggle("span")
+  t.tick(5,shore)
+  move(50)
+  t.toggle('span')
+  assert.ok(!t.state.split)
+  move(900)
+  assert.equal(t.state.transfer,end)
+  assert.ok(party.every(g=>g.x===14 && g.z< -394))
+})

@@ -46,7 +46,7 @@ export function escapeRoute(town,k,index) {
     }
     a.finish()
   }
-  for(const [x,z,label] of [[-10.55,-240,'B1  SLUICE'],[1.83,-379.8,'SEA GATES'],[5.1,-286.5,'SPAN'],[5.1,-302.5,'SPAN']]){
+  for(const [x,z,label] of [[5,-258,'ESCORT'],[-10.55,-240,'B1  SLUICE'],[1.83,-379.8,'SEA GATES'],[5.1,-286.5,'SPAN'],[5.1,-302.5,'SPAN']]){
     k.box(iron,x,3.16,z,0.86,1.24,0.69)
     k.post(gold,x,3.86,z,0.75,0.12,0.75)
     k.ball(0xb04738,x,4.06,z,0.32,0.39,0.32)

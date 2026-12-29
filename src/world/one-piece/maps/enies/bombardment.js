@@ -20,12 +20,15 @@ export function bombardment(town,damage) {
   const flameGeometry=new T.ConeGeometry(1,1,8,5)
   const pos=flameGeometry.attributes.position
   for(let i=0;i<pos.count;i++) pos.setX(i,pos.getX(i)+0.85*(pos.getY(i)+0.5)**3)
-  const fires=new T.InstancedMesh(flameGeometry,new T.MeshBasicNodeMaterial(),targets.length*23)
+  const fires=new T.InstancedMesh(flameGeometry,new T.MeshBasicNodeMaterial({color:0xffad42}),targets.length*23)
   const clouds=new T.InstancedMesh(ball,smoke,targets.length*25)
   const debris=new T.InstancedMesh(ball,rock,targets.length*7)
   const dummy=new T.Object3D(), tint=new T.Color()
   const batches=[fires,clouds,debris]
   for(const mesh of batches) {
+    // WebGPU compiles the warning frame before the first plume exists.
+    // Declare the instance colour attribute before that first render.
+    mesh.setColorAt(0,tint.setHex(0xffffff))
     mesh.frustumCulled=false
     root.add(mesh)
   }
@@ -99,13 +102,13 @@ export function bombardment(town,damage) {
       for(let j=0;j<25;j++){
         const a=j*2.39+i, r=(time*0.17+j*0.317+i*0.41)%1
         const w=(0.48+3.8*r)*(1-r**5)*(phase===5?0.48:1)
-        add(clouds,x+8*r*r+Math.sin(a+r)*r*2,y+1.9+r*24,z+Math.cos(a)*r*2.8,
+        add(clouds,x+(4+i%4)*r*r+Math.sin(a+r)*r*2,y+1.9+r*(20+i%3*4),z+Math.cos(a)*r*2.8,
           w,w*1.27,w,a,j%2?0xb2a5a5:0xffffff)
         if(phase<5 && j<23) {
           const f=(time*1.04+j*0.13+i*0.3)%1, radius=0.21+0.46*(1-f)
           const h=0.54+(1-f)*(1.8+1.5*Math.sin(a+time*4))
-          add(fires,x+Math.cos(a)*1.02+f*f*0.55,y+f*1.7+h/2,z+Math.sin(a)*0.72,
-            radius,h,radius,a+time,[0xff511b,0xffbb31,0xff7a10,0xffeb82][j%4])
+          add(fires,x+Math.cos(a)*(0.46+0.52*f)+f*f*0.55,y+f*1.7+h/2,z+Math.sin(a)*0.72,
+            radius,h,radius,a+time,[0xff5818,0xffeb88,0xff9b38,0xffffff][j%4])
         }
         if(siege && j<7) {
           const b=(time*0.87+j*0.173)%1

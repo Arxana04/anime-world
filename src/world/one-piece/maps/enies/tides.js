@@ -6,20 +6,23 @@ export const labels=['dry','shallow','partial','flooded']
 export const seaZ=-460
 export const basins=[[-21,-435],[21,-435]]
 export function tides(index) {
-  const state={level:0,depth:0,open:false,gap:0,split:false,span:0}
+  const state={transfer:-1,level:0,depth:0,open:false,gap:0,split:false,span:0}
   const water=()=>cellar+state.depth
   function control(p) {
     const u=p.x-courtX
+    if(Math.abs(u-4.1)<1.7 && Math.abs(p.z+258)<1.6 && state.transfer<0) return 'transfer'
     if(Math.abs(u+9)<1.65 && Math.abs(p.z+240)<1) return 'sluice'
     if(Math.abs(u)<2.4 && Math.abs(p.z+379.6)<2.1) return 'gates'
     if(Math.abs(u-4.2)<1.7 && Math.abs(Math.abs(p.z+294.5)-8)<1.8) return 'span'
   }
   function toggle(key) {
     if(state.locked || state.disabled) return
+    if(key==='transfer' && state.transfer<0) state.transfer=0
     if(key==='sluice') state.level=(state.level+1)%4
     if(key==='gates') state.open=!state.open
-    if(key==='span') state.split=!state.split
+    if(key==='span' && !occupied()) state.split=!state.split
   }
+  const occupied=()=>state.transfer>31.1 && state.transfer<49
   function tick(dt,p,ship) {
     const approach=(a,b,d)=>a+Math.max(-d,Math.min(d,b-a))
     state.depth=approach(state.depth,depths[state.level],dt*0.88)
@@ -27,7 +30,7 @@ export function tides(index) {
     if(state.disabled) return
     if(state.open || (!inGate(p,3) && !inGate(ship,13)))
       state.gap=approach(state.gap,state.open?25:0,dt*3.7)
-    if(Math.abs(p.z+294.5)>6.8 || Math.abs(p.x-courtX)>7.5)
+    if(!occupied() && (Math.abs(p.z+294.5)>6.8 || Math.abs(p.x-courtX)>7.5))
       state.span=approach(state.span,Number(state.split),dt/4)
   }
   function wet(x,z) {

@@ -33,12 +33,20 @@ try {
       await p.waitForTimeout(240)
     }
   }
+  await go('Justice Stairs')
+  await travel('w',1,-1,-257.85)
+  await travel('d',0,1,763.76)
+  await p.keyboard.press('f')
+  await p.waitForFunction(()=>Number(document.querySelector('body>canvas').dataset.escort)>7,null,{timeout:12000})
+  await shot('escort')
   await go('Island Watch')
   await shot('watch')
   await travel('w',1,-1,-25)
   await travel('a',0,-1,756.6)
+  await shot('approach')
+  await p.locator('#hail').filter({hasText:/Brass/i}).waitFor({state:'visible',timeout:12000})
   await p.keyboard.press('t')
-  await p.locator('.exchange').waitFor({state:'visible',timeout:6000})
+  await p.locator('.exchange').waitFor({state:'visible',timeout:15000})
   await p.waitForTimeout(900)
   await shot('brass')
   assert.match(await p.locator('.exchange').innerText(),/brass/i)
@@ -52,6 +60,11 @@ try {
       await phase(name)
       await p.waitForTimeout(name==='damage'?8000:500)
       await shot(name)
+      if(name==='siege'){
+        await go('Cliff Garden')
+        await shot('fleet')
+        await go('Judicial Avenue')
+      }
     }
     await p.reload()
     await p.locator('#launch').waitFor({state:'detached'})

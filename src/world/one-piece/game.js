@@ -1038,6 +1038,7 @@ export async function sail() {
     canvas.dataset.flood=labels[channel.state.level]
     canvas.dataset.seaGate=channel.state.gap.toFixed(2)
     canvas.dataset.hesitation=channel.state.span.toFixed(2)
+    canvas.dataset.escort=channel.state.transfer.toFixed(2)
     court.entry.update(dt,p)
     if (court.bridge.update(dt,p) && stop) renderer.shadowMap.needsUpdate=true
     canvas.dataset.drawbridge=court.bridge.state.phase
@@ -1415,6 +1416,7 @@ export async function sail() {
     const bridgeControl=stop && !room && !boat && !swim && !overview && court.bridge.control(p)
     const terminal=stop && !overview && !room && !boat && !swim && Math.abs(feetAt(p.x,p.z)-2.54)<0.3 && channel.control(p)
     const action = (terminal && channel.state.locked || gateControl?.restricted || bridgeControl && court.bridge.state.locked) ? 'Lockdown'
+      : terminal==='transfer' ? 'Begin prisoner transfer'
       : terminal==='sluice' ? 'Set B1 '+labels[(channel.state.level+1)%4]
       : terminal==='gates' ? (channel.state.open?'Close':'Open')+' Gates of Justice'
       : terminal==='span' ? (channel.state.split?'Lower':'Raise')+' escape span'

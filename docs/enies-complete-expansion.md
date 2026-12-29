@@ -60,7 +60,7 @@ Launch overlay removal took 37.86 s before and 4.61 s after. Cache warmup and ot
 | Tower F1–F8, B1 and roof circulation | Complete and verified on the stair routes |
 | CP9 combat environments | Partially implemented. Paired rooms, service floor and underground arena. No scripted fights, full NPC paths, dynamic mirrors or wet-floor physics |
 | Physical transfer passage, flooding, stair exits | Complete and verified on dry and high-water routes. Partial depth covered by simulation |
-| Escape bridge, docks and boarding | Partially implemented. Hinge tested and berth simulated. No escorted prisoner sequence |
+| Escape bridge, docks and boarding | Partially implemented. Hinge, escort and berth simulated. No playable ship-to-ship handoff |
 | Offshore gates, currents and whirlpools | Partially implemented. Chrome tested controls. Simulated hull and swimmer clearance. No volumetric displacement |
 | Security and evacuation | Partially implemented. Seven levels, patrol speed, dialogue and access change. No stair-aware fleeing AI |
 | Buster Call, ships, alarm and aftermath | Partially implemented. Six stages and offshore effects. Fleet uses visual hulls and is not boardable |
@@ -126,7 +126,7 @@ Keep the axial view clear from Keep Shore. Put transfer berthing east of the axi
 
 ### Operating the escape route
 
-Use F on the west side of Justice Stairs (751, −240) to cycle dry, shallow, partial and deep flooding. Water rises at 0.88 m/s. The high setting retains breathing room. The avatar uses the ordinary dive state, stroke movement, camera and pose. Approach either sloping stair to regain footing. The first deep-water capture showed an arch across the swimmer. Raise the springline and reserve headroom below it.
+Use F on the west side of Justice Stairs (751, −240) to cycle dry, shallow, partial and deep flooding. Water rises at 0.88 m/s. The high setting retains breathing room. The avatar uses the ordinary dive state, stroke movement, camera and pose. Approach either sloping stair to regain footing. The first deep-water capture showed an arch across the swimmer. The revised springline reserves space for the camera below the arches.
 
 The Bridge of Hesitation has two hinged 6 m sections. F at (764, −286.5) or (764, −302.5) toggles them. Continue north to Keep Shore and use F beside the control to move the sea gates. [Closed](captures/enies/expansion/escape/closed.jpg) and [open](captures/enies/expansion/escape/open.jpg) show the same viewpoint. A berth at (782, −393) connects to the timber pier at X 775, using the original ship's starboard gangway. The ship must be sailed there. The central outflow and paired vortices respond to aperture, with local drift on the swimmer, mount and keel.
 
@@ -146,6 +146,28 @@ Use a developer URL flag and separate trigger and reset keys. Store phase time, 
 
 Open the Water Seven realm with `?realm=water-seven&stop=enies-lobby&eniesDev=1`. Press B to trigger the event while exploring the island. Press R to return to Judicial Avenue and reset island changes. Both keys require the developer flag. The event takes 49 simulation seconds to pass through warning, siege, damage and evacuation into aftermath. Leaving the island pauses progression. A fresh session without saved island data is peaceful.
 
-The version 1 record at `aw:enies:world` stores the phase, elapsed time, manual locks, mechanical targets, flood setting and damage by ID. The previous record guards against unreadable data. Unavailable storage leaves a session-only simulation. The existing train station selection remains separate. A normal reset clears the backup and restores the original collision and controls. The existing audio mixer gates the synthesized mechanism and alarm effects.
+The version 1 record at `aw:enies:world` stores the phase, elapsed time, manual locks, mechanical targets, escort distance, flood setting and damage by ID. The previous record guards against unreadable data. Unavailable storage leaves a session-only simulation. The existing train station selection remains separate. A normal reset clears the backup and restores the original collision and controls. The existing audio mixer gates the synthesized mechanism and alarm effects.
 
 Chrome opened [Brass's conversation](captures/enies/expansion/watch/brass.jpg), started the event, reached [damage](captures/enies/expansion/watch/damage.jpg) and [aftermath](captures/enies/expansion/watch/aftermath.jpg), reloaded the aftermath and verified [reset](captures/enies/expansion/watch/reset.jpg). Run EVENT=1 node scripts/verify-enies-watch.mjs. The first effects pass used many similar smoke shapes. The second batches the cones, smoke and debris into three instanced draws and reduces red light intensity.
+
+### Final profile and regression evidence
+
+[Raw 1440p profile](captures/enies/expansion/final-profile.json) on Apple M3, Chrome 159.0.8154.113 WebGPU, 2560 × 1440, 90 intervals at each location. Launch overlay removal took 5.449 seconds. The sequence uses the same night clock and route as the earlier measured build.
+
+| Location | Median ms | p95 ms | Max ms | Peak draws | Peak triangles | Heap MiB | Renderer MiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Judicial Avenue | 33.3 | 50.1 | 83.3 | 737 | 2,715,000 | 168.0 | 299.5 |
+| Falls Gallery | 33.3 | 33.4 | 50.1 | 253 | 1,949,597 | 188.4 | 316.2 |
+| Avenue return | 33.4 | 66.6 | 116.7 | 742 | 2,736,656 | 178.8 | 316.2 |
+
+The return had one interval above 100 ms. The 16.7 ms target is unmet. The avenue peak increased from 591 draws in the initial traversal profile to 742 on return. The gallery submitted fewer draws at a similar median, so these measurements alone cannot separate GPU, submission and display pacing costs. The renderer reports tracked resources only. A single return cannot establish long-session memory stability. No direct GPU residency, M2 or mobile data is available.
+
+The final npm run check passed type checking, lint, 815 tests and the production build, including the additional boarding and escort tests. The audit reported zero vulnerabilities. Vite still reports chunks larger than 500 kB. The transfer test boards at Dock One, moves across the deck to the helm, starts sailing, then positions the ship off the new berth for the final approach. It verifies mooring, disembarking onto a walkable surface and returning over the gangway. It skips long-distance steering.
+
+### Escort and return checks
+
+At Justice Stairs follow the street north to (764, −258). Use F at the escort post to begin prisoner transfer. Two guards and a prisoner follow the bridge, pass through the keep and turn east to the pier. They pause for the player, a conversation, lockdown or an open span. The original interlock included the waiting area and stopped the leaves from lowering. The new integration test advances the party in 1/30 s increments, checks pavement at every station and verifies that the operator can lower the empty bridge but cannot lift it under the party. The escort ends on the pier. Transport beyond the dock is available to the player only.
+
+The repeated night train test on the event build passed with Water Seven at night, the judicial pier in daylight and Water Seven at night again. The performance run and train verification precede the last escort and particle colour adjustments.
+
+Chrome started [the transfer](captures/enies/expansion/watch/escort.jpg) at the rear post and observed the escort entering the crossing. The next dialogue check timed out during a busy run. The script now waits for the named interaction prompt before sending the talk key.

@@ -541,7 +541,7 @@ export function justice(scene, clock, grain, folk) {
   const detail = k.finish(true)
   const watchState=security(entry,bridge,escape)
   const giants=wardens(town)
-  const guards = watch(town, folk,watchState.state)
+  const guards = watch(town, folk,watchState.state,escape)
   const viewBounds = courtVisibility()
   function update(camera, p, time, show, active, chat, dt, shadows) {
     town.visible = show
