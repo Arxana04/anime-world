@@ -1,3 +1,5 @@
+import { footing } from './enies/basement.js'
+import { halls, shell } from './enies/buildings.js'
 import { drawbridge } from './enies/drawbridge.js'
 import { facades } from './enies/facades.js'
 import { townRoofs } from './enies/roofs.js'
@@ -100,7 +102,8 @@ export function justice(scene, clock, grain, folk) {
     }
   }
   terrace(-114, 144, 144, 39)
-  terrace(-244, 58, 36, 68)
+  const strata = levels()
+  footing(k,strata)
   for (const side of [-1, 1]) {
     for (let j = 0; j < 23; j++) {
       const v = -45 - 6.22 * j
@@ -219,7 +222,6 @@ export function justice(scene, clock, grain, folk) {
       part('cone', azure, x * 0.9, 7.22, z, 0.74, 0.36, 0.74)
     }
   }
-  const strata = levels()
   const bridge = drawbridge(town,k,strata)
   const entry = portals(town,k,strata)
   for (const f of avenueFixtures) if (!f.tree) lamp(k, f.x, 2.54, f.z, true)
@@ -398,14 +400,14 @@ export function justice(scene, clock, grain, folk) {
     for (let j = 0; j < 6; j++) arcade(s * (10.11 + j * 4.88), 19, -145.38, 3.04, 5.32)
     for (let j = 0; j < 8; j++) box(gold, s * 6.85, 6.31, -147 - j * 3.89, 0.32, 8, 0.31)
   }
-  box(stone, 0, 19, -161, 14, 18, 31)
+  shell(k,stone,-161,25.6,31,12,16)
   for (let j = 0; j < 3; j++) {
     const y = 28 + j * 9.7,
       w = 74 - 14 * j
-    box(stone, 0, y + 4.34, -161, w, 9, 26 - 4 * j)
+    shell(k,stone,-161,w,26-4*j,y-0.16,9.48)
     box(jade, 0, y + 4.7, -147.94 - 2 * j, w - 1, 7.54, 0.24)
     for (let a = -5; a <= 5; a++) arcade((a * (w - 5)) / 11, y + 3.76, -147.68 - 2 * j, 2.43, 4.12)
-    box(cream, 0, y + 9, -161, w + 1.5, 0.814, 28 - 4 * j)
+    shell(k,cream,-161,w+1.5,28-4*j,y+8.59,0.814)
   }
   box(gold, 0, 19, -145.16, 15.35, 2.95, 0.32)
   sign('COURT  OF  JUSTICE', 0, 19, -144.98, 15.07, 2.67)
@@ -422,8 +424,9 @@ export function justice(scene, clock, grain, folk) {
   part('arch', gold, 0, 9.71, -145.03, 14, 11, 17)
   for (const s of [-1, 1]) {
     flag(16 * s, 57.41, -161)
-    tower(14 * s, -247, 8.14, 72)
-    box(jade, s * 12.5, 20, -247, 14, 40, 17)
+    tower(18.5 * s, -247, 5.65, 72)
+    box(jade, s * 16.15, 7, -247, 6.7, 14, 17)
+    box(jade,s*9.2,7,-255.65,7.4,14,0.3)
     // South-facing cloister seen from the last gallery flight.
     for (const y of [2.85, 3.17, 12.86, 13.28]) {
       box(y === 3.17 || y === 12.86 ? gold : stone, 12.5 * s, y, -238.36, 13.84, 0.162, 0.39)
@@ -451,8 +454,8 @@ export function justice(scene, clock, grain, folk) {
   for (let i = 0; i < 5; i++) {
     const w = 44 - i * 4,
       y = 14 + i * 13
-    box(i % 2 ? jade : stone, 0, y + 6.33, -247, w, 13, 21)
-    box(cream, 0, y + 12.45, -247, w + 1.7, 0.84, 22)
+    shell(k,i%2 ? jade : stone,-247,w,21,y-0.17,13)
+    shell(k,cream,-247,w+1.7,22,y+12.03,0.84)
     for (let j = -3; j <= 3; j++) arcade((j * (w - 3)) / 7, y + 5.92, -236.31, 2.36, 7.22)
   }
   // Cantilevered stone balcony beneath the tower inscription.
@@ -522,6 +525,7 @@ export function justice(scene, clock, grain, folk) {
   watchWalks(strata,k)
   townRoofs(strata,k)
   facades(k,strata)
+  const roomVisibility=halls(town,k,strata)
   waterfront(k)
   gatehouse(k, flag)
   rearKeep(k, tower, flag)
@@ -545,6 +549,7 @@ export function justice(scene, clock, grain, folk) {
   update.detail = (camera, mirror = false, shadows = false) => {
     if (!town.visible) return
     local.copy(camera.position).sub(town.position)
+    roomVisibility(local,mirror)
     grass(local, mirror)
     detail({ position: local }, mirror, false, mirror || shadows ? null : viewBounds(camera))
   }

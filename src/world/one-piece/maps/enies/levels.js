@@ -22,7 +22,7 @@ export function levels() {
     return slab
   }
   function sample(out, x, z, feet, base, head = height) {
-    let ground = base, id = 'street', ceiling = Infinity
+    let ground = api.excavate?.(x,z) ? -Infinity : base, id = 'street', ceiling = Infinity
     for (const s of cells.get(key(x,z)) ?? empty) {
       if (s.disabled) continue
       const dx = Math.abs(x-s.x)-s.w/2, dz = Math.abs(z-s.z)-s.d/2
@@ -31,7 +31,7 @@ export function levels() {
       const top = s.y - (s.pitch ?? 0)*Math.abs(x-s.x) + slope * Math.max(0, Math.min(s.d, z-s.z+s.d/2))
       const bottom = top-s.thickness-Math.abs(slope)*radius
       if (s.wall || Math.abs(slope) > 0.65) {
-        if (feet < top && feet+head > bottom) return false
+        if (feet < top-0.001 && feet+head > bottom+0.001) return false
         if (feet <= bottom) ceiling = Math.min(ceiling,bottom)
       } else if (top > feet+step) {
         ceiling = Math.min(ceiling,bottom)
@@ -63,7 +63,8 @@ export function levels() {
     }
     return result
   }
-  return { add, shapes, sample, landing, obstructs, nearby: (x,z) => cells.has(key(x,z)) }
+  const api={ add, shapes, sample, landing, obstructs, nearby: (x,z) => cells.has(key(x,z)) }
+  return api
 }
 
 // Resolve in world Y, so gaining or losing a landing never adds its height
@@ -82,11 +83,12 @@ export function walker(index, street, open) {
     }
     feet = Math.max(feet, floor.ground)
     let grounded = feet === floor.ground && velocity <= 0
-    const count = Math.max(1, Math.ceil(Math.hypot(dx,dz)/0.14))
+    const count = Math.max(1, Math.ceil(Math.hypot(dx,dz)/0.065))
     function attempt(x,z) {
       const local = x-courtX
       if (!index.sample(next,local,z,feet,street(x,z))) return
-      if (!open(x,z) && next.id === 'street') return
+      if (!open(x,z) && (next.id === 'street' || (next.id==='tower-deck' &&
+        !(local< -5 && local> -11 && z>=-241 && z<=-238.55)))) return
       if (next.ground > feet+step || (free && !free(x,z,p,feet))) return
       if (grounded && feet-next.ground <= step) feet = next.ground
       else grounded = false

@@ -607,7 +607,7 @@ export async function sail() {
       saddleUp(waiting ?? { x: p.x, z: 97.2, yaw: Math.PI })
       return
     }
-    const door = stop ? civicEntry(p) : directory.nearest(p)
+    const door = stop ? (feetAt(p.x,p.z)<3 ? civicEntry(p) : null) : directory.nearest(p)
     if (door) {
       const plan = stop ? civicPlan(door) : floorPlan(door.home)
       const outside = { ...p }
@@ -1345,7 +1345,7 @@ export async function sail() {
     const door =
       ride === null && !room && !boat && !swim && !overview
         ? stop
-          ? civicEntry(p)
+          ? (feetAt(p.x,p.z)<3 ? civicEntry(p) : null)
           : directory.nearest(p)
         : null
     const gateControl = stop && !overview && !room && !boat && !swim && court.entry.control(p)
@@ -1480,7 +1480,7 @@ export async function sail() {
       body.bank = boat?.bank ?? 0
       body.flying = flying
       if (facing !== null) body.yaw = facing
-      const upper = stop && !room && !vehicle && floor>10 && !flying
+      const upper = stop && !room && !vehicle && (floor>10 || /^(justice|tribunal|B1|tower-deck)/.test(walking.state.id)) && !flying
       follow(chase, boom, body, yaw, lift ? 0.04 : pitch, dt, room, vehicle, upper ? () => true : threshold.passage)
       if (stop && !room && !vehicle) trimBoom(court.strata, chase, body, court.obstacle)
       avatar(current, body, clock.value)
