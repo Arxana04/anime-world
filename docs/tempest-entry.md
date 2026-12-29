@@ -79,3 +79,11 @@ The repeat on the final planting layout (`references/tempest-walk-final/results.
 
 Keep the upper landing at (−55, −53) and the pond at y = −2. Use the terrain grid under the steps to lower a tapered strip under the entire stair, with 35 steps of run 0.54 m and rise 0.218 m. Keep an open central approach between the two lamps. Check every tread at both edges and the middle, then walk and sprint to the lake and return through the same flights. Compare the original camera, a side look over the rail, the waterline and the view up from the lake.
 
+
+### Stair and swimming verification, 29 December 2026
+
+The upper view initially hid most of the steps behind the landing. With the camera pitched down by 0.45 radians, both lamps still frame the path and the waterline is visible past the treads. The side view shows continuous paving. Looking uphill from the lake shows the entrance between the buildings. The new inlaid edge is flush along both sides. The dark line on each riser is a vertical face, removing the projecting lip that crossed the step below.
+
+`test/tempest-promenade.test.js` casts 525 vertical rays against the built geometry at five lateral positions and three distances across every step. It checks the bank remains below that surface and the live floor agrees within 1 mm. Walking and sprinting down three lanes and back registered no blocking or air frames.
+
+Run `REALMS=tensura LAPS=2 WIDTH=2560 node scripts/verify-city-routes.mjs` against a development server using `ORIGIN`. Both trips went from (−53, −53) through deep water beyond x = −79 and returned to the upper landing at y = 4.03. Swimming rose above 0.99 in the lake and returned to zero on land. The four legs covered 1,396 frames in Chrome for Testing 160.0.8195.19, WebGPU Metal 3 on the Apple M2, Auto, native 2560 × 1440. The median was 16.7 ms, p95 was 16.7–16.8 ms, peak was 16.8 ms and the final JS heap sample was 238 MB. The browser recorded no errors. See the local `references/post-houses` and `references/pond-angles` sets. This short water route is separate from the earlier gate and forest results.

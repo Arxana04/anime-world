@@ -12,7 +12,7 @@ export const stops=[
  ['hall','Federation Hall',0,-55,0,.013,5.11],
  ['federation','Jura Tempest Federation',0,116,0,-.126],
  ['park','Council Gardens',0,-28,0,-.31],
- ['pond','Lake Promenade',-55,-53,Math.PI*.5,.21,4],
+ ['pond','Lake Promenade',-55,-53,Math.PI*.5,.45,4],
  ['guild','Eastern Exchange',66,-4,0,-.28],
  ['clock','Clock Gate',26,-6,-.416,-.36],
  ['market','Festival Street',0,61,0,-.092],

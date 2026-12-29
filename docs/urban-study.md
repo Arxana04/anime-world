@@ -122,3 +122,25 @@ The first street-level capture in `references/city-baseline` showed two flat run
 
 Retain the tower roof boxes and seeded heights at (±22, 22). Open the west street elevation at x ≈ −9.26 into a bookshop, and the east one at x ≈ 8.45 into a corner market. Both run 8.6 m into the building behind a 2.5 m clear door at z = 22. Keep the existing counters and landmarks elsewhere. Add layered windows and shelves behind the sealed side elevations. Build the same front, side, rear and soffit boundaries for movement and for the rendered shell. Keep shelving either side of a clear middle aisle. Use the same seeded layout for curb scenery, avoiding vehicle doors, the rail station, portal cordons and every landmark approach. Capture through each doorway, from the counter looking out, from across the road and after sunset. Check walking and sprinting, the wall, glass, ceiling and roof on both sides.
 
+
+## Daylight and return trips, 29 December 2026
+
+The view down the middle of Blue Gate now shows two open shop fronts. The west entrance leads between bookcases, the east entrance to the market and its refrigerated shelves. The taxi was moved away from the walking line. The first sign pass repeated across the facade. The next comparison from the opposite side of the road showed one centered title on each shop and a visible opening at z = 22. Check the day and night sets under the ignored `references/seoul-shop-b` and `references/seoul-shop-dark`. The six ward beds, stools, two shop entrances, side walls, glass and ceiling have geometry and traversal checks in `test/solo-avenues.test.js`.
+
+The subway roof hides the street from the main camera in the covered section. Shadow casters stay available. Turning back through the open stair still reveals the skyline. On matching views, triangle counts fell from 164,703 to 82,571 looking east, 150,639 to 76,661 at the rune and 193,627 to 76,589 at the booth. See the `seoul-underpass-c` and `seoul-visibility` captures and `test/solo-platform.test.js`.
+
+### Moving camera check
+
+Chrome for Testing 160.0.8195.19 on an Apple M2 with 16 GB, WebGPU Metal 3, Auto, 2560 × 1440 drawing buffer at scale 1. After a 120-frame warmup, two laps used held movement keys. Only the initial viewpoint was placed by the test. The table shows the range of per-leg animation-frame intervals and the last reported JS heap. Travel loading and screenshots are outside the timed segments.
+
+| Path | Legs | Frames | Median ms | p95 ms | Worst ms | Over 20 ms | Final JS heap MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Blue Gate to mart, across to bookstore and back | 6 | 1,513 | 16.7 | 16.7–16.8 | 16.8 | 0 | 234 |
+| Hapjeong stairs, Platform Zero, signal room and back | 12 | 4,165 | 16.7 | 16.7–16.8 | 16.8 | 0 | 216 |
+| Chainsaw Man festival approach and return | 4 | 790 | 16.7 | 16.7–16.8 | 16.8 | 0 | 257 |
+| Tokyo Ghoul Lantern Alley and return | 4 | 582 | 16.7 | 16.7 | 16.8 | 0 | 228 |
+| Bleach south road and return | 4 | 6,199 | 16.7 | 16.7–16.8 | 50.0 | 17 | 379 |
+
+Every leg reached its target with no browser errors. An earlier measurement stopped during the second subway lap. The table uses the complete repeat. The Bleach outliers and the earlier [south road runs](bleach-south-road.md) show why a 60 Hz median alone is insufficient. Other hardware and total GPU memory were untested.
+
+To repeat on a running development server, set `ORIGIN` to the local URL and run `REALMS=shops,solo-leveling,chainsaw-man,tokyo-ghoul,bleach LAPS=2 WIDTH=2560 SHOTS=references/city-bench-complete node scripts/verify-city-routes.mjs`. The report and start, turn and return frames stay in the capture folder. See [Tempest](tempest-entry.md) for the separate water route.

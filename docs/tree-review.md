@@ -17,3 +17,13 @@ Viewed 28 December 2026, with the publisher credited where the photographer or c
 ## Build plan
 
 Review the default daylight camera in every entrance and expedition. Sample planted routes from eye height, below the canopy and above the roofs. Preserve indoor, ice and desert biomes. Work at the existing tree coordinates and radius. Anchor the root level to the existing ground or bed, support asymmetrical crown lobes with tapered forks, retain negative space, vary silhouettes by world position and keep the path clear at traveler height. Share procedural surfaces and geometry batches. Check the edge of the shadow, near and far repetition, collision and travel back. Compare motion and frame times at 2560 × 1440.
+
+## Day and night comparison, 29 December 2026
+
+The paired arrival frames in `references/menu-realms` cover the 19 primary entrances and nine expeditions. The original camera is clear of trunks in those views. Different biomes keep their own planting. The castle interior, high walls, open water and bare district approaches do not all have trees. These captures check the view from each arrival. They do not cover every tree on every route.
+
+- [Seoul](urban-study.md) has 58 curb trees. The new shop pass was checked separately at 2560 × 1440 in `references/clock-on-live`. Grates, trunks and forks leave the approaches to both shops, the taxi and the station accessible. The street shadows still work when returning from the subway.
+- [The south road](bleach-south-road.md) now has 182 additional trees, 40 of them near-road shadow casters. The view between the groves keeps the road open. At flight height it is still possible to pass the camera through the tips of a tree.
+- [Tempest](tempest-entry.md) has a 615-tree placement scan. The post on the default sightline and the stall conflict are gone. A second pass caught the grass over the lake steps. The stair and water route now have their own geometry and travel checks.
+
+`test/solo-avenues.test.js`, `test/bleach-south-road.test.js`, `test/tempest-entry.test.js` and `test/tempest-promenade.test.js` cover the specific placement and movement changes. See the [moving route results](urban-study.md#moving-camera-check) for timing and device limits.

@@ -23,38 +23,31 @@ export function lakeBank(x, z, y) {
 export function lakeStairs(city) {
   const landing = city.at(origin, centre)
   const base = -11
-  const slab = (x, w, y, c) => {
-    landing.block('ashlar', c, x, base, 0, w, y - landing.y - base, width).deck = true
-  }
-  slab(1.19, 3.49, top, ivory)
+  landing.block('ashlar', ivory, 1.19, base, 0, 3.49, top - landing.y - base, width).deck = true
+  const depth = run + 0.009
+  const border = 0.24
   for (let i = 0; i < count; i++) {
     const x = -first - (i + 0.5) * run
-    const y = top - rise * (i + 1)
-    // The bevel is inset. The contact surface spans the whole tread and a
-    // small overlap closes a gap at the exact boundary between two blocks.
-    slab(x, run + 0.009, y, i % 4 === 3 ? 0xcdbd9e : 0xdbd0b6)
+    const y = top - rise * (i + 1) - landing.y
+    // Inlaid edges meet the central stone flush, with one continuous deck.
+    // A small overlap between courses closes the seam at the step boundary.
+    landing.hit(x, 0, depth, width, y, base).deck = true
     landing.draw((k) => {
-      k.box(
-        'plain',
-        0x8f826e,
-        x - run * 0.5 - 0.011,
-        y - landing.y - 0.066,
-        0,
-        0.021,
-        0.046,
-        width - 0.044,
-      )
-      for (const s of sides)
-        k.box(
-          'ashlar',
-          0xc9af7a,
-          x,
-          y - landing.y - 0.031,
-          s * (width / 2 - 0.13),
-          run - 0.005,
-          0.048,
-          0.238,
-        )
+      const color = i % 4 === 3 ? 0xcdbd9e : 0xdbd0b6
+      k.box('ashlar', color, x, base, 0, depth, y - base, width - 2 * border)
+      for (const side of sides) {
+        const z = (side * (width - border)) / 2
+        k.box('ashlar', 0xc9af7a, x, base, z, depth, y - base, border)
+      }
+      // Keep the dark stripe on the riser clear of the tread below it.
+      const u = x - depth / 2 - 0.004
+      const v = width / 2 - 0.022
+      k.face('plain', 0x8f826e, [
+        [u, y - 0.066, -v],
+        [u, y - 0.066, v],
+        [u, y - 0.02, v],
+        [u, y - 0.02, -v],
+      ])
     })
   }
   return landing

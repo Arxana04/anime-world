@@ -12,6 +12,7 @@ const width = Number(process.env.WIDTH || 2560),
   height = Math.round((width * 9) / 16)
 const laps = Number(process.env.LAPS || 2)
 const routes = {
+  tensura: ['stop=pond', [-53, -53, Math.PI / 2, 0.4, 4], 'x', -79, 'w', 's', false],
   bleach: ['gate=bleach&traveler=male', [0, 993.2, 0, 0.08, 5], 'z', 760, 'w', 's', true],
   'solo-leveling': ['stop=subway', [22, -89, 0, 0.09, 0], 'z', -113.92, 'w', 's', false],
   shops: ['stop=gate', [0, 22, 0, 0.075, 0], 'x', 14.8, 'd', 'a', false],
@@ -79,6 +80,7 @@ try {
               from: [start.x, start.y, start.z],
               to: [stop.x, stop.y, stop.z],
               reached: dir * (stop[axis] - value) >= 0,
+              swim: stop.swim,
               median: percentile(0.5),
               p95: percentile(0.95),
               max: percentile(1),
@@ -94,6 +96,13 @@ try {
         legs.push({ label, ...leg })
         console.log(id, label, JSON.stringify(leg))
         assert.ok(leg.reached, label + ' blocked')
+        if (id === 'tensura') {
+          if (key === forward) assert.ok(leg.swim > 0.95, 'Failed to swim from the bottom step')
+          else {
+            assert.equal(leg.swim, 0, 'Still swimming on dry land')
+            assert.ok(Math.abs(leg.to[1] - 4.03) < 0.01, 'Missed the upper landing')
+          }
+        }
       } finally {
         await p.keyboard.up(key)
       }
@@ -110,6 +119,7 @@ try {
         .evaluate((c) => [c.width, c.height, c.dataset.backend, c.dataset.adapter, c.dataset.light])
       assert.deepEqual(report.canvas.slice(0, 2), [width, height])
       assert.equal(report.canvas[4], 'day')
+      if (id === 'tensura') await shot('pond')
       await p.evaluate(async (pose) => {
         ;(window.bleachPose ?? window.roamPose)(...pose)
         for (let i = 0; i < 120; i++) await new Promise(requestAnimationFrame)
