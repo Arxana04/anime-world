@@ -1,0 +1,73 @@
+# Enies Lobby expansion · [#58](https://github.com/JayDev-27/anime-world/issues/58)
+
+## Survey and build plan
+
+Base 0ac6980, 29 December 2026. One supplied concept sheet is available. Its cutaway is a design suggestion. No second sheet or character turnarounds were attached. The existing [frame register](water-seven-civic.md) covers the approach and overhead views. Additional story references reviewed on 29 December 2026, ONE PIECE.com editorial team, individual frame artists unknown:
+
+- [Episode 272](https://one-piece.com/anime/272/) establishes rooftop combat at the courthouse. The synopsis does not specify roof dimensions.
+- [Episode 302](https://one-piece.com/anime/302/index.html) links the flooded underground route to the bridge. [Episode 304](https://one-piece.com/anime/304/index.html) places combat in a bridge support. Treat the cutaway basement as an approach and leave room at the pier for the fight. Neither source establishes storey numbers.
+
+Concept section in metres, looking west. World X equals 760 plus local X.
+
+    Z    86     13    -36   -145…-177    -186…-226     -247     -262…-318.5    -382
+         pier → gate → gate → courthouse → crossing → tower → rear bridge → shore
+    Y   2.54                            ↗ 7.22 ↘
+        0 sea                           side galleries
+      -112 foam at the foot of the 114 m waterfall, radius 151 at Z -128
+
+Keep the ivory and jade arcade, gold reveals, timber deck and mist. Derive deck boundaries and gallery heights from the dimensions used to build them. Keep the existing 0.2 m movement substeps and guard checks. Resolve stacked surfaces by foot height and clearance before choosing a floor. Preserve the sea-level swim path under raised decks. Blend sunlight along the railway and at sea without modifying local schedules. Check the pier, avenue, gallery stairs, both directions of train travel and the port at night before exterior work.
+
+The existing route joins street collision in route.js and precinct.js to gallery elevations in steps.js. The separate room controller in access.js has local coordinates. The guard callback in justice.js is a second veto on walking. Camera framing and rendering visibility must remain independent of walkability. The bridge terrace is fixed and tower tiers are solid.
+
+## Baseline
+
+Half-metre four-neighbour flood from (762,86) with the sea-civic test bounds reached 123,119 samples, or 30,779.75 m². There are 44 civic room IDs, 84 door approaches and 30 destinations including Judicial Pier. The avenue, express and tide suites passed all 22 tests.
+
+
+## Implementation and review
+
+Changes preserve the existing transforms. The waterfall, gate centres, gallery endpoints and both crossings now share dimensions in maps/enies/layout.js. The sunlight field has a 175 m inner radius around the pier-to-shore axis and fades out at 330 m. At sea the coach position drives the blend. The world clock still drives shop schedules. The [night departure](captures/enies/expansion/train/departure.jpg), [daylit pier](captures/enies/expansion/train/judicial-pier.jpg) and [night return](captures/enies/expansion/train/return.jpg) show the same fixed time setting. Run node scripts/verify-enies.mjs against the production preview on port 5220.
+
+A 0.2 m axis sweep samples supporting slabs using a 0.23 m step and 1.86 m clearance. The original street query still owns the horizontal footprint. Two gallery flights reach 7.22 m. The swim camera limits its boom against the rear deck's 0.926 m underside, with 0.14 m clearance. Unit tests cover stacked slabs and moving heights. No new stacked building has been connected to the avatar or camera yet.
+
+### Night comparison
+
+Chrome 159.0.8154.113, Apple M3, WebGPU, 2560 × 1440. Each row covers 90 animation frame intervals. Walk forward on the avenue and hold at the gallery. Times in milliseconds, median / p95 / maximum.
+
+| View | [Before](captures/enies/expansion/before/timings.json) | [After lighting](captures/enies/expansion/after/timings.json) |
+| --- | --- | --- |
+| Judicial Avenue | 33.3 / 66.6 / 99.9 | 16.8 / 50 / 83.3 |
+| Falls Gallery | 33.2 / 33.4 / 66.7 | 16.7 / 33.4 / 50 |
+| Avenue return | 33.3 / 50 / 66.7 | 33.3 / 50 / 50.1 |
+
+Launch overlay removal took 37.86 s before and 4.61 s after. Cache warmup and other workloads were uncontrolled. Sampled JS heap grew from 211 to 221 MiB before and 295 to 306 MiB after. These short runs cannot establish a leak or a speedup. Both missed the 16.7 ms target. GPU memory, draw calls, triangles, long sessions, M2 and mobile remain unmeasured in this comparison.
+
+[Before](captures/enies/expansion/before/Judicial%20Avenue.jpg) and [after](captures/enies/expansion/after/Judicial%20Avenue.jpg) show the same avenue. At 23:00 the cream stone and green panels remain sunlit. The existing courthouse still has a stepped green silhouette rather than the supplied triangular pediment. [Gallery comparison](captures/enies/expansion/after/Falls%20Gallery.jpg) shows the existing crossing. No architectural replacement is claimed.
+
+## Expansion status
+
+| Scope | Status |
+| --- | --- |
+| Local daylight at night, return to Water Seven by train | Complete and verified on the tested route |
+| Shared layout, geography, floor-aware walking, camera clearance and visibility | Partially implemented |
+| Gatehouses, upper floors, active locks and moving gate collision | Not implemented beyond existing doors |
+| Named giant cast | Blocked pending relevant character material. Original guards remain possible |
+| Town expansion, rooftop circulation, courthouse rooms and roof arena | Not implemented |
+| Moving drawbridge and controls | Not implemented |
+| Tower floors, basement, CP9 rooms and six combat environments | Not implemented |
+| Physical tunnel, flood transitions, escape gameplay, transfer docks and boarding | Not implemented |
+| Offshore gates, currents and whirlpools | Not implemented |
+| Security levels, NPC responses, Buster Call and evacuation | Not implemented |
+| Structural damage, fire, smoke, persistence and reset | Not implemented |
+| Visual and performance verification | Partially implemented |
+
+The proposed B1–F8 arrangement is unverified. Existing rooms still use the original interior system. No save schema changes or new destructive events are active.
+
+### Verification log
+
+- npm ci and npm audit --audit-level=high passed with zero vulnerabilities. npm run check passed with 792 tests, lint, type checks and build. Some unrelated test actors fell back after fetch failures. Vite warned about chunks above 500 kB.
+- scripts/verify-tide.mjs passed on the daylight build across the piers, shore and remaining destinations. The later footing change has separate Node coverage. scripts/verify-enies.mjs passed a night train round trip.
+- verify:interface passed both backends. The first water and renderer checks timed out or had insufficient frames. Their scripts passed on isolated retries. verify:motion failed twice at scripts/verify-motion.mjs line 56 waiting for the Naruto market jump button to become disabled. Cause unresolved.
+- [Two portal laps](captures/enies/expansion/portal.json) at 1080p on battery with Low Power Mode enabled reached 25.19 and 28.72 FPS at Enies Lobby. Both medians were 33.3 ms. P95 was 83.2 then 50.1 ms. The first lap had one interval above 100 ms. Peak draw calls were 1,091 with up to 4,348,151 triangles. Tracked GPU allocation was 258.26 MiB. This is renderer accounting, not total device usage.
+- [First instrumented 1440p run](captures/enies/expansion/profile-incomplete.json) measured six intervals over 100 ms on the avenue and timed out selecting the return destination. Do not pool these submitted-frame measurements with the initial animation-frame comparison.
+- [Completed 1440p retry](captures/enies/expansion/profile.json) via node scripts/verify-enies-profile.mjs measured median / p95 / maximum in ms of 33.4 / 50.1 / 83.3 on Judicial Avenue, 33.3 / 50 / 50.1 at Falls Gallery and 33.4 / 66.7 / 116.6 on return. One return frame exceeded 100 ms. Peak geometry was 2.59 million triangles. The gallery took comparable time with fewer draws, so geometry counts alone cannot establish the cause.
