@@ -171,3 +171,9 @@ At Justice Stairs follow the street north to (764, −258). Use F at the escort 
 The repeated night train test on the event build passed with Water Seven at night, the judicial pier in daylight and Water Seven at night again. The performance run and train verification precede the last escort and particle colour adjustments.
 
 Chrome started [the transfer](captures/enies/expansion/watch/escort.jpg) at the rear post and observed the escort entering the crossing. The next dialogue check timed out during a busy run. The script now waits for the named interaction prompt before sending the talk key.
+
+The rerun reached the named interaction and opened Brass's conversation. A [Cliff Garden view](captures/enies/expansion/watch/fleet.jpg) shows the fleet beyond the falls. The first WebGPU instancing pass rendered the flames white because the warning frame compiled before the instance colours existed. Creating the colour attribute before that frame restored warm reds and yellows in the damage view. Fire still has a noticeably angular silhouette.
+
+The [shoreline run](captures/enies/expansion/shoreline.txt) passed the alternate landing, all three swim returns and visits to the existing civic stops. The log contains no separate room entries, so it does not prove every original room loads. Untested scope also includes long-session play, device-specific audio, exact animation foot contact, every possible flight landing and a real-time end-to-end sea voyage.
+
+The [combined Chrome rerun](captures/enies/expansion/watch/route.txt) passed all event stages, restored the aftermath on reload and returned to normal on reset.
