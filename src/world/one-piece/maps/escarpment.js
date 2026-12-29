@@ -3,7 +3,7 @@ import { cream, gold, iron, pi } from './kit.js'
 
 // Vertical ledges set outside the walking envelope. Keep the central path open.
 export function escarpment(k) {
-  const { part, box, post, ball, beam, rand, pick } = k
+  const { part, box, post, ball, rand, pick } = k
   function bluff(x, z, w, d, deep, cap) {
     const rock = pick([0x947658, 0x73624e, 0x645a50, 0x877159])
     part('cone', rock, x, cap - deep * 0.5, z, w, deep, d, rand() * 0.31, pi, 0.12 * (rand() - 0.5))
@@ -52,22 +52,6 @@ export function escarpment(k) {
         1.28,
         j,
       )
-    }
-    // Rope rails, suspension cable hangers and brass shoes.
-    for (let j = 0; j < 20; j++) {
-      const x = s * 5.62,
-        z = -186 - j * 2
-      post(iron, x, 3.213, z, 0.115, 1.38, 0.115)
-      post(gold, x, 3.81, z, 0.173, 0.175, 0.173)
-      box(iron, x, 3.793, z - 1, 0.114, 0.1, 2.1)
-      const y = 4.11 + 9.04 * ((z + 206) / 20) ** 2
-      beam(iron, [x, 3.58, z], [x, y, z], 0.071)
-      beam(iron, [x, y, z], [x, 4.11 + 9.04 * ((z + 204) / 20) ** 2, z - 2], 0.173)
-    }
-    for (const z of [-186, -226]) {
-      post(iron, 5.62 * s, 8, z, 0.421, 11, 0.421)
-      post(gold, 5.62 * s, 13.27, z, 0.648, 0.421, 0.648)
-      ball(cream, 5.62 * s, 13.81, z, 0.666, 0.86, 0.666)
     }
     for (let j = 0; j < 4; j++) {
       const x = s * (9.03 + j * 3.51)

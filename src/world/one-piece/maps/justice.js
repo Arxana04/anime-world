@@ -1,9 +1,10 @@
+import { drawbridge } from './enies/drawbridge.js'
 import { facades } from './enies/facades.js'
 import { townRoofs } from './enies/roofs.js'
 import { portals } from './enies/portals.js'
 import { levels } from './enies/levels.js'
 import { watchWalks } from './enies/watch.js'
-import { crossing, falls, gates } from './enies/layout.js'
+import { falls, gates } from './enies/layout.js'
 import * as nodes from './material-nodes.js'
 import { courtVisibility } from './courtVisibility.js'
 import { rimSpray } from './spray.js'
@@ -99,7 +100,6 @@ export function justice(scene, clock, grain, folk) {
     }
   }
   terrace(-114, 144, 144, 39)
-  terrace((crossing.start + crossing.end) / 2, crossing.width, crossing.start - crossing.end, crossing.thickness)
   terrace(-244, 58, 36, 68)
   for (const side of [-1, 1]) {
     for (let j = 0; j < 23; j++) {
@@ -220,6 +220,7 @@ export function justice(scene, clock, grain, folk) {
     }
   }
   const strata = levels()
+  const bridge = drawbridge(town,k,strata)
   const entry = portals(town,k,strata)
   for (const f of avenueFixtures) if (!f.tree) lamp(k, f.x, 2.54, f.z, true)
   for (const side of [-1, 1]) {
@@ -537,8 +538,10 @@ export function justice(scene, clock, grain, folk) {
     return guards(time, active, p, chat, dt, camera)
   }
   update.strata = strata
+  update.bridge = bridge
+  update.obstacle = (x,z,y,r) => entry.blocks(x,z,y,r) || bridge.hit(x,z,y,r)
   update.entry = entry
-  update.free = (x,z,p,y) => !entry.blocks(x,z,y) && (y > 9 || guards.free(x,z,p))
+  update.free = (x,z,p,y) => bridge.pass(x,z) && !entry.blocks(x,z,y) && (y > 9 || guards.free(x,z,p))
   update.detail = (camera, mirror = false, shadows = false) => {
     if (!town.visible) return
     local.copy(camera.position).sub(town.position)

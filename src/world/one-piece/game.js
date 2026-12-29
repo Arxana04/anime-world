@@ -525,6 +525,10 @@ export async function sail() {
     if (ride !== null || lift || exitWater || threshold.busy) return
     if (ladder) return
     if (stop && !room && !boat && !swim && !jump && !flying) {
+      if(court.bridge.control(p)) {
+        court.bridge.toggle(p)
+        return
+      }
       ladder=climbRoute(p,feetAt(p.x,p.z))
       if(ladder) {
         p.yaw=Math.PI/2
@@ -988,6 +992,8 @@ export async function sail() {
       }
     }
     court.entry.update(dt,p)
+    if (court.bridge.update(dt,p) && stop) renderer.shadowMap.needsUpdate=true
+    canvas.dataset.drawbridge=court.bridge.state.phase
     let ridingPose
     if (ride !== null) {
       const previous = ride
@@ -1345,7 +1351,8 @@ export async function sail() {
     const gateControl = stop && !overview && !room && !boat && !swim && court.entry.control(p)
     canvas.dataset.judicialGates = court.entry.doors.map(d=>d.phase).join(',')
     const ladderControl = stop && !overview && !room && !boat && !swim && !jump && !flying && !ladder && climbRoute(p,feetAt(p.x,p.z))
-    const action = ladderControl ? (ladderControl.down ? 'Descend ladder' : 'Climb to rooftops') : gateControl ? (gateControl.locked ? 'Unlock gate' : 'Lock gate') : rider
+    const bridgeControl=stop && !room && !boat && !swim && !overview && court.bridge.control(p)
+    const action = bridgeControl ? (court.bridge.state.raised ? 'Lower drawbridge' : 'Raise drawbridge') : ladderControl ? (ladderControl.down ? 'Descend ladder' : 'Climb to rooftops') : gateControl ? (gateControl.locked ? 'Unlock gate' : 'Lock gate') : rider
       ? seatAction(rider, trip)
       : overview
         ? 'Return to play'
@@ -1475,7 +1482,7 @@ export async function sail() {
       if (facing !== null) body.yaw = facing
       const upper = stop && !room && !vehicle && floor>10 && !flying
       follow(chase, boom, body, yaw, lift ? 0.04 : pitch, dt, room, vehicle, upper ? () => true : threshold.passage)
-      if (stop && !room && !vehicle) trimBoom(court.strata, chase, body, court.entry.blocks)
+      if (stop && !room && !vehicle) trimBoom(court.strata, chase, body, court.obstacle)
       avatar(current, body, clock.value)
       view = chase
       previousMode = base
