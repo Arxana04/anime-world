@@ -75,6 +75,21 @@ export function escarpment(k) {
       for (const y of [3.16, 12.99]) post(gold, x, y, -237.85, 0.784, 0.436, 0.784)
     }
   }
+  // Bedded limestone below the promenade. Vary the ledges in courses,
+  // leaving the complete width of both gallery flights unobstructed.
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 13; j++) {
+      const z = -227.4 - j * 2.78
+      for (let layer = 0; layer < 4; layer++) {
+        const wave = Math.sin(j * 1.3 + layer + side)
+        const x = side * (28.8 - layer * 0.42 + wave * 0.55)
+        const y = -5.7 - 9 * layer + 0.65 * wave
+        part('cone', [0x907c67,0x766556,0x8b7864,0x62584f][layer],
+          x,y,z,5.6 + wave,11.4,5.3,j * 0.48,pi,side * 0.08)
+        if (layer === 0) ball(0x617b40,x,-0.54,z,4.62,1.24,4.7)
+      }
+    }
+  }
   // Ringed arch recesses and stained glass on the tower facade.
   for (let level = 0; level < 4; level++) {
     const w = 44 - level * 4

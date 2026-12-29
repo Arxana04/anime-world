@@ -1,3 +1,4 @@
+import { walker, trimBoom } from './maps/enies/levels.js'
 import { environmentClock } from '../../render/lighting-cycle.js'
 import { flightGesture, flightVelocity } from '../../shared/flight-gesture.js'
 import { stageParty } from '../../entry/party.js'
@@ -213,6 +214,9 @@ export async function sail() {
     menu = find('aside'),
     journey = find('#journey')
   const p = { ...points[0] }
+  const walking = walker(court.strata, streetHeight, walkable)
+  const feetAt = (x,z) => walking.state.x === x && walking.state.z === z
+    ? walking.state.ground : streetHeight(x,z)
   let pitch = 0.12,
     stop = 0,
     ride = null,
@@ -239,8 +243,8 @@ export async function sail() {
   // at the helm or in the middle of a conversation.
   const strikes = combat(scene, {
     open: (x, z) => walkable(x, z),
-    floor: (x, z) => streetHeight(x, z),
-    aim: (range, yaw) => folk.aim({ x: p.x, y: streetHeight(p.x, p.z), z: p.z }, yaw, range),
+    floor: feetAt,
+    aim: (range, yaw) => folk.aim({ x: p.x, y: feetAt(p.x, p.z), z: p.z }, yaw, range),
     land: (attack, point, slot) => folk.strike(point, attack.radius, slot, p),
   })
   try {
@@ -285,6 +289,7 @@ export async function sail() {
     lift = null
     swim = null
     room = null
+    walking.reset()
     Object.assign(p, v)
     jump = vy = 0
     boat = null
@@ -429,7 +434,7 @@ export async function sail() {
     const spot = { x, z, yaw }
     const path = swim
       ? haulIn(p, spot)
-      : hop({ x, z, ...origin, y: streetHeight(p.x, p.z) }, { x, z, y: saddleSeat }, true)
+      : hop({ x, z, ...origin, y: feetAt(p.x, p.z) }, { x, z, y: saddleSeat }, true)
     blendView()
     reset()
     exitWater = { path, time: 0, surfacing }
@@ -626,7 +631,7 @@ export async function sail() {
     menu.replaceChildren()
     for (const index of stop
       ? [4, ...points.flatMap((point, i) => (i >= 15 && point.x > 600 ? [i] : []))]
-      : [0, points.length - 1, 10, 11, 5, 6, 7, 8, 9, 12, 14, 3, 1, 2, 13, points.length - 2]) {
+      : [0, points.length - 2, 10, 11, 5, 6, 7, 8, 9, 12, 14, 3, 1, 2, 13, points.length - 3]) {
       const b = document.createElement('button')
       b.textContent = points[index].name
       b.onclick = () => place(index)
@@ -751,7 +756,7 @@ export async function sail() {
     ) {
       flying = !flying
       if (flying) {
-        flyY = swim ? floatAt(p.x, p.z) - 1.13 : streetHeight(p.x, p.z) + jump
+        flyY = swim ? floatAt(p.x, p.z) - 1.13 : feetAt(p.x, p.z) + jump
         swim = null
         vy = 12
       } else {
@@ -1061,7 +1066,7 @@ export async function sail() {
             p.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-dt * 5))
           }
           // Terraces step up again behind a facade. Keep to the doorstep's level.
-          const ground = threshold.passage(p.x, p.z) ? stride.ground : streetHeight(p.x, p.z)
+          const ground = threshold.passage(p.x, p.z) ? stride.ground : feetAt(p.x, p.z)
           camera.position.set(p.x, ground + stride.rise + 1.69, p.z)
         } else if (exitWater) {
           exitWater.time += dt
@@ -1141,7 +1146,7 @@ export async function sail() {
           p.z = T.MathUtils.clamp(p.z + dz, -420, 420)
           const climb = key('Space') - key('KeyC')
           vy = flightVelocity(vy, climb, dt)
-          const base = streetHeight(p.x, p.z)
+          const base = feetAt(p.x, p.z)
           flyY = T.MathUtils.clamp(flyY + vy * dt, base, 260)
           jump = flyY - base
           if (climb < 0 && jump <= 0.05) {
@@ -1156,22 +1161,27 @@ export async function sail() {
           const swing = strikes.move(dt, {
             on: fighting,
             x: p.x,
-            y: streetHeight(p.x, p.z),
+            y: feetAt(p.x, p.z),
             z: p.z,
             yaw: p.yaw,
             air: !!jump,
             moving: !!(dx || dz),
           })
           facing = swing.held ? swing.yaw : null
-          move(
-            p,
-            swing.held ? swing.x : dx,
-            swing.held ? swing.z : dz,
-            stop ? court.free : undefined,
-          )
-          jump = Math.max(0, jump + vy * dt - 8 * dt * dt)
-          vy = jump ? vy - 16 * dt : 0
-          camera.position.set(p.x, 1.69 + streetHeight(p.x, p.z) + jump, p.z)
+          const stepX = swing.held ? swing.x : dx
+          const stepZ = swing.held ? swing.z : dz
+          if (stop) {
+            const floor = walking.stepFrame(p, stepX, stepZ, dt, jump, vy, court.free)
+            jump = floor.y - floor.ground
+            vy = floor.speed
+            canvas.dataset.surface = floor.id
+          } else {
+            walking.reset()
+            move(p, stepX, stepZ)
+            jump = Math.max(0, jump + vy * dt - 8 * dt * dt)
+            vy = jump ? vy - 16 * dt : 0
+          }
+          camera.position.set(p.x, 1.69 + feetAt(p.x, p.z) + jump, p.z)
         }
       } else {
         const stride = dt * 1.9
@@ -1217,7 +1227,7 @@ export async function sail() {
                           ? 'Waterfront'
                           : radius(p.x, p.z) < 72
                             ? 'Crown Walk'
-                            : 'Terrace ' + (1 + Math.round((streetHeight(p.x, p.z) - 22) / 12))
+                            : 'Terrace ' + (1 + Math.round((feetAt(p.x, p.z) - 22) / 12))
                         : p.z < 1
                           ? 'Fountain Quay'
                           : Math.abs(p.x) > 26 && p.z < 77
@@ -1344,7 +1354,7 @@ export async function sail() {
     canvas.dataset.inside = room ? [room.x.toFixed(2), room.z.toFixed(2)].join(',') : ''
     canvas.dataset.height = camera.position.y.toFixed(2)
     canvas.dataset.stop = String(stop)
-    canvas.dataset.folk = folk.report({ x: p.x, y: streetHeight(p.x, p.z), z: p.z }, p.yaw)
+    canvas.dataset.folk = folk.report({ x: p.x, y: feetAt(p.x, p.z), z: p.z }, p.yaw)
     canvas.dataset.position = [p.x.toFixed(2), p.z.toFixed(2)].join(',')
     canvas.dataset.stroke = swim ? swim.cycle.toFixed(2) : ''
     canvas.dataset.swimming = String(!!swim)
@@ -1384,7 +1394,7 @@ export async function sail() {
           ...climbing,
           reset: previousMode !== 'climbing',
           run: 0,
-          altitude: climbing.altitude ?? Math.max(0, climbing.y - streetHeight(p.x, p.z)),
+          altitude: climbing.altitude ?? Math.max(0, climbing.y - feetAt(p.x, p.z)),
         },
         clock.value,
       )
@@ -1427,6 +1437,7 @@ export async function sail() {
       body.flying = flying
       if (facing !== null) body.yaw = facing
       follow(chase, boom, body, yaw, lift ? 0.04 : pitch, dt, room, vehicle, threshold.passage)
+      if (stop && !room && !vehicle) trimBoom(court.strata, chase, body)
       avatar(current, body, clock.value)
       view = chase
       previousMode = base

@@ -1,3 +1,5 @@
+import { levels } from './enies/levels.js'
+import { watchWalks } from './enies/watch.js'
 import { crossing, falls, gates } from './enies/layout.js'
 import * as nodes from './material-nodes.js'
 import { courtVisibility } from './courtVisibility.js'
@@ -533,6 +535,8 @@ export function justice(scene, clock, grain, folk) {
       }
     }
   }
+  const strata = levels()
+  watchWalks(strata,k)
   waterfront(k)
   gatehouse(k, flag)
   rearKeep(k, tower, flag)
@@ -550,6 +554,7 @@ export function justice(scene, clock, grain, folk) {
     update.detail(camera, false, shadows)
     return guards(time, active, p, chat, dt, camera)
   }
+  update.strata = strata
   update.free = guards.free
   update.detail = (camera, mirror = false, shadows = false) => {
     if (!town.visible) return

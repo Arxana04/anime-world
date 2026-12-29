@@ -34,6 +34,7 @@ export const points = [
   // Append new stops. Saved menus and tests address earlier entries by index.
   { name: 'Keelhouse', x: -87, z: 84, yaw: Math.PI / 2, pitch: 0.1 },
   { name: 'Going Merry', x: -45, z: 89.6, yaw: Math.PI, pitch: 0.16 },
+  { name: 'East Watch Stairs', x: courtX + 18, z: -13, yaw: Math.PI, pitch: 0.12 },
 ]
 export const rings = Array.from({ length: 7 }, (_, i) => ({ radius: 210 - i * 24, y: 22 + i * 12 }))
 export const axis = -248
