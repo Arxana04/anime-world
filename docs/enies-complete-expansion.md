@@ -123,3 +123,13 @@ Use F on the west side of Justice Stairs (751, −240) to cycle dry, shallow, pa
 The Bridge of Hesitation has two hinged 6 m sections. F at (764, −286.5) or (764, −302.5) toggles them. Continue north to Keep Shore and use F beside the control to move the sea gates. [Closed](captures/enies/expansion/escape/closed.jpg) and [open](captures/enies/expansion/escape/open.jpg) show the same viewpoint. A berth at (782, −393) connects to the timber pier at X 775, using the original ship's starboard gangway. The ship must be sailed there. The central outflow and paired vortices respond to aperture, with local drift on the swimmer, mount and keel.
 
 The focused sea and Enies suites passed 111 tests. The original verge test now permits the timber dock footprint and checks another 18 metres offshore. The berth, gate closure interlock, hull passage and changes of depth have simulation coverage. A complete boarding voyage from Water Seven remains unverified.
+
+The second Chrome run showed the [swimmer and exit](captures/enies/expansion/escape/vault.jpg) unobstructed at the high setting of 3.18 m. It tested the [raised](captures/enies/expansion/escape/span-1.00.jpg) and [lowered](captures/enies/expansion/escape/span-0.00.jpg) leaves, crossed the joint and swam back. The corrected tower run reached every level including [the roof](captures/enies/expansion/halls/justice-8.jpg), returning to 4.23 m at Justice Stairs. Reducing the footprint of the training room cabinets made the turn at F5 usable.
+
+### Island Watch
+
+Brass and Sorrel are original gatekeepers designed for this project. The reference shows the gateway and no character designs. Their hip heights are 3.65 and 4.46 m above the road, with 3.84 and 3.12 m shoulders. The rigid bone hierarchy connects head, chest, arms, wrists, thighs and boots. Each patrol stays at local X ±7 near Z −25.5 and stops for visitors. Use T near either guard. Impacts escalate suspicion, alert and lockdown, then the watch stands down. Manual locks survive stand-down. The original patrols speed up during alerts and change the directions they give visitors. Non-watch residents are hidden during lockdown. They do not navigate a physical evacuation route.
+
+### Event plan
+
+Use a developer URL flag and separate trigger and reset keys. Store phase time, mechanical targets, individual lock choices and damaged assembly IDs in a versioned local snapshot. Keep an earlier snapshot for recovery. Use authored damage, emissive flame, pooled smoke and moving ships east and west of the waterfall. Verify reset after reload and preserve the original normal entry when the event has never been requested.

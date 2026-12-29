@@ -1,3 +1,5 @@
+import { security } from './enies/security.js'
+import { wardens } from '../character/wardens.js'
 import { escapeRoute } from './enies/escape.js'
 import { breakables } from './enies/damage.js'
 import { footing } from './enies/basement.js'
@@ -536,21 +538,26 @@ export function justice(scene, clock, grain, folk) {
   escarpment(k)
   const grass = gardens(town, k, clock)
   const detail = k.finish(true)
-  const guards = watch(town, folk)
+  const watchState=security(entry,bridge,escape)
+  const giants=wardens(town)
+  const guards = watch(town, folk,watchState.state)
   const viewBounds = courtVisibility()
   function update(camera, p, time, show, active, chat, dt, shadows) {
     town.visible = show
     if (!show) return
     update.detail(camera, false, shadows)
-    return guards(time, active, p, chat, dt, camera)
+    const giant=giants(time,p,chat,dt,watchState.state.level,active)
+    const localGuard=guards(time,active,p,chat,dt,camera)
+    return giant??localGuard
   }
   update.damage=breakables(town,strata)
   update.strata = strata
+  update.security=watchState
   update.escape=escape
   update.bridge = bridge
   update.obstacle = (x,z,y,r) => entry.blocks(x,z,y,r) || bridge.hit(x,z,y,r)
   update.entry = entry
-  update.free = (x,z,p,y) => escape.pass(x,z) && bridge.pass(x,z) && !entry.blocks(x,z,y) && (y > 9 || guards.free(x,z,p))
+  update.free = (x,z,p,y) => escape.pass(x,z) && bridge.pass(x,z) && !entry.blocks(x,z,y) && (y > 9 || y<2 || (giants.free(x,z,p) && guards.free(x,z,p)))
   update.detail = (camera, mirror = false, shadows = false) => {
     if (!town.visible) return
     local.copy(camera.position).sub(town.position)

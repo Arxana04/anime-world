@@ -37,6 +37,7 @@ export const points = [
   { name: 'East Watch Stairs', x: courtX + 18, z: -13, yaw: Math.PI, pitch: 0.12 },
   { name: 'Dispatch Ladder', x: courtX + 47.7, z: -56, yaw: Math.PI/2, pitch: 0.3 },
   { name: 'High Court Stairs', x: courtX, z: -154.1, yaw: 0, pitch: -0.08 },
+  { name: 'Island Watch', x:courtX, z:-12, yaw:0, pitch:0.21 },
   { name: 'Justice Stairs', x: courtX, z: -240.1, yaw: 0, pitch: -0.08 },
 ]
 export const rings = Array.from({ length: 7 }, (_, i) => ({ radius: 210 - i * 24, y: 22 + i * 12 }))

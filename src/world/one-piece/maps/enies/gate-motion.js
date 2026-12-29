@@ -10,13 +10,13 @@ export function gateMotion() {
       const u=Math.abs(p.x-courtX), distance=Math.abs(p.z-d.plane)
       const occupied=distance<1.55 && u<d.width+0.42
       const nearby=distance<12 && u<d.width+3
-      const opening=occupied || (!d.locked && nearby)
+      const opening=occupied || (!d.locked && !d.restricted && nearby)
       if (!d.damaged) {
         const delta=dt/1.35
         d.opening=Math.max(0,Math.min(1,d.opening+(opening ? delta : -delta)))
         if (occupied) d.opening=Math.max(d.opening,Math.min(1,(u+0.55)/d.width))
       }
-      d.phase=d.damaged ? 'damaged' : !d.opening ? (d.locked ? 'locked':'closed')
+      d.phase=d.damaged ? 'damaged' : !d.opening ? (d.locked || d.restricted ? 'locked':'closed')
         : d.opening===1 ? 'open' : opening ? 'opening':'closing'
     }
   }

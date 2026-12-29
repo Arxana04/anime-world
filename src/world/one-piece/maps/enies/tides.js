@@ -15,6 +15,7 @@ export function tides(index) {
     if(Math.abs(u-4.2)<1.7 && Math.abs(Math.abs(p.z+294.5)-8)<1.8) return 'span'
   }
   function toggle(key) {
+    if(state.locked || state.disabled) return
     if(key==='sluice') state.level=(state.level+1)%4
     if(key==='gates') state.open=!state.open
     if(key==='span') state.split=!state.split
@@ -23,6 +24,7 @@ export function tides(index) {
     const approach=(a,b,d)=>a+Math.max(-d,Math.min(d,b-a))
     state.depth=approach(state.depth,depths[state.level],dt*0.88)
     const inGate=(q,r)=>q && Math.abs(q.x-courtX)<85+r && Math.abs(q.z-seaZ)<6+r
+    if(state.disabled) return
     if(state.open || (!inGate(p,3) && !inGate(ship,13)))
       state.gap=approach(state.gap,state.open?25:0,dt*3.7)
     if(Math.abs(p.z+294.5)>6.8 || Math.abs(p.x-courtX)>7.5)

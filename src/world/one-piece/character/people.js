@@ -417,7 +417,7 @@ export function population(scene, folk) {
   }
 }
 
-export function watch(town, folk) {
+export function watch(town, folk,security={level:'normal'}) {
   const batch = batches(town, false, true)
   const patrols = dutyRoster()
   const frustum = new T.Frustum(),
@@ -434,9 +434,18 @@ export function watch(town, folk) {
       range = 3.64
     let upcoming,
       distance = 38
+    const absent=security.level==='abandoned'
+    const alarm=['alert','lockdown','siege','evacuation'].includes(security.level)
     for (const g of patrols) {
+      g.offDuty=absent || (alarm && g.role!=='watch' && security.level!=='alert')
+      if(g.offDuty) continue
+      if(g.role==='watch') {
+        g.normalTip??=g.profile.tip
+        g.profile.tip=security.level==='evacuation'?'The island gates are clear. Head through the west transfer stairs to the pier.'
+          :alarm?'The watch has sounded the alarm. Stay clear of the gate leaves.':g.normalTip
+      }
       const down = folk && !folk.speaks('duty-' + g.index)
-      advanceDuty(g, down ? 0 : dt, active ? player : null, active ? chat.active : null)
+      advanceDuty(g, down ? 0 : dt*(alarm?1.7:1), active ? player : null, active ? chat.active : null)
       const x = courtX + g.x
       const d = active ? Math.hypot(player.x - x, player.z - g.z) : Infinity
       const id = 'duty-' + g.index

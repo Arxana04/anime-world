@@ -261,7 +261,10 @@ export async function sail() {
     floor: (x,z,y) => strikeGround(x,z,y) ?? y,
     aim: (range, yaw) => folk.aim({ x: p.x, y: feetAt(p.x, p.z), z: p.z }, yaw, range),
     land: (attack, point, slot) => {
-      if(stop) court.damage.hit(point,attack.radius,feetAt(p.x,p.z))
+      if(stop) {
+        court.damage.hit(point,attack.radius,feetAt(p.x,p.z))
+        court.security.strike()
+      }
       return folk.strike(point, attack.radius, slot, p)
     },
   })
@@ -555,7 +558,7 @@ export async function sail() {
     }
     const gate = stop && !room && !boat && !swim && court.entry.control(p)
     if (gate) {
-      gate.locked = !gate.locked
+      if(!gate.restricted) gate.locked = !gate.locked
       return
     }
     if (boat?.merry) {
@@ -1009,6 +1012,8 @@ export async function sail() {
         return
       }
     }
+    court.security.tick(dt)
+    canvas.dataset.security=court.security.state.level
     channel.update(dt,p,voyage.position,clock.value)
     canvas.dataset.flood=labels[channel.state.level]
     canvas.dataset.seaGate=channel.state.gap.toFixed(2)
@@ -1389,7 +1394,8 @@ export async function sail() {
     const ladderControl = stop && !overview && !room && !boat && !swim && !jump && !flying && !ladder && climbRoute(p,feetAt(p.x,p.z))
     const bridgeControl=stop && !room && !boat && !swim && !overview && court.bridge.control(p)
     const terminal=stop && !overview && !room && !boat && !swim && Math.abs(feetAt(p.x,p.z)-2.54)<0.3 && channel.control(p)
-    const action = terminal==='sluice' ? 'Set B1 '+labels[(channel.state.level+1)%4]
+    const action = (terminal && channel.state.locked || gateControl?.restricted || bridgeControl && court.bridge.state.locked) ? 'Lockdown'
+      : terminal==='sluice' ? 'Set B1 '+labels[(channel.state.level+1)%4]
       : terminal==='gates' ? (channel.state.open?'Close':'Open')+' Gates of Justice'
       : terminal==='span' ? (channel.state.split?'Lower':'Raise')+' escape span'
       : swim?.cellar ? 'Swim to either stair' : bridgeControl ? (court.bridge.state.raised ? 'Lower drawbridge' : 'Raise drawbridge') : ladderControl ? (ladderControl.down ? 'Descend ladder' : 'Climb to rooftops') : gateControl ? (gateControl.locked ? 'Unlock gate' : 'Lock gate') : rider
@@ -1587,7 +1593,7 @@ export async function sail() {
       dt,
       renderer.shadowMap.needsUpdate,
     )
-    const person = stop && !room && body.y>9 ? null : room
+    const person = stop && !room && (body.y>9 || body.y<2) ? null : room
       ? keeper
       : lift || boat || swim || jump || climbing
         ? null
@@ -1603,7 +1609,7 @@ export async function sail() {
       const angle = room
         ? target.facing
         : Math.atan2(camera.position.x - target.x, camera.position.z - target.z)
-      const distance = room
+      const distance = target.height>3 ? 5.6 : room
         ? 1.14
         : Math.min(
             1.19,
