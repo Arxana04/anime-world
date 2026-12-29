@@ -160,12 +160,12 @@ export function interior(k,index,b,i) {
     }
     for(const v of [-5,5]) {
       solid(0xcea99b,-2.4,v,0.31,6.7,h)
-      solid(oak,4.9,v,1.4,2.6,0.84)
-      for(let n=0;n<5;n++) post(jade,4.9,y+1.29,z+v-1+n*0.5,0.27,0.9,0.27)
+      solid(oak,4.9,v,1.4,1.65,0.84)
+      for(let n=0;n<5;n++) post(jade,4.9,y+1.29,z+v-0.6+n*0.3,0.27,0.9,0.27)
     }
     for(let j=0;j<6;j++) box(0x984738,1,y+0.016,z-5+j*2,5.6,0.03,1.94)
   } else if(name==='Combat hall') {
-    for(const v of [-5.45,5.45]) {
+    for(const v of [-5.1,5.1]) {
       solid(cool,-3,v,0.47,6.2,h)
       for(const x of [-10.9,-5,0,4.9]){
         const c=x< -3 ? cool : oak

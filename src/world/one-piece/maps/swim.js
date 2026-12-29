@@ -184,7 +184,7 @@ export function stroke(p, state, dx, dz, dt, boats) {
   state.cycle += dt * (2.46 + state.motion * 3.15)
   if (t < 1) return t
   const free = (x, z) => {
-    if (!passable(x, z)) return false
+    if (!(state.allowed??passable)(x,z)) return false
     for (const b of boats) {
       const [u, v] = beside(b, x, z)
       if (u >= 1.16 || v >= 2.94) continue
@@ -290,18 +290,18 @@ export function swimView(camera, p, state, t, pitch, wakes, now) {
       0.084 * Math.sin(p.x * 0.23 - p.z * 0.12 - now * 1.57))
   const x = from.x + (p.x - from.x) * reach,
     z = from.z + (p.z - from.z) * reach
-  const y = (from.y - 1.02) * (1 - t * t) + (state.arc ?? 0.89) * Math.sin(Math.PI * t) + wave
+  const y = state.cellar ? state.surface : (from.y - 1.02) * (1 - t * t) + (state.arc ?? 0.89) * Math.sin(Math.PI * t) + wave
   const sx = Math.sin(p.yaw),
     sz = Math.cos(p.yaw)
   let boom = 0,
-    cap = 4
+    cap = state.cellar ? 0.73-y : 4
   for (let i = 0; i <= 23; i++) {
     const d = i * 0.155,
       u = p.x + sx * d,
       v = p.z + sz * d
     if (
       i &&
-      (!passable(u, v) ||
+      (!(state.allowed??passable)(u,v) ||
         wakes.some((b) => {
           const [s, t] = beside(b, u, v)
           return s < 1.24 && t < 3.03

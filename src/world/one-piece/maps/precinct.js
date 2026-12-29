@@ -74,6 +74,7 @@ for (const side of [-1, 1]) {
     for (const u of [15, 25]) avenueFixtures.push({ x: side * u, z, tree: true })
 }
 export function judicialWalk(x, z) {
+  if(x>11.62 && x<16.38 && z>=-400.4 && z<=-377) return true
   const u = Math.abs(x)
   if (
     u > 7.8 &&

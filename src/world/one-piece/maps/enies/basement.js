@@ -55,7 +55,7 @@ export function footing(k,index) {
     }
   }
   for(let v=-252;v>=-260;v-=2) {
-    k?.part('arch',stone,0,-1.41,v,12.45,6.03,5)
+    k?.part('arch',stone,0,0.66,v,12.45,2.36,5)
     for(const side of [-1,1]) {
       k?.box(iron,5.44*side,0.47,v,0.12,2.96,0.12)
       k?.part('glass',0xffbd61,5.44*side,-0.92,v,0.36,0.66,0.36)

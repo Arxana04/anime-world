@@ -1,3 +1,4 @@
+import { labels } from './maps/enies/tides.js'
 import { climbRoute } from './maps/enies/roofs.js'
 import { walker, trimBoom } from './maps/enies/levels.js'
 import { environmentClock } from '../../render/lighting-cycle.js'
@@ -195,7 +196,10 @@ export async function sail() {
   scene.add(launch)
   const merry = caravel(clock)
   scene.add(merry.ship)
-  const voyage = voyager(scene, merry, clock)
+  const channel=court.escape
+  const voyage = voyager(scene, merry, clock,channel)
+  const oceanFree=(x,z)=>passable(x,z) && channel.sea(x,z)
+  const cellarFree=(x,z)=>channel.wet(x,z)!==null
   const liftView = waterLift(scene)
   let lift = null
   const root = document.createElement('section')
@@ -521,6 +525,7 @@ export async function sail() {
   }
   const inGrandCanal = () => boat && { center: Math.abs(p.x) < 9 && p.z > 0 ? 0 : null }
   function board() {
+    if(swim?.cellar) return
     if (encounter) return encounter.action()
     if (rider) {
       toggleSeat(rider, service(stop, ride))
@@ -535,6 +540,8 @@ export async function sail() {
     if (ride !== null || lift || exitWater || threshold.busy) return
     if (ladder) return
     if (stop && !room && !boat && !swim && !jump && !flying) {
+      const control=channel.control(p)
+      if(control && Math.abs(feetAt(p.x,p.z)-2.54)<0.3) return channel.toggle(control)
       if(court.bridge.control(p)) {
         court.bridge.toggle(p)
         return
@@ -775,6 +782,7 @@ export async function sail() {
   listenRealm('blur', reset)
   const jumpButton = find('#sea-jump')
   function leap() {
+    if(swim?.cellar || (stop && !boat && !swim && feetAt(p.x,p.z)<2.45)) return
     if (ladder) return
     if (encounter) return
     if (
@@ -1001,6 +1009,10 @@ export async function sail() {
         return
       }
     }
+    channel.update(dt,p,voyage.position,clock.value)
+    canvas.dataset.flood=labels[channel.state.level]
+    canvas.dataset.seaGate=channel.state.gap.toFixed(2)
+    canvas.dataset.hesitation=channel.state.span.toFixed(2)
     court.entry.update(dt,p)
     if (court.bridge.update(dt,p) && stop) renderer.shadowMap.needsUpdate=true
     canvas.dataset.drawbridge=court.bridge.state.phase
@@ -1092,6 +1104,17 @@ export async function sail() {
         motion(dt)
         const a = Math.cos(p.yaw),
           b = Math.sin(p.yaw)
+        if(swim?.cellar) {
+          const ground=channel.wet(p.x,p.z)
+          if(ground===null || channel.water()-ground<0.94) {
+            walking.place(p,ground??walking.state.ground)
+            swim=null
+          }
+        } else if(stop && !room && !boat && !swim && !flying && !jump &&
+          feetAt(p.x,p.z)<channel.water()-1.14 && channel.wet(p.x,p.z)!==null) {
+          swim=dive(p,null,{x:p.x,z:p.z})
+          Object.assign(swim,{cellar:true,elapsed:1,entry:0})
+        }
         const stride = threshold.step(dt)
         // Hold still while the veil hides a change of scene.
         if (threshold.busy && !stride) direction.set(0, 0)
@@ -1136,12 +1159,15 @@ export async function sail() {
           moveInside(room, direction.x * a - direction.y * b, -direction.x * b - direction.y * a)
           camera.position.set(room.x, 1.65, room.z)
         } else if (swim) {
-          const obstacles = inTheWater()
+          swim.allowed=swim.cellar?cellarFree:oceanFree
+          swim.surface=swim.cellar?channel.water():0
+          const drift=channel.flow(p,dt)
+          const obstacles = swim.cellar ? [] : inTheWater()
           const t = stroke(
             p,
             swim,
-            (direction.x * a - direction.y * b) * 0.64,
-            (-direction.x * b - direction.y * a) * 0.64,
+            (direction.x * a - direction.y * b) * 0.64+drift.x,
+            (-direction.x * b - direction.y * a) * 0.64+drift.z,
             dt,
             obstacles,
           )
@@ -1177,7 +1203,7 @@ export async function sail() {
           p.yaw -= turnInput * turnRate * turnSign * dt
           boat.bank = (boat.bank ?? 0) + (turnInput - (boat.bank ?? 0)) * (1 - Math.exp(-dt * 7))
           boat.pace = Math.min(1, Math.abs(boat.speed) / top)
-          sailing(boat, p, boat.speed * dt, 0, others())
+          sailing(boat, p, boat.speed * dt, 0, others(),channel,dt)
           launch.rotation.y = p.yaw
           launch.position.set(p.x, floatAt(p.x, p.z), p.z)
           launch.rotation.z =
@@ -1362,7 +1388,11 @@ export async function sail() {
     canvas.dataset.judicialGates = court.entry.doors.map(d=>d.phase).join(',')
     const ladderControl = stop && !overview && !room && !boat && !swim && !jump && !flying && !ladder && climbRoute(p,feetAt(p.x,p.z))
     const bridgeControl=stop && !room && !boat && !swim && !overview && court.bridge.control(p)
-    const action = bridgeControl ? (court.bridge.state.raised ? 'Lower drawbridge' : 'Raise drawbridge') : ladderControl ? (ladderControl.down ? 'Descend ladder' : 'Climb to rooftops') : gateControl ? (gateControl.locked ? 'Unlock gate' : 'Lock gate') : rider
+    const terminal=stop && !overview && !room && !boat && !swim && Math.abs(feetAt(p.x,p.z)-2.54)<0.3 && channel.control(p)
+    const action = terminal==='sluice' ? 'Set B1 '+labels[(channel.state.level+1)%4]
+      : terminal==='gates' ? (channel.state.open?'Close':'Open')+' Gates of Justice'
+      : terminal==='span' ? (channel.state.split?'Lower':'Raise')+' escape span'
+      : swim?.cellar ? 'Swim to either stair' : bridgeControl ? (court.bridge.state.raised ? 'Lower drawbridge' : 'Raise drawbridge') : ladderControl ? (ladderControl.down ? 'Descend ladder' : 'Climb to rooftops') : gateControl ? (gateControl.locked ? 'Unlock gate' : 'Lock gate') : rider
       ? seatAction(rider, trip)
       : overview
         ? 'Return to play'
@@ -1520,7 +1550,7 @@ export async function sail() {
       const eyes = rider
         ? { ...passengerEye(ridingPose), yaw: rider.gaze, pitch: rider.tilt }
         : swim
-          ? { x: p.x, y: 0.42, z: p.z, yaw: p.yaw, pitch }
+          ? { x: p.x, y: 0.42+(swim.surface??0), z: p.z, yaw: p.yaw, pitch }
           : { ...seat.copy(camera.position), yaw: p.yaw, pitch }
       sight.apply(
         view,

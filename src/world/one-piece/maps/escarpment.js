@@ -98,10 +98,11 @@ export function rearCrossing(k) {
   const stone = 0xefeddf,
     ash = 0x7991a0
   const rear=hesitation.center-hesitation.length/2
-  box(ash,0,hesitation.beamY,(rear-274.5)/2,hesitation.width,hesitation.thickness,-274.5-rear)
+  for(const [a,b] of [[rear,-300.5],[-288.5,-274.5]]) box(ash,0,hesitation.beamY,(a+b)/2,hesitation.width,hesitation.thickness,b-a)
   for(const [a,b] of [[-7,-5.49],[-1.83,7]])
     box(ash,(a+b)/2,hesitation.beamY,-268.25,b-a,hesitation.thickness,12.5)
   for (let j = 3; j < 31; j++) {
+    if(j>=16 && j<=21) continue
     const z = -257.5 - j * 2
     for (let i = -3; i <= 3; i++)
       if(j>8 || (i!==-2 && i!==-1)) box((i + j) % 2 ? 0xc4ccd1 : 0xb8c2ca, i * 1.83, 2.5, z, 1.825, 0.08, 1.994)

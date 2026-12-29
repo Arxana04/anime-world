@@ -1,3 +1,4 @@
+import { escapeRoute } from './enies/escape.js'
 import { breakables } from './enies/damage.js'
 import { footing } from './enies/basement.js'
 import { halls, shell } from './enies/buildings.js'
@@ -531,6 +532,7 @@ export function justice(scene, clock, grain, folk) {
   gatehouse(k, flag)
   rearKeep(k, tower, flag)
   rearCrossing(k)
+  const escape=escapeRoute(town,k,strata)
   escarpment(k)
   const grass = gardens(town, k, clock)
   const detail = k.finish(true)
@@ -544,10 +546,11 @@ export function justice(scene, clock, grain, folk) {
   }
   update.damage=breakables(town,strata)
   update.strata = strata
+  update.escape=escape
   update.bridge = bridge
   update.obstacle = (x,z,y,r) => entry.blocks(x,z,y,r) || bridge.hit(x,z,y,r)
   update.entry = entry
-  update.free = (x,z,p,y) => bridge.pass(x,z) && !entry.blocks(x,z,y) && (y > 9 || guards.free(x,z,p))
+  update.free = (x,z,p,y) => escape.pass(x,z) && bridge.pass(x,z) && !entry.blocks(x,z,y) && (y > 9 || guards.free(x,z,p))
   update.detail = (camera, mirror = false, shadows = false) => {
     if (!town.visible) return
     local.copy(camera.position).sub(town.position)

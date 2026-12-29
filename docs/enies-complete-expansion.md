@@ -115,3 +115,11 @@ Tower combat uses the same floor query as walking for strikes. B1, the roofs and
 ### Escape and ocean plan
 
 Keep the axial view clear from Keep Shore. Put transfer berthing east of the axis, the water control west of the tower hall, and paired leaves at Z −460 with a clear 50 m shipping lane. Use the same gate aperture for swimmers, hulls and riders. Test both travel directions under flood, the gate interlock, and current strength beside each leaf. Stage the event only via an explicit developer control. Preserve normal patrol IDs and provide an independent reset.
+
+### Operating the escape route
+
+Use F on the west side of Justice Stairs (751, −240) to cycle dry, shallow, partial and deep flooding. Water rises at 0.88 m/s. The high setting retains breathing room. The avatar uses the ordinary dive state, stroke movement, camera and pose. Approach either sloping stair to regain footing. The first deep-water capture showed an arch across the swimmer. Raise the springline and reserve headroom below it.
+
+The Bridge of Hesitation has two hinged 6 m sections. F at (764, −286.5) or (764, −302.5) toggles them. Continue north to Keep Shore and use F beside the control to move the sea gates. [Closed](captures/enies/expansion/escape/closed.jpg) and [open](captures/enies/expansion/escape/open.jpg) show the same viewpoint. A berth at (782, −393) connects to the timber pier at X 775, using the original ship's starboard gangway. The ship must be sailed there. The central outflow and paired vortices respond to aperture, with local drift on the swimmer, mount and keel.
+
+The focused sea and Enies suites passed 111 tests. The original verge test now permits the timber dock footprint and checks another 18 metres offshore. The berth, gate closure interlock, hull passage and changes of depth have simulation coverage. A complete boarding voyage from Water Seven remains unverified.

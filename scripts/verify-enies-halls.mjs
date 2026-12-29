@@ -28,7 +28,7 @@ try {
       await p.keyboard.up('Shift')
     }
   }
-  for(const b of buildings) {
+  for(const b of buildings.filter(b=>!process.env.HALL || b.id===process.env.HALL)) {
     const name=b.id==='tribunal'?'High Court Stairs':'Justice Stairs'
     await p.click('#route')
     await p.getByRole('button',{name,exact:true}).click()
