@@ -1,3 +1,4 @@
+import { belowDeck, soffit } from './enies/layout.js'
 import { shoreTarget } from './coast.js'
 import { jettyAt, lowRail, roofed, sheltered } from './shallows.js'
 import { openSea } from './access.js'
@@ -310,7 +311,9 @@ export function swimView(camera, p, state, t, pitch, wakes, now) {
     if (Math.abs(u) < 68 && ((v > 75.9 && v < 94) || crossings.some((b) => Math.abs(b - v) < 3.64)))
       cap = 1.11
     // Stay below the boards of a pier.
-    if (roofed(u, v)) cap = 1.11
+    if (roofed(u, v)) cap = Math.min(cap, 1.11)
+    // Reserve near-plane clearance along the entire boom, including wave crests.
+    if (belowDeck(u, v)) cap = Math.min(cap, soffit - 0.14 - 0.51 - y)
     boom = d
   }
   const angle = Math.max(0.09, Math.min(1.22, 0.25 - pitch))

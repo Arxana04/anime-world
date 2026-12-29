@@ -1,6 +1,7 @@
 import { planters, keep, onKeep, pierPlanter } from './greens.js'
 
-export const courtX = 760
+import { courtX } from './enies/layout.js'
+export { courtX }
 // Half-plan, in local metres. Split the longitudinal boards at the crosspiece
 // so their surfaces meet without overlapping or leaving a seam.
 export const piers = [

@@ -3,8 +3,8 @@ import { cream, gold, iron, pi } from './kit.js'
 import { gallery } from './steps.js'
 const { axis, outer, start, steps, tread, rise, width, depth, end } = gallery
 const top = start - steps * tread
-const floor = 2.54,
-  level = floor + rise * steps
+import { paving as floor } from './enies/layout.js'
+const level = floor + rise * steps
 const marble = 0xfff9ec,
   slate = 0x6a8598,
   jade = 0x14775e

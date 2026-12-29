@@ -87,9 +87,11 @@ import {
   walkable,
   radius,
   move,
+  trainX,
   rideSeconds,
   aboard,
 } from './maps/route.js'
+import { daylightWeight } from './maps/enies/layout.js'
 import './sea.css'
 
 export async function sail() {
@@ -880,12 +882,15 @@ export async function sail() {
     sight.unveil()
     const lightPhase=daylight.step(dt,portHour(clock.value+timeOffset))
     const townTime=daylight.mode==='cycle'?clock.value+timeOffset:((lightPhase.hour+16)%24)*20
-    const elevation=lightPhase.elevation
-    const skyPhase=lightPhase.name
+    const localDay = encounter ? 0 : ride === null
+      ? daylightWeight(p.x, p.z)
+      : daylightWeight(trainX(stop, ride), 96)
+    const elevation = T.MathUtils.lerp(lightPhase.elevation, 1, localDay)
+    const skyPhase = localDay === 1 ? 'day' : lightPhase.name
     if(canvas.dataset.light!==skyPhase) canvas.dataset.light=skyPhase
     const day = T.MathUtils.smoothstep(elevation, -0.34, 0.25)
     const night = 1 - T.MathUtils.smoothstep(elevation, -0.45, -0.08)
-    sky.uniforms.dusk.value = Math.max(1-day,lightPhase.glow*.74)
+    sky.uniforms.dusk.value = Math.max(1-day,lightPhase.glow*.74*(1-localDay))
     sky.uniforms.night.value = night
     scene.fog.density = ride === null && stop && !overview && !boat?.merry ? 0.0032 : 0.00131
     scene.fog.color.lerpColors(morning, midnight, night)

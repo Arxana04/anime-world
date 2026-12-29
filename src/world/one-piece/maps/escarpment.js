@@ -1,3 +1,4 @@
+import { hesitation } from './enies/layout.js'
 import { cream, gold, iron, pi } from './kit.js'
 
 // Vertical ledges set outside the walking envelope. Keep the central path open.
@@ -97,7 +98,7 @@ export function rearCrossing(k) {
   const { box, post, part, ball, sign } = k
   const stone = 0xefeddf,
     ash = 0x7991a0
-  box(ash, 0, 1.701, -287.51, 14, 1.55, 62.03)
+  box(ash, 0, hesitation.beamY, hesitation.center, hesitation.width, hesitation.thickness, hesitation.length)
   for (let j = 3; j < 31; j++) {
     const z = -257.5 - j * 2
     for (let i = -3; i <= 3; i++)

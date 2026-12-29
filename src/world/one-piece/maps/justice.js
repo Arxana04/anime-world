@@ -1,3 +1,4 @@
+import { crossing, falls, gates } from './enies/layout.js'
 import * as nodes from './material-nodes.js'
 import { courtVisibility } from './courtVisibility.js'
 import { rimSpray } from './spray.js'
@@ -16,20 +17,20 @@ import { watch } from '../character/people.js'
 
 function abyss(parent, clock, grain) {
   const sheet = new T.Mesh(
-    new T.CylinderGeometry(151, 137, 114, 384, 48, true),
+    new T.CylinderGeometry(falls.radius, 137, falls.depth, 384, 48, true),
     nodes.waterfall({uniforms: { time: clock, grain: { value: grain } },side: T.BackSide,}),
   )
-  sheet.position.set(0, -56.75, -128)
+  sheet.position.set(0, 0.25 - falls.depth / 2, falls.z)
   // The vertex shader curls the rim out over the sea.
   sheet.geometry.computeBoundingSphere()
   sheet.geometry.boundingSphere.radius += 4
   parent.add(sheet, rimSpray(clock))
   const bottom = new T.Mesh(
-    new T.CircleGeometry(152, 128),
+    new T.CircleGeometry(falls.radius + 1, 128),
     nodes.whiteWater({uniforms: { time: clock, grain: { value: grain } },}),
   )
   bottom.rotation.x = -pi / 2
-  bottom.position.set(0, -112, -128)
+  bottom.position.set(0, 2 - falls.depth, falls.z)
   parent.add(bottom)
 }
 
@@ -93,7 +94,7 @@ export function justice(scene, clock, grain, folk) {
     }
   }
   terrace(-114, 144, 144, 39)
-  terrace(-206, 11.8, 40, 1.85)
+  terrace((crossing.start + crossing.end) / 2, crossing.width, crossing.start - crossing.end, crossing.thickness)
   terrace(-244, 58, 36, 68)
   for (const side of [-1, 1]) {
     for (let j = 0; j < 23; j++) {
@@ -200,8 +201,8 @@ export function justice(scene, clock, grain, folk) {
         box(stone, (i * w) / 18, h + 2, z + dir * 4.47, 1.39, 1.17, 1.37)
     }
   }
-  portal(13, 53, 26, 6)
-  portal(-36, 36, 19, 6.6)
+  portal(gates[0].z, gates[0].half * 2, 26, 6)
+  portal(gates[1].z, gates[1].half * 2, 19, 6.6)
   for (const z of [-239, -243, -247, -251, -255]) {
     part('arch', cream, 0, 8, z, 10.9, 10.25, 6)
     for (const s of [-1, 1]) {
