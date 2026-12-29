@@ -51,18 +51,18 @@ export function circulation(index,k,building) {
       wall(9.55,-8.65,5.6,0.24,y,h)
       wall(9.55,8.65,5.6,0.24,y,h)
     }
-    if(roof && k) {
+    if(roof) {
       for(let i=-7;i<=7;i++) {
-        k.box(cool,-3,y+0.012,z+i,18.6,0.018,0.04)
-        k.box(cool,i-3,y+0.012,z,0.04,0.018,16.9)
+        k?.box(cool,-3,y+0.012,z+i,18.6,0.018,0.04)
+        k?.box(cool,i-3,y+0.012,z,0.04,0.018,16.9)
       }
       for(const side of [-1,1]) for(const u of [-11.5,5.4]) {
-        const v=z+side*7.48
+        const v=z+side*4.02
         index.add(label+'-turret',u,v,1.54,1.54,y+3,3,0,true)
-        k.post(cream,u,y+1.16,v,1.43,2.32,1.43)
-        k.post(gold,u,y+2.33,v,1.64,0.18,1.64)
-        k.part('cone',jade,u,y+2.96,v,1.91,1.25,1.91)
-        k.ball(gold,u,y+3.62,v,0.24,0.29,0.24)
+        k?.post(cream,u,y+1.16,v,1.43,2.32,1.43)
+        k?.post(gold,u,y+2.33,v,1.64,0.18,1.64)
+        k?.part('cone',jade,u,y+2.96,v,1.91,1.25,1.91)
+        k?.ball(gold,u,y+3.62,v,0.24,0.29,0.24)
       }
     }
     const railHeight=roof ? 1.1 : h

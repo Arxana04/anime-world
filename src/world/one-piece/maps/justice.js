@@ -1,3 +1,4 @@
+import { breakables } from './enies/damage.js'
 import { footing } from './enies/basement.js'
 import { halls, shell } from './enies/buildings.js'
 import { drawbridge } from './enies/drawbridge.js'
@@ -541,6 +542,7 @@ export function justice(scene, clock, grain, folk) {
     update.detail(camera, false, shadows)
     return guards(time, active, p, chat, dt, camera)
   }
+  update.damage=breakables(town,strata)
   update.strata = strata
   update.bridge = bridge
   update.obstacle = (x,z,y,r) => entry.blocks(x,z,y,r) || bridge.hit(x,z,y,r)
@@ -549,6 +551,7 @@ export function justice(scene, clock, grain, folk) {
   update.detail = (camera, mirror = false, shadows = false) => {
     if (!town.visible) return
     local.copy(camera.position).sub(town.position)
+    update.damage.detail(local)
     roomVisibility(local,mirror)
     grass(local, mirror)
     detail({ position: local }, mirror, false, mirror || shadows ? null : viewBounds(camera))

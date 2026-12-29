@@ -19,10 +19,10 @@ try {
     const sign=Math.sign(value-start)
     if(Math.abs(value-start)<0.23) return
     const key=axis?(sign<0?'w':'s'):(sign<0?'a':'d')
-    if(axis) await p.keyboard.down('Shift')
+    if(axis && sign<0) await p.keyboard.down('Shift')
     await p.keyboard.down(key)
     try {
-      await p.waitForFunction(([i,s,n])=>s*(Number(document.querySelector('body>canvas').dataset.position.split(',')[i])-n)>-0.12,[axis,sign,value],{timeout:22000})
+      await p.waitForFunction(([i,s,n])=>s*(Number(document.querySelector('body>canvas').dataset.position.split(',')[i])-n)>-0.12,[axis,sign,value],{timeout:35000})
     } finally {
       await p.keyboard.up(key)
       await p.keyboard.up('Shift')

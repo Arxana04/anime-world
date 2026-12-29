@@ -107,3 +107,11 @@ Basement detail plan. The west stair at X −9 descends from Z −241 to −252.
 East stairs use two 10.8 m flights and an intermediate landing per level. Court elevations in metres are 2.56, 12, 20, 28, 37.4, 47.1 and 56.81. Tower elevations are 2.56, 14, 23, 32, 41, 50, 59, 68 and 78.87. The existing public passages serve as F1. Rear windows, layered pilasters and lights frame a central room on each upper floor. The galley, paired bath and training areas, paired stone and timber halls and B1 provide arena space. These areas do not script named boss fights.
 
 Chrome descended from Justice Stairs at X 751, crossed the vault at Z −255 and emerged at X 756.47, Z −276.1. The return eye height matched 4.23 m. The stair simulation covers both buildings and tests the paired rooms with their fixtures present. See [the courtroom](captures/enies/expansion/halls/tribunal-1.jpg) and [the dry vault](captures/enies/expansion/halls/vault.jpg).
+
+A Chrome sprint reached the roof but stalled at world X 766.53, Z −152.86. A turret blocked the exit lane at the parapet. Moving its centre from 7.48 to 4.02 m off the building centreline cleared the path on the rerun. The new test includes the turret even without a renderer. The [roof](captures/enies/expansion/halls/tribunal-6.jpg) and [archives](captures/enies/expansion/halls/tribunal-3.jpg) are taken from the stair entrance.
+
+Tower combat uses the same floor query as walking for strikes. B1, the roofs and the paired rooms have separate breakable IDs and collision. Hits crack an object, then replace it with low debris. Damage tests exercise the state and collision, not a complete fight.
+
+### Escape and ocean plan
+
+Keep the axial view clear from Keep Shore. Put transfer berthing east of the axis, the water control west of the tower hall, and paired leaves at Z −460 with a clear 50 m shipping lane. Use the same gate aperture for swimmers, hulls and riders. Test both travel directions under flood, the gate interlock, and current strength beside each leaf. Stage the event only via an explicit developer control. Preserve normal patrol IDs and provide an independent reset.

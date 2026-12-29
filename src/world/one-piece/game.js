@@ -245,11 +245,21 @@ export async function sail() {
   })
   // The four attacks work on every street. Nobody swings a sword in a saloon,
   // at the helm or in the middle of a conversation.
+  const targetFloor = {}
+  function strikeGround(x,z,y) {
+    if(!stop || !Number.isFinite(y)) return feetAt(x,z)
+    if(!court.strata.sample(targetFloor,x-760,z,y,streetHeight(x,z))) return null
+    if(targetFloor.id==='street' && !walkable(x,z)) return null
+    return targetFloor.ground
+  }
   const strikes = combat(scene, {
-    open: (x, z) => walkable(x, z),
-    floor: feetAt,
+    open: (x,z,y) => strikeGround(x,z,y)!==null && (!stop || court.free(x,z,p,y)),
+    floor: (x,z,y) => strikeGround(x,z,y) ?? y,
     aim: (range, yaw) => folk.aim({ x: p.x, y: feetAt(p.x, p.z), z: p.z }, yaw, range),
-    land: (attack, point, slot) => folk.strike(point, attack.radius, slot, p),
+    land: (attack, point, slot) => {
+      if(stop) court.damage.hit(point,attack.radius,feetAt(p.x,p.z))
+      return folk.strike(point, attack.radius, slot, p)
+    },
   })
   try {
     stop = sessionStorage.getItem('aw:sea-stop') === '1' ? 1 : 0

@@ -59,3 +59,27 @@ test('tower fixtures leave a clear stair door and an opening between paired aren
     }
   }
 })
+
+test('roof finials do not seal the landing when a sprint ends against the parapet',()=>{
+  for(const b of buildings) {
+    const index=levels()
+    circulation(index,null,b)
+    for(let x=4;x<11;x+=0.08) assert.ok(index.sample({},x,b.z+8.14,b.levels.at(-1),2.54))
+  }
+})
+
+import { breakables } from '../src/world/one-piece/maps/enies/damage.js'
+test('an impact only breaks masonry on its own storey and clears the same collision',()=>{
+  const index=levels()
+  const d=breakables(null,index)
+  const point={x:752,z:-252}
+  const clear=()=>index.sample({},-8,-252,50,50)
+  d.hit(point,3,41)
+  assert.equal(clear(),false)
+  d.hit(point,3,50)
+  assert.equal(clear(),false)
+  d.hit(point,3,50)
+  assert.equal(clear(),true)
+  d.set(d.pieces.find(p=>p.id==='masonry'),0)
+  assert.equal(clear(),false)
+})
