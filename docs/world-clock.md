@@ -63,3 +63,12 @@ The 568 × 320 touch check turns the emulated phone upright while the clock is o
 The desktop opening played to its natural end at 45.04 s. In separate keyboard and touch passes, `scripts/verify-travel-ui.mjs` checked the title list, Traveler menu and gate directory at 12 viewport sizes apiece. It visited Soul Society, Infinity Castle, Enies Lobby, Jujutsu Kaisen, My Hero Academia and Fullmetal Alchemist without reloading between gates. It reopened the clock after crossings, checked the menu and dial agreed, canceled back to the same button and checked Auto and custom graphics after travel. Both passes completed all 36 layout cases, including the expected portrait pause on touch.
 
 Reproduce with a development server using `ORIGIN` for the clock and travel scripts, `APP` for `scripts/verify-cursor.mjs` and `LAUNCH_URL` for `scripts/verify-interface.mjs`. The interface checks passed on WebGPU and WebGL 2 across 18 audited states. The reports covered keyboard focus, touch-sized layouts, story checkpoints and a nonempty photo download. Automated checks alone cannot establish accessibility conformance.
+
+### Hidden Leaf and Episode 1
+
+An extended check exposed two timing faults. In free roam the village paused behind the Traveler menu but resumed while the dial was open. Canceling changed 11:01 to 11:05. During a story scene the village skipped the sky update entirely. Confirming midnight left the transition at 11:00 and blocked the next menu opening.
+
+The village now uses the shared dialog pause. A chapter supplies the hour for its outdoor lighting until the player chooses to wait. The solar clock continues to update during an episode. Only the time of day advances by the selected interval. Interior sets retain their own lights.
+
+- `scripts/verify-clock.mjs` compares the menu and dial, holds the dial open in Hidden Leaf and compares the time again on cancel. A separate test at 1250 × 710 and 568 × 320 held 11:01 through three cancellations, then returned to 11:01 after a 48-hour wait.
+- `scripts/verify-interface.mjs` resumes the Sage dialogue, selects midnight, reopens the menu and compares the saved checkpoint. Additional browser visits checked the opening, interrogation, forest pursuit and exploration. The forest view changed from daylight to moonlight with the same objective. The Sage's chamber kept its own light. See the local `references/clock-story-before`, `references/clock-story-after` and `references/clock-leaf-after` reports.

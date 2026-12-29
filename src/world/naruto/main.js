@@ -1,4 +1,5 @@
 import { environmentClock } from '../../render/lighting-cycle.js'
+import { hours } from '../../shared/clock.js'
 import { stageParty } from '../../entry/party.js'
 import { bystanders } from '../../shared/combat/bystanders.js'
 import { eyeView } from '../../shared/view.js'
@@ -62,18 +63,30 @@ export async function village() {
   const daylight = atmosphere(b)
   const villageClock = environmentClock(11)
   const sun = scene.getObjectByProperty('isDirectionalLight', true)
-  const lighting = (dusk, night=0) => {
-    if(daylight(dusk,night))renderer.shadowMap.needsUpdate=true
+  let lastGlow, lastNight
+  function lighting(glow, night = 0) {
+    if (glow === lastGlow && night === lastNight) return
+    lastGlow = glow
+    lastNight = night
+    if (daylight(glow, night)) renderer.shadowMap.needsUpdate = true
     b.mat.sunDir.value.copy(sun.position).sub(sun.target.position).normalize()
-    const lit = Math.max(Number(dusk),night)
-    b.mat.window.emissiveIntensity=lit*.83
-    b.mat.paper.emissiveIntensity=.62+lit*1.08
+    const lit = Math.max(glow, night)
+    b.mat.window.emissiveIntensity = lit * 0.83
+    b.mat.paper.emissiveIntensity = 0.62 + lit * 1.08
   }
-  function tickSky(dt){
-    const phase=villageClock.step(dt)
-    lighting(phase.glow,phase.night)
-    const mode=phase.name
-    if(renderer.domElement.dataset.light!==mode)renderer.domElement.dataset.light=mode
+  let storyDusk = false
+  let followStoryTime = true
+  function tickSky(dt, inStory = false) {
+    // A chapter supplies its own hour until the traveler chooses to wait.
+    // Keep the original lighting cues and advance only the sky on a time skip.
+    if (villageClock.waiting) followStoryTime = false
+    const directed = inStory && followStoryTime
+    const cue = storyDusk ? hours.sunset : hours.day
+    const phase = villageClock.step(dt, directed ? cue : undefined)
+    if (directed && villageClock.mode === 'cycle') lighting(Number(storyDusk))
+    else lighting(phase.glow, phase.night)
+    if (renderer.domElement.dataset.light !== phase.name)
+      renderer.domElement.dataset.light = phase.name
   }
   tickSky(0)
   const forecast = weather(scene, b.mat)
@@ -198,14 +211,7 @@ export async function village() {
   })
   let prologue,
     lastCut
-  const frames = timeline(
-    renderer,
-    draw,
-    () =>
-      !!document.querySelector(
-        '#preferences[open],#companion[open],#photo-studio[open],#story-log[open],#wardrobe[open],#atlas[open]',
-      ),
-  )
+  const frames = timeline(renderer, draw)
   function present(world, view) {
     particles.draw()
     hud.tick(performance.now(), view)
@@ -229,6 +235,7 @@ export async function village() {
   function draw(t, dt) {
     eyes.unveil()
     const stage = prologue?.(dt, t * 0.001)
+    tickSky(dt, !!stage)
     population.visible = !stage
     if (stage) {
       strikes.rest(dt)
@@ -251,7 +258,6 @@ export async function village() {
       return
     }
     prologue = null
-    tickSky(dt)
     const duelView = fight(dt, camera)
     if (duelView) {
       particles.step(dt, null)
@@ -372,7 +378,9 @@ export async function village() {
         follow,
         visitors,
         update,
-        lighting,
+        lighting: (dusk) => {
+          storyDusk = dusk
+        },
         renderer,
       })
     running = true

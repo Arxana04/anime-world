@@ -67,6 +67,7 @@ try {
     }
     const open = async (shift = false, keyboard = false) => {
       await showMenu(shift)
+      const departure = await entry.locator('time').textContent()
       if (!shift && !keyboard && (name === all[0] || touch)) await shot('menu')
       if (touch) await entry.tap()
       else if (keyboard) {
@@ -76,6 +77,7 @@ try {
       } else await entry.click()
       await clock.waitFor()
       assert.equal(await menu.count(), 0)
+      assert.equal(await clock.locator('.wc-readings b').first().textContent(), departure)
       const overflow = await clock.evaluate((el) => [
         el.scrollWidth - el.clientWidth,
         el.scrollHeight - el.clientHeight,
@@ -84,6 +86,7 @@ try {
         overflow.every((n) => n < 2),
         'Clock clipped by ' + overflow,
       )
+      return departure
     }
     const target = async (dx, dy) => {
       const b = await dial.boundingBox()
@@ -147,7 +150,10 @@ try {
       await shot('start')
       assert.equal(report.start[0], 'day')
       assert.deepEqual(report.start.slice(2), [width, height])
-      await open()
+      const departure = await open()
+      // In the village one real second normally advances two game minutes.
+      // Keep the dial open long enough to catch a running background clock.
+      if (name === 'leaf') await p.waitForTimeout(1000)
       await tapNearHand(-12)
       if (touch && name === all[0]) {
         const selection = await dial.getAttribute('aria-valuenow')
@@ -210,6 +216,7 @@ try {
       await clock.waitFor({ state: 'detached' })
       assert.equal(await p.locator('body>canvas').getAttribute('data-light'), 'day')
       await menu.waitFor()
+      assert.equal(await entry.locator('time').textContent(), departure, 'Time drifted on cancel')
       assert.ok(
         await entry.evaluate((el) => document.activeElement === el),
         'Cancel must restore Clock focus',

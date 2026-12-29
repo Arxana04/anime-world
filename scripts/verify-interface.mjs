@@ -135,6 +135,27 @@ try {
   await audit('dialogue-large')
   await menu()
   assert.ok(await find(act('gates')).isDisabled())
+  // A scripted scene owns its lighting until the traveler chooses a time.
+  // The sky must finish the wait without advancing the story or blocking ~.
+  const beforeWait = await page.evaluate(() => localStorage.getItem('aw:arrival:female'))
+  assert.equal(await find(act('clock') + ' time').textContent(), '12:00')
+  await click(act('clock'))
+  await until('#world-clock[open]')
+  await press('Home')
+  for (let hour = 0; hour < 12; hour++) await press('PageUp')
+  assert.equal(await find('#world-clock [data-time]').textContent(), '00:00')
+  await press('Enter')
+  await page.waitForFunction(
+    () =>
+      document.querySelector('body > canvas')?.dataset.light === 'night' &&
+      !document.querySelector('#world-clock,#clock-passage'),
+    undefined,
+    { timeout: 15000 },
+  )
+  assert.equal(await find('#mission').getAttribute('data-step'), 'sage-0')
+  assert.equal(await page.evaluate(() => localStorage.getItem('aw:arrival:female')), beforeWait)
+  await menu()
+  assert.match(await find(act('clock') + ' time').textContent(), /^00:/)
   await click(act('journal'))
   await audit('journal')
   await press('Escape')
