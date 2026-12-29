@@ -43,6 +43,24 @@ try {
   await shot('brass')
   assert.match(await p.locator('.exchange').innerText(),/brass/i)
   await p.keyboard.press('Escape')
+  if(process.env.EVENT){
+    await go('Judicial Avenue')
+    const phase=name=>p.waitForFunction(v=>document.querySelector('body>canvas').dataset.busterCall===v,name)
+    await phase('normal')
+    await p.keyboard.press('b')
+    for(const name of ['warning','siege','damage','evacuation','aftermath']){
+      await phase(name)
+      await p.waitForTimeout(name==='damage'?8000:500)
+      await shot(name)
+    }
+    await p.reload()
+    await p.locator('#launch').waitFor({state:'detached'})
+    await phase('aftermath')
+    await p.keyboard.press('r')
+    await phase('normal')
+    await p.waitForTimeout(600)
+    await shot('reset')
+  }
   assert.deepEqual(errors,[])
 } finally {
   await browser.close()

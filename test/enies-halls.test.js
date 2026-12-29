@@ -78,7 +78,7 @@ test('an impact only breaks masonry on its own storey and clears the same collis
   assert.equal(clear(),false)
   d.hit(point,3,50)
   assert.equal(clear(),false)
-  d.hit(point,3,50)
+  for(let i=0;i<3;i++) d.hit(point,3,50)
   assert.equal(clear(),true)
   d.set(d.pieces.find(p=>p.id==='masonry'),0)
   assert.equal(clear(),false)

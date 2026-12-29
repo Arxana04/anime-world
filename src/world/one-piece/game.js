@@ -1,3 +1,5 @@
+import { mechanisms } from './maps/enies/mechanisms.js'
+import { campaign,phases } from './maps/enies/campaign.js'
 import { labels } from './maps/enies/tides.js'
 import { climbRoute } from './maps/enies/roofs.js'
 import { walker, trimBoom } from './maps/enies/levels.js'
@@ -174,6 +176,7 @@ export async function sail() {
     shown = null
   const train = locomotive(scene)
   const whistleSound = whistle()
+  const mechanicalSound=mechanisms()
   let rider = null,
     steady = false,
     volume = 0
@@ -239,6 +242,11 @@ export async function sail() {
   // Rides and scenes carry the traveler, so the stick steps aside.
   let grounded = false
   const start = new URLSearchParams(location.search)
+  const developer=start.get('eniesDev')==='1'
+  let storage
+  try { storage=localStorage } catch { /* Private mode. */ }
+  const island=campaign(court,storage)
+  listenRealm('pagehide',island.save)
   const sight = eyeView({
     blocked: () => overview || !!chat.active || !menu.hidden || !!lift || !!encounter,
     ride: () => {
@@ -263,7 +271,7 @@ export async function sail() {
     land: (attack, point, slot) => {
       if(stop) {
         court.damage.hit(point,attack.radius,feetAt(p.x,p.z))
-        court.security.strike()
+        if(!island.state.phase) court.security.strike()
       }
       return folk.strike(point, attack.radius, slot, p)
     },
@@ -852,6 +860,14 @@ export async function sail() {
     if (activatesControl(e)) return
     if (document.querySelector('dialog[open]')) return
     if (chat.key(e)) return
+    if(developer && stop && !room && !e.repeat && !chat.active && ride===null){
+      if(e.code==='KeyB') return island.trigger()
+      if(e.code==='KeyR') {
+        place(points.findIndex(v=>v.name==='Judicial Avenue'))
+        island.reset()
+        return
+      }
+    }
     if (e.code === 'KeyC' && !e.repeat && !flying) boat?.merry ? voyage.look() : viewSwitch.onclick()
     if (e.code === 'KeyF' && !e.repeat) board()
     if (e.code === 'Space' && menu.hidden) {
@@ -1012,6 +1028,10 @@ export async function sail() {
         return
       }
     }
+    island.tick(dt,stop && !room && ride===null,p)
+    court.bombard(island.state,clock.value,p)
+    if(stop && !room) mechanicalSound(dt,volume,court,island.state.phase,p)
+    canvas.dataset.busterCall=phases[island.state.phase]
     court.security.tick(dt)
     canvas.dataset.security=court.security.state.level
     channel.update(dt,p,voyage.position,clock.value)
@@ -1282,7 +1302,7 @@ export async function sail() {
     }
     write(
       title,
-      lift
+      stop && island.state.phase ? 'Buster Call · '+phases[island.state.phase] : lift
         ? 'Water Lift'
         : swim
           ? 'Swimming'

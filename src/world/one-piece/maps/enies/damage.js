@@ -10,11 +10,11 @@ export function breakables(town,index) {
     const width=stone?2.6:1.68, height=stone?3.24:1.27
     const shape=index.add(id,x,z,width,0.96,y+height,height,0,true)
     const views=[]
-    for(let stage=0;stage<3;stage++){
+    for(let stage=0;stage<5;stage++){
       const group=new Group()
       group.position.set(x,y,z)
       const k=jointKit(group)
-      if(stage===2) {
+      if(stage===4) {
         for(let n=0;n<12;n++) {
           const a=n*2.4
           k.box(stone?0x89959c:0x8d5534,Math.cos(a)*(0.27+n/11),0.065,0.67*Math.sin(a),0.34,0.13,0.26,a)
@@ -31,6 +31,10 @@ export function breakables(town,index) {
         if(stage) for(const s of [-1,1]) for(let j=0;j<5;j++)
           k.beam(0x372b26,[j%2*0.28,j*height/5,s*0.493],[(1-j%2)*0.28,(j+1)*height/5,s*0.493],0.062)
       }
+      if(stage===2 || stage===3) {
+        group.scale.y=stage===2?0.7:0.32
+        group.rotation.z=stage===2?0.09:0.2
+      }
       k.finish()
       town?.add(group)
       views.push(group)
@@ -41,17 +45,19 @@ export function breakables(town,index) {
   }
   function set(piece,stage) {
     piece.stage=stage
-    piece.shape.disabled=stage===2
+    piece.shape.disabled=stage===4
+    const height=piece.shape.thickness
+    piece.shape.y=piece.y+height*(stage===2?0.7:stage===3?0.32:1)
   }
   function hit(point,radius,y) {
     for(const part of pieces)
       if(Math.abs(part.y-y)<2 && Math.hypot(point.x-courtX-part.x,point.z-part.z)<radius+0.6)
-        set(part,Math.min(2,part.stage+1))
+        set(part,Math.min(4,part.stage+1))
   }
   function detail(eye) {
     for(const p of pieces) {
-      const near=Math.abs(eye.y-p.y)<11 && Math.abs(eye.z-p.z)<46 && Math.abs(eye.x-p.x)<45
-      for(let i=0;i<3;i++) p.views[i].visible=near && i===p.stage
+      const near=(p.exposed || Math.abs(eye.y-p.y)<11) && Math.abs(eye.z-p.z)<46 && Math.abs(eye.x-p.x)<45
+      for(let i=0;i<5;i++) p.views[i].visible=near && i===p.stage
     }
   }
   for(const args of [
@@ -59,5 +65,7 @@ export function breakables(town,index) {
     ['screen',2,41,-253],['masonry',-8,50,-252,true],['dispatch',2,50,-252],
     ['bench',-7,56.81,-165],['cargo',-8,78.87,-251],
   ]) add(...args)
+  for(const [i,[x,z]] of [[-5,-54],[5,-64],[-5,-90],[5,-120],[-10,-181],[9,-233],[4,-281],[4,-306]].entries())
+    add('barricade-'+i,x,2.54,z,i%2===0).exposed=true
   return {pieces,hit,set,detail,add}
 }

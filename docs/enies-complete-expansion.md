@@ -42,7 +42,7 @@ Chrome 159.0.8154.113, Apple M3, WebGPU, 2560 × 1440. Each row covers 90 animat
 
 Launch overlay removal took 37.86 s before and 4.61 s after. Cache warmup and other workloads were uncontrolled. Sampled JS heap grew from 211 to 221 MiB before and 295 to 306 MiB after. These short runs cannot establish a leak or a speedup. Both missed the 16.7 ms target. GPU memory, draw calls, triangles, long sessions, M2 and mobile remain unmeasured in this comparison.
 
-[Before](captures/enies/expansion/before/Judicial%20Avenue.jpg) and [after](captures/enies/expansion/after/Judicial%20Avenue.jpg) show the same avenue. At 23:00 the cream stone and green panels remain sunlit. The existing courthouse still has a stepped green silhouette rather than the supplied triangular pediment. [Gallery comparison](captures/enies/expansion/after/Falls%20Gallery.jpg) shows the existing crossing. No architectural replacement is claimed.
+[Before](captures/enies/expansion/before/Judicial%20Avenue.jpg) and [after](captures/enies/expansion/after/Judicial%20Avenue.jpg) show the same avenue. At 23:00 the cream stone and green panels remain sunlit. At this baseline the courthouse still had a stepped green silhouette rather than the supplied triangular pediment. [Gallery comparison](captures/enies/expansion/after/Falls%20Gallery.jpg) shows the existing crossing.
 
 ## Expansion status
 
@@ -50,18 +50,26 @@ Launch overlay removal took 37.86 s before and 4.61 s after. Cache warmup and ot
 | --- | --- |
 | Local daylight at night, return to Water Seven by train | Complete and verified on the tested route |
 | Shared layout, geography, floor-aware walking, camera clearance and visibility | Partially implemented |
-| Gatehouses, upper floors, active locks and moving gate collision | Not implemented beyond existing doors |
-| Named giant cast | Blocked pending relevant character material. Original guards remain possible |
-| Town expansion, rooftop circulation, courthouse rooms and roof arena | Not implemented |
-| Moving drawbridge and controls | Not implemented |
-| Tower floors, basement, CP9 rooms and six combat environments | Not implemented |
-| Physical tunnel, flood transitions, escape gameplay, transfer docks and boarding | Not implemented |
-| Offshore gates, currents and whirlpools | Not implemented |
-| Security levels, NPC responses, Buster Call and evacuation | Not implemented |
-| Structural damage, fire, smoke, persistence and reset | Not implemented |
-| Visual and performance verification | Partially implemented |
+| Gatehouses, upper floors, active locks and moving gate collision | Partially implemented. Watch routes and sliding gates verified. No complete gatehouse interior network |
+| Named giant cast | Blocked pending supplied character material |
+| Original giant guards | Partially implemented. Distinct articulated rigs, conversation and collision. No full combat or stair routing |
+| Town expansion and rooftop circulation | Partially implemented. Three connected office roofs tested. Other roofs lack complete connections |
+| Courthouse stairs and roof | Complete and verified for six levels and return |
+| Courthouse chambers and exterior detail | Partially implemented. Central core accessible. Some wings remain solid |
+| Moving drawbridge and bank controls | Complete and verified for raising, blocking and lowering |
+| Tower F1–F8, B1 and roof circulation | Complete and verified on the stair routes |
+| CP9 combat environments | Partially implemented. Paired rooms, service floor and underground arena. No scripted fights, full NPC paths, dynamic mirrors or wet-floor physics |
+| Physical transfer passage, flooding, stair exits | Complete and verified on dry and high-water routes. Partial depth covered by simulation |
+| Escape bridge, docks and boarding | Partially implemented. Hinge tested and berth simulated. No escorted prisoner sequence |
+| Offshore gates, currents and whirlpools | Partially implemented. Chrome tested controls. Simulated hull and swimmer clearance. No volumetric displacement |
+| Security and evacuation | Partially implemented. Seven levels, patrol speed, dialogue and access change. No stair-aware fleeing AI |
+| Buster Call, ships, alarm and aftermath | Partially implemented. Six stages and offshore effects. Fleet uses visual hulls and is not boardable |
+| Damage, debris, fire and smoke | Partially implemented. Selected walls, barricades and cargo. Permanent shells, structural supports and many fixtures stay intact. No spreading fire |
+| Save and developer reset | Partially implemented. Event, damage and mechanical choices persist. No saved player coordinates or moving-leaf transforms |
+| Mechanical and alarm effects | Implemented but unverified by listening |
+| Visual and performance verification | Partially implemented. 60 FPS target unmet. No mobile or M2 verification |
 
-The proposed B1–F8 arrangement is unverified. Existing rooms still use the original interior system. No save schema changes or new destructive events are active.
+These are route-level results. Central floor plans and arena placement follow the supplied design sheet, with proportions adapted to the existing shells. Original separate interiors remain on their original addresses.
 
 ### Verification log
 
@@ -133,3 +141,11 @@ Brass and Sorrel are original gatekeepers designed for this project. The referen
 ### Event plan
 
 Use a developer URL flag and separate trigger and reset keys. Store phase time, mechanical targets, individual lock choices and damaged assembly IDs in a versioned local snapshot. Keep an earlier snapshot for recovery. Use authored damage, emissive flame, pooled smoke and moving ships east and west of the waterfall. Verify reset after reload and preserve the original normal entry when the event has never been requested.
+
+### Buster Call and recovery
+
+Open the Water Seven realm with `?realm=water-seven&stop=enies-lobby&eniesDev=1`. Press B to trigger the event while exploring the island. Press R to return to Judicial Avenue and reset island changes. Both keys require the developer flag. The event takes 49 simulation seconds to pass through warning, siege, damage and evacuation into aftermath. Leaving the island pauses progression. A fresh session without saved island data is peaceful.
+
+The version 1 record at `aw:enies:world` stores the phase, elapsed time, manual locks, mechanical targets, flood setting and damage by ID. The previous record guards against unreadable data. Unavailable storage leaves a session-only simulation. The existing train station selection remains separate. A normal reset clears the backup and restores the original collision and controls. The existing audio mixer gates the synthesized mechanism and alarm effects.
+
+Chrome opened [Brass's conversation](captures/enies/expansion/watch/brass.jpg), started the event, reached [damage](captures/enies/expansion/watch/damage.jpg) and [aftermath](captures/enies/expansion/watch/aftermath.jpg), reloaded the aftermath and verified [reset](captures/enies/expansion/watch/reset.jpg). Run EVENT=1 node scripts/verify-enies-watch.mjs. The first effects pass used many similar smoke shapes. The second batches the cones, smoke and debris into three instanced draws and reduces red light intensity.

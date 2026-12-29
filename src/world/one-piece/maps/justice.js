@@ -1,3 +1,4 @@
+import { bombardment } from './enies/bombardment.js'
 import { security } from './enies/security.js'
 import { wardens } from '../character/wardens.js'
 import { escapeRoute } from './enies/escape.js'
@@ -551,6 +552,11 @@ export function justice(scene, clock, grain, folk) {
     return giant??localGuard
   }
   update.damage=breakables(town,strata)
+  let event
+  update.bombard=(state,time,p)=>{
+    if(state.phase && !event) event=bombardment(town,update.damage)
+    event?.(state,time,p)
+  }
   update.strata = strata
   update.security=watchState
   update.escape=escape
