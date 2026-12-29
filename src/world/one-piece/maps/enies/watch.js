@@ -12,6 +12,31 @@ export function watchWalks(index,k) {
     const start = z+run, center = start+depth/2
     index.add(id+'-stairs',x,z+run/2,width,run,paving,0.65,lift)
     index.add(id,x,center,span,depth,top,0.63)
+    // Covered watch room on the inner end of each terrace. The open
+    // entrance faces the stair. The slot in the south wall overlooks town.
+    const side = Math.sign(x)
+    const u=x-side*4
+    const wall=(name,dx,dz,w,h,d,base,c)=>{
+      index.add(id+name,u+side*dx,center+dz,w,d,top+base+h,h,0,true)
+      k?.box(c,u+side*dx,top+base+h/2,center+dz,w,h,d)
+    }
+    wall('-canopy',0,0,4.23,0.29,5.9,3.48,ivory)
+    wall('-lintel',0,-2.56,3.88,0.52,0.45,2.98,green)
+    wall('-sill',0,-2.56,3.88,0.97,0.45,0,ivory)
+    wall('-west',-1.72,0,0.29,3.48,5.31,0,ivory)
+    wall('-desk',-0.91,0.24,0.97,1.08,2.37,0,0x654637)
+    for(const s of [-1,1]) {
+      wall('-jamb',1.72,1.91*s,0.29,3.48,1.62,0,ivory)
+      wall('-pier',s*1.54,-2.56,0.62,3.45,0.45,0,ivory)
+      k?.box(gold,u,top+3.44,center+2.86*s,4.25,0.09,0.14)
+    }
+    if(k) {
+      k.box(gold,u,top+1,center-2.56,3.91,0.07,0.57)
+      k.box(0xb78655,u-side*0.91,top+1.1,center+0.24,1.04,0.08,2.45)
+      for(let n=0;n<5;n++) k.box(n%2 ? green : slate,u-side*0.89,top+1.18+n*0.074,center-0.38,0.55,0.07,0.41,n*0.1)
+      k.post(gold,u,top+3.17,center,0.08,0.62,0.08)
+      k.part('glass',0xffce83,u,top+2.77,center,0.39,0.56,0.39)
+    }
     for (let i=0;i<steps;i++) {
       const y = paving+(i+1)*rise, v = z+(i+0.5)*tread
       k?.box(i%2 ? ivory : 0xdde3da,x,y-0.32,v,width,0.64,tread+0.002)

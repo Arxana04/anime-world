@@ -35,6 +35,7 @@ export const points = [
   { name: 'Keelhouse', x: -87, z: 84, yaw: Math.PI / 2, pitch: 0.1 },
   { name: 'Going Merry', x: -45, z: 89.6, yaw: Math.PI, pitch: 0.16 },
   { name: 'East Watch Stairs', x: courtX + 18, z: -13, yaw: Math.PI, pitch: 0.12 },
+  { name: 'Dispatch Ladder', x: courtX + 47.7, z: -56, yaw: Math.PI/2, pitch: 0.3 },
 ]
 export const rings = Array.from({ length: 7 }, (_, i) => ({ radius: 210 - i * 24, y: 22 + i * 12 }))
 export const axis = -248

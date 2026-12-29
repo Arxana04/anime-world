@@ -1,3 +1,6 @@
+import { facades } from './enies/facades.js'
+import { townRoofs } from './enies/roofs.js'
+import { portals } from './enies/portals.js'
 import { levels } from './enies/levels.js'
 import { watchWalks } from './enies/watch.js'
 import { crossing, falls, gates } from './enies/layout.js'
@@ -216,24 +219,8 @@ export function justice(scene, clock, grain, folk) {
       part('cone', azure, x * 0.9, 7.22, z, 0.74, 0.36, 0.74)
     }
   }
-  const doors = []
-  for (const side of [-1, 1]) {
-    const panel = new T.Group()
-    const b = kit(panel)
-    b.box(0x13684d, side * 3, 11.51, 0, 6, 18, 0.72)
-    for (let i = 0; i < 8; i++)
-      b.box(i % 2 ? 0x24577d : 0x306991, side * (i * 0.714 + 0.5), 11.5, 0, 0.63, 17.87, 0.791)
-    for (const dir of [-1, 1]) {
-      for (const y of [4.15, 10.05, 17.51]) b.box(gold, side * 3, y, dir * 0.42, 6, 0.185, 0.138)
-      for (const u of [0.19, 5.82]) b.box(gold, side * u, 11.53, dir * 0.42, 0.2, 17.93, 0.142)
-      b.part('arch', gold, side * 0.98, 10.05, dir * 0.61, 0.79, 1.36, 2.13, 0, 0, -pi / 2)
-    }
-    b.finish()
-    panel.position.z = 15
-    panel.traverse((o) => (o.castShadow = false))
-    town.add(panel)
-    doors.push({ side, panel })
-  }
+  const strata = levels()
+  const entry = portals(town,k,strata)
   for (const f of avenueFixtures) if (!f.tree) lamp(k, f.x, 2.54, f.z, true)
   for (const side of [-1, 1]) {
     for (let i = 0; i < 48; i++) {
@@ -367,10 +354,6 @@ export function justice(scene, clock, grain, folk) {
     }
     if (i % 3 === 1) {
       box(0xe8bd91, 0, h + 0.19, 0, w, 0.41, d)
-      for (const side of [-1, 1]) {
-        box(cream, (side * w) / 2, h + 0.61, 0, 0.46, 0.89, d)
-        box(cream, 0, h + 0.61, (side * d) / 2, w, 0.89, 0.46)
-      }
       box(paint, -w * 0.18, h + 1.41, 1.36, w * 0.51, 2.57, d * 0.52)
       box(roof, -w * 0.18, h + 2.73, 1.36, w * 0.54, 0.32, d * 0.56)
     } else {
@@ -535,8 +518,9 @@ export function justice(scene, clock, grain, folk) {
       }
     }
   }
-  const strata = levels()
   watchWalks(strata,k)
+  townRoofs(strata,k)
+  facades(k,strata)
   waterfront(k)
   gatehouse(k, flag)
   rearKeep(k, tower, flag)
@@ -549,13 +533,12 @@ export function justice(scene, clock, grain, folk) {
   function update(camera, p, time, show, active, chat, dt, shadows) {
     town.visible = show
     if (!show) return
-    const open = 1 - T.MathUtils.smoothstep(Math.abs(p.z - 15), 4.2, 15)
-    for (const { side, panel } of doors) panel.position.x = side * open * 6.08
     update.detail(camera, false, shadows)
     return guards(time, active, p, chat, dt, camera)
   }
   update.strata = strata
-  update.free = guards.free
+  update.entry = entry
+  update.free = (x,z,p,y) => !entry.blocks(x,z,y) && (y > 9 || guards.free(x,z,p))
   update.detail = (camera, mirror = false, shadows = false) => {
     if (!town.visible) return
     local.copy(camera.position).sub(town.position)

@@ -28,7 +28,7 @@ export function levels() {
       const dx = Math.abs(x-s.x)-s.w/2, dz = Math.abs(z-s.z)-s.d/2
       if (dx > radius || dz > radius) continue
       const slope = s.rise/s.d
-      const top = s.y + slope * Math.max(0, Math.min(s.d, z-s.z+s.d/2))
+      const top = s.y - (s.pitch ?? 0)*Math.abs(x-s.x) + slope * Math.max(0, Math.min(s.d, z-s.z+s.d/2))
       const bottom = top-s.thickness-Math.abs(slope)*radius
       if (s.wall || Math.abs(slope) > 0.65) {
         if (feet < top && feet+head > bottom) return false
@@ -49,12 +49,21 @@ export function levels() {
   function obstructs(x, y, z, pad = 0.16) {
     for (const s of cells.get(key(x,z)) ?? empty) {
       if (s.disabled || Math.abs(x-s.x)>s.w/2+pad || Math.abs(z-s.z)>s.d/2+pad) continue
-      const top = s.y + s.rise*Math.max(0, Math.min(1, (z-s.z)/s.d+0.5))
+      const top = s.y - (s.pitch ?? 0)*Math.abs(x-s.x) + s.rise*Math.max(0, Math.min(1, (z-s.z)/s.d+0.5))
       if (y >= top-s.thickness-pad && y <= top+pad) return true
     }
     return false
   }
-  return { add, shapes, sample, obstructs, nearby: (x,z) => cells.has(key(x,z)) }
+  function landing(x,z,y,base) {
+    let result=base
+    for(const s of cells.get(key(x,z)) ?? empty) {
+      if(s.wall || s.disabled || Math.abs(x-s.x)>s.w/2 || Math.abs(z-s.z)>s.d/2) continue
+      const top=s.y-(s.pitch ?? 0)*Math.abs(x-s.x)+s.rise*((z-s.z)/s.d+0.5)
+      if (top<=y+step && top>result) result=top
+    }
+    return result
+  }
+  return { add, shapes, sample, landing, obstructs, nearby: (x,z) => cells.has(key(x,z)) }
 }
 
 // Resolve in world Y, so gaining or losing a landing never adds its height
@@ -76,7 +85,8 @@ export function walker(index, street, open) {
     const count = Math.max(1, Math.ceil(Math.hypot(dx,dz)/0.14))
     function attempt(x,z) {
       const local = x-courtX
-      if (!open(x,z) || !index.sample(next,local,z,feet,street(x,z))) return
+      if (!index.sample(next,local,z,feet,street(x,z))) return
+      if (!open(x,z) && next.id === 'street') return
       if (next.ground > feet+step || (free && !free(x,z,p,feet))) return
       if (grounded && feet-next.ground <= step) feet = next.ground
       else grounded = false
@@ -105,17 +115,22 @@ export function walker(index, street, open) {
     state.speed = speed
     return state
   }
-  return { state, stepFrame, reset() { state.x = undefined } }
+  return { state, stepFrame, place(p,y) {
+    state.x=p.x
+    state.z=p.z
+    state.ground=y
+    state.y=y
+  }, reset() { state.x = undefined } }
 }
 
-export function trimBoom(index, camera, body) {
+export function trimBoom(index, camera, body, blocks) {
   const pos = camera.position
   const x = body.x-courtX, z = body.z, y = body.y+1.47
   const dx = pos.x-body.x, dz = pos.z-z, dy = pos.y-y
   const n = Math.ceil(Math.hypot(dx,dz,dy)/0.09)
   for (let i=1;i<=n;i++) {
     const t = i/n
-    if (!index.obstructs(x+dx*t,y+dy*t,z+dz*t)) continue
+    if (!index.obstructs(x+dx*t,y+dy*t,z+dz*t) && !blocks?.(body.x+dx*t,z+dz*t,y+dy*t,0.18)) continue
     const f = (i-1)/n
     pos.set(body.x+dx*f,y+dy*f,z+dz*f)
     camera.rotation.x = Math.atan2(-dy*f, Math.max(0.5,Math.hypot(dx,dz)*f))

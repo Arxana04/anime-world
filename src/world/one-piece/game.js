@@ -1,3 +1,4 @@
+import { climbRoute } from './maps/enies/roofs.js'
 import { walker, trimBoom } from './maps/enies/levels.js'
 import { environmentClock } from '../../render/lighting-cycle.js'
 import { flightGesture, flightVelocity } from '../../shared/flight-gesture.js'
@@ -214,6 +215,9 @@ export async function sail() {
     menu = find('aside'),
     journey = find('#journey')
   const p = { ...points[0] }
+  const merryStop = points.findIndex(v=>v.name==='Going Merry')
+  const keelStop = points.findIndex(v=>v.name==='Keelhouse')
+  let ladder = null
   const walking = walker(court.strata, streetHeight, walkable)
   const feetAt = (x,z) => walking.state.x === x && walking.state.z === z
     ? walking.state.ground : streetHeight(x,z)
@@ -290,6 +294,8 @@ export async function sail() {
     swim = null
     room = null
     walking.reset()
+    ladder = null
+    flying = false
     Object.assign(p, v)
     jump = vy = 0
     boat = null
@@ -303,6 +309,7 @@ export async function sail() {
   // Share a garden view without changing the station saved by a train ride.
   const gardens = start.get('stop') === 'enies-lobby'
   if (gardens) stop = 1
+  let flying = false, flyY = 0
   place(gardens ? points.findIndex((p) => p.name === 'Main Gate') : stop ? 4 : 0)
   function land(index) {
     stop = index
@@ -516,6 +523,20 @@ export async function sail() {
       return
     }
     if (ride !== null || lift || exitWater || threshold.busy) return
+    if (ladder) return
+    if (stop && !room && !boat && !swim && !jump && !flying) {
+      ladder=climbRoute(p,feetAt(p.x,p.z))
+      if(ladder) {
+        p.yaw=Math.PI/2
+        pitch=-0.13
+        return
+      }
+    }
+    const gate = stop && !room && !boat && !swim && court.entry.control(p)
+    if (gate) {
+      gate.locked = !gate.locked
+      return
+    }
     if (boat?.merry) {
       const left = voyage.act()
       if (!left) return
@@ -631,7 +652,7 @@ export async function sail() {
     menu.replaceChildren()
     for (const index of stop
       ? [4, ...points.flatMap((point, i) => (i >= 15 && point.x > 600 ? [i] : []))]
-      : [0, points.length - 2, 10, 11, 5, 6, 7, 8, 9, 12, 14, 3, 1, 2, 13, points.length - 3]) {
+      : [0, merryStop, 10, 11, 5, 6, 7, 8, 9, 12, 14, 3, 1, 2, 13, keelStop]) {
       const b = document.createElement('button')
       b.textContent = points[index].name
       b.onclick = () => place(index)
@@ -661,8 +682,7 @@ export async function sail() {
     refresh()
   }
   const flightTap = flightGesture()
-  let flying = false,
-    flyY = 0
+
   const reset = () => {
     pressed.clear()
     flightTap.reset()
@@ -741,6 +761,7 @@ export async function sail() {
   listenRealm('blur', reset)
   const jumpButton = find('#sea-jump')
   function leap() {
+    if (ladder) return
     if (encounter) return
     if (
       menu.hidden &&
@@ -966,6 +987,7 @@ export async function sail() {
         return
       }
     }
+    court.entry.update(dt,p)
     let ridingPose
     if (ride !== null) {
       const previous = ride
@@ -1057,7 +1079,18 @@ export async function sail() {
         const stride = threshold.step(dt)
         // Hold still while the veil hides a change of scene.
         if (threshold.busy && !stride) direction.set(0, 0)
-        if (stride) {
+        if (ladder) {
+          ladder.elapsed=Math.min(ladder.duration,ladder.elapsed+dt)
+          const pos=ladder.at(ladder.elapsed)
+          p.x=pos.x
+          p.z=pos.z
+          climbing={...pos,yaw:-Math.PI/2,altitude:0,gait:1,stride:ladder.elapsed*8}
+          camera.position.set(p.x,pos.y+1.69,p.z)
+          if (ladder.elapsed===ladder.duration) {
+            walking.place(p,pos.y)
+            ladder=null
+          }
+        } else if (stride) {
           p.x = stride.x
           p.z = stride.z
           pitch += (0.04 - pitch) * (1 - Math.exp(-dt * 5))
@@ -1146,7 +1179,8 @@ export async function sail() {
           p.z = T.MathUtils.clamp(p.z + dz, -420, 420)
           const climb = key('Space') - key('KeyC')
           vy = flightVelocity(vy, climb, dt)
-          const base = feetAt(p.x, p.z)
+          const base = stop ? court.strata.landing(p.x-760,p.z,flyY,streetHeight(p.x,p.z)) : streetHeight(p.x,p.z)
+          if (stop) walking.place(p,base)
           flyY = T.MathUtils.clamp(flyY + vy * dt, base, 260)
           jump = flyY - base
           if (climb < 0 && jump <= 0.05) {
@@ -1308,7 +1342,10 @@ export async function sail() {
           ? civicEntry(p)
           : directory.nearest(p)
         : null
-    const action = rider
+    const gateControl = stop && !overview && !room && !boat && !swim && court.entry.control(p)
+    canvas.dataset.judicialGates = court.entry.doors.map(d=>d.phase).join(',')
+    const ladderControl = stop && !overview && !room && !boat && !swim && !jump && !flying && !ladder && climbRoute(p,feetAt(p.x,p.z))
+    const action = ladderControl ? (ladderControl.down ? 'Descend ladder' : 'Climb to rooftops') : gateControl ? (gateControl.locked ? 'Unlock gate' : 'Lock gate') : rider
       ? seatAction(rider, trip)
       : overview
         ? 'Return to play'
@@ -1436,8 +1473,9 @@ export async function sail() {
       body.bank = boat?.bank ?? 0
       body.flying = flying
       if (facing !== null) body.yaw = facing
-      follow(chase, boom, body, yaw, lift ? 0.04 : pitch, dt, room, vehicle, threshold.passage)
-      if (stop && !room && !vehicle) trimBoom(court.strata, chase, body)
+      const upper = stop && !room && !vehicle && floor>10 && !flying
+      follow(chase, boom, body, yaw, lift ? 0.04 : pitch, dt, room, vehicle, upper ? () => true : threshold.passage)
+      if (stop && !room && !vehicle) trimBoom(court.strata, chase, body, court.entry.blocks)
       avatar(current, body, clock.value)
       view = chase
       previousMode = base
@@ -1502,7 +1540,7 @@ export async function sail() {
       dt,
       renderer.shadowMap.needsUpdate,
     )
-    const person = room
+    const person = stop && !room && body.y>9 ? null : room
       ? keeper
       : lift || boat || swim || jump || climbing
         ? null
