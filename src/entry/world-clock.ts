@@ -2,9 +2,9 @@ import {
   clockText,
   dayMinutes,
   dragMinutes,
-  forwardMinutes,
   handMinute,
   maxWait,
+  pickMinutes,
   sunlight,
   type worldTime,
 } from '../shared/clock.js'
@@ -97,7 +97,7 @@ function face(now: number) {
     <circle data-extra r="137" pathLength="1440" stroke="#94ffe7" stroke-width="4" transform="rotate(-90)"/>
     <path d="M0-186l-6-9 6-9 6 9Z" fill="#96ffed" stroke="#07293e" stroke-width="2"/>
   </g>
-  <g data-needle stroke-linejoin="round">
+  <g data-needle stroke-linejoin="round" pointer-events="visiblePainted">
     <path d="M0 29l-7-26 7-139 7 139Z" stroke="#142039" stroke-width="4" fill="#ffe3a1"/>
     <path d="M0 19V-114l4 116Z" fill="#99704b"/>
     <path d="M0-175l-13-20 13-19 13 19Z" stroke="#172945" stroke-width="3" fill="#ffe3a1"/>
@@ -264,19 +264,24 @@ export function openWorldClock(onCancel: () => void) {
       if (!e.repeat) close(true)
     }
   }
-  let last = 0
-  function pick(e: PointerEvent, first: boolean) {
+  let last: number | undefined
+  function pick(e: PointerEvent, grip = false) {
     const box = dial.getBoundingClientRect()
     const x = e.clientX - box.left - box.width / 2,
       y = e.clientY - box.top - box.height / 2
-    if (Math.hypot(x, y) < box.width * 0.08) return
+    if (Math.hypot(x, y) < box.width * 0.08) {
+      // There is no direction at the hub. Reacquire on the next valid point.
+      last = undefined
+      return
+    }
     const angle = handMinute(x, y)
-    if (first) {
-      const delta = forwardMinutes(now, angle)
-      // Keep the day count when the handle itself is grabbed.
-      const distance = Math.abs(delta - (wait % dayMinutes))
-      if (Math.min(distance, dayMinutes - distance) > 20) update(delta || dayMinutes)
-    } else update(dragMinutes(wait, last, angle))
+    // A grab anywhere on the painted hand starts relative motion. Tapping
+    // an adjacent tick selects its minute even within a few pixels of it.
+    if (!grip) {
+      const next =
+        last === undefined ? pickMinutes(now, wait, angle) : dragMinutes(wait, last, angle)
+      if (next !== wait) update(next)
+    }
     last = angle
   }
   dial.onpointerdown = (e) => {
@@ -284,11 +289,11 @@ export function openWorldClock(onCancel: () => void) {
     e.preventDefault()
     dial.focus({ preventScroll: true })
     dial.setPointerCapture(e.pointerId)
-    last = (now + wait) % dayMinutes
-    pick(e, true)
+    last = undefined
+    pick(e, e.target instanceof Element && !!e.target.closest('[data-needle]'))
   }
   dial.onpointermove = (e) => {
-    if (dial.hasPointerCapture(e.pointerId)) pick(e, false)
+    if (dial.hasPointerCapture(e.pointerId)) pick(e)
   }
   for (const button of steps) button.onclick = () => update(wait + Number(button.dataset.step))
   get('.wc-close').onclick = () => close()

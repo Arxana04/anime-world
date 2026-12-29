@@ -39,6 +39,13 @@ export function handMinute(x, y) {
 export function forwardMinutes(from, to) {
   return (to - from + dayMinutes) % dayMinutes
 }
+// Near the hand, keep the selected revolution while still honoring the
+// tapped minute. Otherwise choose the next occurrence on the clock face.
+export function pickMinutes(now, wait, minute) {
+  const next = forwardMinutes(now, minute) || dayMinutes
+  const nearest = next + Math.round((wait - next) / dayMinutes) * dayMinutes
+  return nearest > 0 && nearest <= maxWait && Math.abs(nearest - wait) <= 20 ? nearest : next
+}
 export function dragMinutes(wait, last, minute) {
   const turn = forwardMinutes(last, minute)
   return Math.max(0, Math.min(maxWait, wait + (turn > dayMinutes / 2 ? turn - dayMinutes : turn)))

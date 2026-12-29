@@ -92,6 +92,19 @@ try {
       if (touch) await p.touchscreen.tap(x, y)
       else await p.mouse.click(x, y)
     }
+    const tapNearHand = async (offset) => {
+      const [h, m] = (await clock.locator('[data-time]').textContent()).split(':').map(Number)
+      const before = Number(await dial.getAttribute('aria-valuenow'))
+      const angle = ((h * 60 + m + offset) / 720 - 1) * Math.PI
+      await target(Math.sin(angle), -Math.cos(angle))
+      const after = Number(await dial.getAttribute('aria-valuenow'))
+      // One CSS pixel can span several minutes on the smallest touch layout.
+      const tolerance = Math.ceil(650 / (await dial.boundingBox()).width)
+      assert.ok(
+        Math.abs(after - before - offset) <= tolerance,
+        'Tap near hand moved the wait from ' + before + ' to ' + after,
+      )
+    }
     const submit = async (phase) => {
       if (touch) await clock.locator('[data-confirm]').tap()
       else await press('Enter')
@@ -133,8 +146,23 @@ try {
         .evaluate((c) => [c.dataset.light, c.dataset.backend, c.width, c.height])
       await shot('start')
       assert.equal(report.start[0], 'day')
-      assert.equal(report.start[2], width)
+      assert.deepEqual(report.start.slice(2), [width, height])
       await open()
+      await tapNearHand(-12)
+      if (touch && name === all[0]) {
+        const selection = await dial.getAttribute('aria-valuenow')
+        await p.setViewportSize({ width: height, height: width })
+        const rotate = p.locator('#rotate[open]')
+        await rotate.waitFor()
+        for (const key of ['ArrowUp', 'Escape', 'Escape', 'Backquote']) {
+          await press(key)
+          assert.ok(await rotate.isVisible(), 'The portrait guard closed on ' + key)
+        }
+        await p.setViewportSize({ width, height })
+        await rotate.waitFor({ state: 'detached' })
+        assert.ok(await clock.isVisible(), 'Turned phone lost the open clock')
+        assert.equal(await dial.getAttribute('aria-valuenow'), selection)
+      }
       await target(1, 0)
       const label = await clock.locator('[data-time]').textContent()
       assert.ok(['17:59', '18:00', '18:01'].includes(label), label)
@@ -161,6 +189,21 @@ try {
         const minutes = Number(await dial.getAttribute('aria-valuenow'))
         assert.ok(minutes > 1440 && minutes < 2880)
         await shot('drag')
+        // Grab the right edge of the diamond at the 48-hour stop. Pointer
+        // imprecision here must not throw away the two selected days.
+        await press('End')
+        const [h, m] = (await clock.locator('[data-time]').textContent()).split(':').map(Number)
+        await p.mouse.move(...point(h + (m + 6) / 60))
+        await p.mouse.down()
+        assert.equal(await dial.getAttribute('aria-valuenow'), '2880')
+        await p.mouse.move(...point(h + (m - 54) / 60))
+        await p.mouse.up()
+        assert.ok(Math.abs(Number(await dial.getAttribute('aria-valuenow')) - 2820) <= 2)
+        await press('Home')
+        assert.equal(await dial.getAttribute('aria-valuenow'), '0')
+        assert.ok(await clock.locator('[data-confirm]').isDisabled())
+        await press('Enter')
+        assert.ok(await clock.isVisible())
       }
       if (touch) await clock.locator('.wc-close').tap()
       else await press('Escape')
@@ -193,6 +236,8 @@ try {
         await clock.locator('[data-step="1440"]').click()
         assert.match(await clock.locator('[data-phase]').textContent(), /Tomorrow · Day/)
         await shot('day-dial')
+        await tapNearHand(12)
+        assert.match(await clock.locator('[data-phase]').textContent(), /Tomorrow · Day/)
         await dial.focus()
       }
       await submit('day')

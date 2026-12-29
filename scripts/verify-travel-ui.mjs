@@ -57,7 +57,8 @@ async function layouts(label,selector,count) {
          el.scrollHeight>el.clientHeight+2||el.scrollWidth>el.clientWidth+2||
          !el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
     }).map(el=>el.textContent.trim())
-    const moved=[...document.querySelectorAll(label==='gates'?'#companion,.companion-body,.gate-grid':'#launch,#choose,#preview-note')]
+    const containers=label==='list'?'#launch,#choose,#preview-note':'#companion,.companion-body,.gate-grid,.companion-grid'
+    const moved=[...document.querySelectorAll(containers)]
       .filter(el=>el.scrollHeight>el.clientHeight+2||el.scrollTop||el.scrollLeft)
     return {bad,count:items.length,moved:moved.map(el=>[el.id||el.className,el.scrollHeight-el.clientHeight,el.scrollTop])}
   },{label,selector})
@@ -77,6 +78,15 @@ async function layouts(label,selector,count) {
 async function gates(){
  await click('#companion-toggle')
  await by('#companion[open]').waitFor()
+ // A soft crossing must bind the next clock without retaining the last dialog.
+ const localTime=await by('.companion-clock time').textContent()
+ await click('.companion-clock')
+ await by('#world-clock[open]').waitFor()
+ assert.equal(await by('.wc-readings b').first().textContent(),localTime)
+ if(touch)await click('#world-clock .wc-close')
+ else await key('Backquote')
+ await by('#companion[open]').waitFor()
+ assert.ok(await by('.companion-clock').evaluate(el=>document.activeElement===el))
  await click('#companion .companion-body [data-action="gates"]')
  await by('.gate-grid').waitFor()
  await page.waitForTimeout(300)
@@ -191,7 +201,12 @@ try{
  const first=await verify('bleach')
  assert.ok(await by('#pref-bleachReflections').isChecked())
  await dismiss()
- await gates()
+ await click('#companion-toggle')
+ await by('#companion[open]').waitFor()
+ await page.waitForTimeout(300)
+ await layouts('traveler','.companion-clock,.companion-grid button',10)
+ await click('#companion .companion-body [data-action="gates"]')
+ await by('.gate-grid').waitFor()
  await layouts('gates','.gate-grid button',Object.keys(realms).length)
  if(!touch){
    await key('ArrowLeft')

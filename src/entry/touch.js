@@ -302,9 +302,18 @@ function rotation() {
       panel.showModal()
     }
   }
-  // A second Escape closes any dialog, whatever its cancel handler says. Stop
-  // the key itself, and come back at once if a system gesture closes it.
-  panel.addEventListener('keydown', (e) => e.key === 'Escape' && e.preventDefault())
+  // Run before the Traveler menu and clock capture keys for their dialogs.
+  // Repeated Escape can otherwise dismiss the rotation screen, and an arrow
+  // or Enter can change or confirm the wait hidden underneath it.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!panel.open) return
+      if (e.key === 'Escape') e.preventDefault()
+      e.stopImmediatePropagation()
+    },
+    true,
+  )
   panel.addEventListener('close', check)
   upright.addEventListener('change', check)
   new MutationObserver(check).observe(root, { attributes: true, attributeFilter: ['class'] })

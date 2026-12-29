@@ -4,6 +4,7 @@ import {
   worldTime,
   clockText,
   handMinute,
+  pickMinutes,
   dragMinutes,
   forwardMinutes,
   dayMinutes,
@@ -22,6 +23,24 @@ test('clock hand covers every minute with noon up, sunset right and midnight dow
   assert.equal(clockText(4), '00:04')
   assert.equal(clockText(1439), '23:59')
   assert.equal(clockText(2880 + 373), '06:13')
+})
+
+test('nearby taps select the indicated minute and preserve a second turn across midnight', () => {
+  const noon = 12 * 60
+  assert.equal(pickMinutes(noon - 55, 60, noon), 55)
+  assert.equal(pickMinutes(1435, 7, 1439), 4)
+  assert.equal(pickMinutes(1435, dayMinutes + 4, 2), dayMinutes + 7)
+  assert.equal(pickMinutes(noon, dayMinutes + 2, noon - 1), dayMinutes - 1)
+  assert.equal(pickMinutes(noon, maxWait - 3, noon), maxWait)
+  assert.equal(pickMinutes(noon, 0, noon - 1), dayMinutes - 1)
+  assert.equal(pickMinutes(noon, 60, noon), dayMinutes)
+  for (let minute = 0; minute < dayMinutes; minute++) {
+    for (const wait of [0, 60, dayMinutes - 9, dayMinutes + 9, maxWait]) {
+      const selected = pickMinutes(1435, wait, minute)
+      assert.ok(selected > 0 && selected <= maxWait)
+      assert.equal((1435 + selected) % dayMinutes, minute)
+    }
+  }
 })
 
 test('dragging can reverse through midnight, cross two dates and stop at the endpoints', () => {

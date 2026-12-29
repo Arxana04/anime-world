@@ -28,6 +28,8 @@ Choose **Alex** or **Anya** in this single-player Three.js RPG. Rescue Hinata, f
 
 ## Maps and cast
 
+Press **~** or click the compass to open the Traveler menu. Choose **World Clock** below the portrait, set the time on the dial and select **Wait**. **Esc** returns to the menu without changing the light. [Keyboard and touch controls](docs/playing.md#finding-your-way)
+
 ### Naruto · Hidden Leaf Village and Training Ground 44
 
 Follow Market Street to the Hokage Residence, swim across the Naka or head beyond the gates into the Forest of Death. Press **M** to search both maps. Select any capture to open the full 2560 × 1440 view.

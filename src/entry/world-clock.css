@@ -226,7 +226,8 @@ body:has(#world-clock[open]) > :not(canvas, dialog, script, #custom-cursor, #cur
 }
 @media (orientation: portrait) and (max-width: 960px), (max-width: 605px) and (min-height: 560px) {
   #world-clock {
-    --wheel: min(88vw, 47dvh, 430px);
+    /* Leave room for the readings, nudge buttons and keyboard hint. */
+    --wheel: min(88vw, 47dvh, 430px, max(170px, 100dvh - 324px));
   }
   #world-clock .wc-layout {
     grid-template-columns: 1fr;

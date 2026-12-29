@@ -43,3 +43,23 @@ The first shortcut displaced the existing panel. The corrected version keeps bot
 The updated browser check asserts that the first key opens the menu, the clock does not cover it, all nine shortcuts remain, the time label fits, and cancel, reopen, keyboard navigation and confirmation work. The earlier capture sets above describe the original lighting pass. The corrected flow passed at 2560 × 1440 in all three priority cities (`menu-review-1440`), on WebGL 2 in Solo Leveling and Tokyo Ghoul (`menu-review-gl`), and via touch at 568 × 320 and 812 × 375 (`menu-touch-try`, `menu-review-touch`). All captures and browser reports stay under ignored `references/`.
 
 The title now mounts only the meadow canvas before choosing a traveler. The interface test follows that canvas through story and free roam. On WebGPU it passed 18 automated accessibility checks, including the clock slider, and the keyboard round trip from Characters through World Clock and on to Realm gates. The photo check produced a nonempty PNG. The story checkpoint was unchanged.
+
+## Follow-up on 29 December 2026
+
+The corrected menu passed daylight arrival, cancellation, night and return-to-day checks at all 19 primary entrances and nine expedition starts. The deployed build also passed the same flow at 2560 × 1440 in Solo Leveling, Chainsaw Man, Tokyo Ghoul and Tempest. The corresponding local reports are in `references/menu-realms` and `references/clock-on-live`.
+
+### Small screens and precise input
+
+On the first 568 × 320 touch view the final row of shortcuts extended below the screen. The short landscape layout now keeps the clock below the portrait on the left and the nine shortcuts on the right. The 320 × 568 desktop window also needed more space for the keyboard hint. At 76 combinations of screen size, input mode and dialog, every button was on screen and hit testing found the intended control. Portrait touch remains the game's rotation pause screen.
+
+| Traveler menu, 568 × 320 | Previewing sunset |
+| --- | --- |
+| ![The World Clock button below the traveler, beside all nine shortcuts](captures/realm-light/clock-menu.jpg) | ![The same realm at 11:38 with 18:00 selected for the wait](captures/realm-light/clock-sunset-dial.jpg) |
+
+The painted hand supports relative dragging, including a grab at the 48-hour limit. Tapping a nearby minute on the face updates the value even within the old 20-minute dead zone. The center of the dial has no angle. Dragging from there picks up the first direction outside the hub. Tests select all 1,440 minutes and check the day boundary, Home, End, Enter at zero wait and cancellation.
+
+The 568 × 320 touch check turns the emulated phone upright while the clock is open, tries arrows, repeated Escape and backquote, then turns it back. The selected wait and clock stay in place. In Hidden Leaf and Solo Leveling the pointer-lock check verifies that opening the menu releases the mouse, canceling the clock keeps it released and either confirming a wait or closing the menu restores camera control. Real phones and manual screen-reader use remain untested.
+
+The desktop opening played to its natural end at 45.04 s. In separate keyboard and touch passes, `scripts/verify-travel-ui.mjs` checked the title list, Traveler menu and gate directory at 12 viewport sizes apiece. It visited Soul Society, Infinity Castle, Enies Lobby, Jujutsu Kaisen, My Hero Academia and Fullmetal Alchemist without reloading between gates. It reopened the clock after crossings, checked the menu and dial agreed, canceled back to the same button and checked Auto and custom graphics after travel. Both passes completed all 36 layout cases, including the expected portrait pause on touch.
+
+Reproduce with a development server using `ORIGIN` for the clock and travel scripts, `APP` for `scripts/verify-cursor.mjs` and `LAUNCH_URL` for `scripts/verify-interface.mjs`. The interface checks passed on WebGPU and WebGL 2 across 18 audited states. The reports covered keyboard focus, touch-sized layouts, story checkpoints and a nonempty photo download. Automated checks alone cannot establish accessibility conformance.

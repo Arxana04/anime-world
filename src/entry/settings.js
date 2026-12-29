@@ -502,6 +502,7 @@ addEventListener(
   'keydown',
   (e) => {
     if (dialog.open) {
+      if (document.querySelector('#rotate[open]')) return
       if (nav.contains(e.target)) nav.onkeydown(e)
       if (panel.contains(e.target)) panel.onkeydown(e)
       if (e.code === 'KeyQ' || e.code === 'KeyE') {

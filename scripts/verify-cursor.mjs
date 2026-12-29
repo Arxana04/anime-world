@@ -11,9 +11,14 @@ const realms = {
   'demon-slayer': '?realm=demon-slayer',
   clover: '?realm=black-clover',
   castle: '?realm=infinity-castle',
+  solo: '?realm=solo-leveling&stop=gate',
 }
 const only = process.argv.slice(2)
-const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu'] })
+const browser = await chromium.launch({
+  channel: 'chrome',
+  executablePath: process.env.TEST_BROWSER,
+  args: ['--enable-gpu'],
+})
 try {
   for (const [id, query] of Object.entries(realms)) {
     if (only.length && !only.includes(id)) continue
@@ -50,8 +55,22 @@ try {
     await held(true, 'and lets go')
     await page.keyboard.press('Backquote')
     await held(false, 'a menu frees it')
+    const entry = page.locator('#companion[open] .companion-clock')
+    await entry.click()
+    await page.locator('#world-clock[open]').waitFor()
+    await held(false, 'the clock keeps the mouse free')
+    await page.keyboard.press('Escape')
+    await entry.waitFor()
+    await held(false, 'returning to the menu keeps the mouse free')
     await page.keyboard.press('Escape')
     await held(true, 'closing the menu returns to play')
+    await page.keyboard.press('Shift+Backquote')
+    await held(false, 'tilde opens the menu again')
+    await entry.click()
+    await page.locator('#world-clock[open]').waitFor()
+    await page.keyboard.press('Enter')
+    await held(true, 'confirming a wait returns control to the camera')
+    await page.locator('#clock-passage').waitFor({ state: 'detached' })
     assert.deepEqual(errors, [])
     console.log(id, 'ok')
     await page.close()
