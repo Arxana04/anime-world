@@ -1,7 +1,8 @@
+import { support } from '../src/world/one-piece/maps/enies/surfaces.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { daylightWeight, soffit } from '../src/world/one-piece/maps/enies/layout.js'
-import { points, trainX, rideSeconds, move } from '../src/world/one-piece/maps/route.js'
+import { streetHeight, points, trainX, rideSeconds, move } from '../src/world/one-piece/maps/route.js'
 import { swimView, passable } from '../src/world/one-piece/maps/swim.js'
 
 test('the railway crosses a continuous daylight boundary in both directions', () => {
@@ -33,5 +34,36 @@ test('a walker crosses above the swimmer while the boom clears the deck in both 
       swimView(camera,p,state,1,-1,[],frame/60)
       assert.ok(level < soffit - 0.13 && level > 0)
     }
+  }
+})
+
+
+test('stacked slabs resolve at the feet, reject a low ceiling and track a moving landing', () => {
+  let lift = 7
+  const slabs = [-4, 0, 4, 8, 12, 16, 20].map(y => ({
+    id: 'floor-' + y, contains: () => true, height: () => y, thickness: 0.3,
+  }))
+  slabs.push({ id: 'lift', contains: x => x > 0, height: () => lift, thickness: 0.2 })
+  assert.equal(support(slabs, 0, 0, -4).ground, -4)
+  assert.equal(support(slabs, 0, 0, 20).ground, 20)
+  assert.equal(support(slabs, 1, 0, 7), null)
+  lift = 5.5
+  assert.equal(support(slabs, 1, 0, 4), null)
+  assert.equal(support(slabs, 1, 0, 5.5).id, 'lift')
+  assert.equal(support(slabs, 0, 0, -8), null)
+})
+
+test('swept traversal follows both gallery flights, rejects the void and returns', () => {
+  for (const side of [-1, 1]) {
+    const p = { x:760 + side * 22.75, z:-185 }
+    move(p, 0, -19)
+    assert.ok(Math.abs(streetHeight(p.x,p.z) - 7.22) < 0.001)
+    move(p, -side * 25, 0)
+    assert.ok(Math.abs(p.x - 760) > 19)
+    p.x = 760 + side * 22.75
+    move(p, 0, -23)
+    assert.ok(Math.abs(p.z + 227) < 0.001)
+    move(p, 0, 42)
+    assert.ok(Math.abs(p.z + 185) < 0.001)
   }
 })
